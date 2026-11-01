@@ -8,6 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MoeLift">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
@@ -447,18 +449,19 @@ function loadLocal(){try{const r=JSON.parse(localStorage.getItem(LKEY)||'null');
 function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}}
 function saveUI(){try{const {tab,libMuscle,progSeg,progEx,progMetric,toolSeg,progTab}=UI;localStorage.setItem(LKEY+':ui',JSON.stringify({tab,libMuscle,progSeg,progEx,progMetric,toolSeg,progTab}))}catch(e){}}
 function touchMeta(){S.meta.updatedAt=Date.now();saveLocal();Sync.put('meta',S.meta)}
-function putWorkout(w){w.updatedAt=Date.now();S.workouts[w.id]=w;saveLocal();Sync.put('w:'+w.id,w)}
-function removeWorkout(id){delete S.workouts[id];S.meta.deletedIds=[...(S.meta.deletedIds||[]).filter(x=>x!==id),id].slice(-800);touchMeta();Sync.put('w:'+id,null)}
+function putWorkout(w){w.updatedAt=Date.now();S.workouts[w.id]=w;bump();saveLocal();Sync.put('w:'+w.id,w)}
+function removeWorkout(id){delete S.workouts[id];bump();S.meta.deletedIds=[...(S.meta.deletedIds||[]).filter(x=>x!==id),id].slice(-800);touchMeta();Sync.put('w:'+id,null)}
 let activeTimer;function saveActive(immediate){S.activeAt=Date.now();saveLocal();clearTimeout(activeTimer);const go=()=>Sync.put('active',S.active?{w:S.active,updatedAt:S.activeAt}:{none:true,updatedAt:S.activeAt});immediate?go():activeTimer=setTimeout(go,1500)}
 
 const allEx=()=>EXR.concat((S.meta.customEx||[]).map(c=>({...c,custom:true})));
 let EXMAP={};function rebuildEx(){EXMAP={};allEx().forEach(e=>EXMAP[e.id]=e)}
 const ex=id=>EXMAP[id]||{id,ar:'تمرين محذوف',en:'',m:'chest',eq:'other',t:'wr',inc:2.5,cue:''};
-const workoutsSorted=()=>Object.values(S.workouts).filter(w=>w&&w.endedAt).sort((a,b)=>b.startedAt-a.startedAt);
+let WV=0,_wsV=-1,_ws=[],_hc={};const bump=()=>{WV++};
+const workoutsSorted=()=>{if(_wsV!==WV){_ws=Object.values(S.workouts).filter(w=>w&&w.endedAt).sort((a,b)=>b.startedAt-a.startedAt);_wsV=WV;_hc={}}return _ws};
 const working=s=>s.done&&s.t!=='w';
 
 /* history index per exercise: [{w, sets}] newest first */
-function exHistory(eid){const out=[];for(const w of workoutsSorted()){for(const e of w.exercises){if(e.eid===eid){const sets=e.sets.filter(s=>s.done);if(sets.length)out.push({w,e,sets});}}}return out}
+function exHistory(eid){const ws=workoutsSorted();if(_hc[eid])return _hc[eid];const out=[];_hc[eid]=out;for(const w of workoutsSorted()){for(const e of w.exercises){if(e.eid===eid){const sets=e.sets.filter(s=>s.done);if(sets.length)out.push({w,e,sets});}}}return out}
 function bestOf(eid){const h=exHistory(eid);let r={e1rm:0,kg:0,vol:0,reps:0,setVol:0};for(const x of h){let v=0;for(const s of x.sets){if(s.t==='w')continue;const kg=s.kg||0,rp=s.reps||0;r.e1rm=Math.max(r.e1rm,e1rm(kg,rp));r.kg=Math.max(r.kg,kg);r.reps=Math.max(r.reps,rp);r.setVol=Math.max(r.setVol,kg*rp);v+=kg*rp}r.vol=Math.max(r.vol,v)}return r}
 
 /* ================= COACH ================= */
@@ -538,7 +541,7 @@ async function initSync(){
 /* ================= RENDER: shell ================= */
 const TABS=[['home','الرئيسية','home'],['progs','البرامج','prog'],['hist','السجل','hist'],['prog','التقدم','chart'],['tools','الأدوات','tool']];
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,l,i])=>`<button data-act="tab" data-k="${k}" class="${UI.tab===k?'on':''}" aria-label="${l}">${ic(i)}<span>${l}</span></button>`).join('')}
-function refresh(){rebuildEx();render();if(UI.woOpen)renderWorkout();renderMini()}
+function refresh(){bump();rebuildEx();render();if(UI.woOpen)renderWorkout();renderMini()}
 function render(){renderTabs();const T={home:'الرئيسية',progs:'البرامج',hist:'السجل',prog:'التقدم',tools:'الأدوات'};$('#ttl').textContent=T[UI.tab];
   const v=$('#view');v.innerHTML=({home:vHome,progs:vProgs,hist:vHist,prog:vProg,tools:vTools}[UI.tab])();saveUI()}
 
@@ -976,6 +979,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetStack.length)c
 
 /* ================= BOOT ================= */
 loadLocal();rebuildEx();render();renderMini();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.claude){try{navigator.serviceWorker.register('./sw.js').catch(()=>{})}catch(e){}}
 if(S.active)tickStart();
 initSync();
 </script>
