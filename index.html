@@ -492,7 +492,7 @@ function prevFor(eid){const h=exHistory(eid);return h.length?h[0].sets.filter(s=
 /* ================= SYNC ================= */
 const Sync={db:null,uid:null,state:'local',q:{},ready:false,
   ref(key){if(!this.db||!this.uid)return null;const base='data/users/'+this.uid;if(key==='meta')return this.db.doc(base+'/meta');if(key==='active')return this.db.doc(base+'/active');if(key.startsWith('w:'))return this.db.doc(base+'/meta').collection('workouts').doc(key.slice(2));return null},
-  put(key,data){if(!this.db||!this.uid)return;const q=this.q[key]||(this.q[key]={running:false,has:false,data:null});q.data=data===null?null:clone(data);q.has=true;this.flush(key)},
+  put(key,data){if(!this.db||!this.uid){Cloud.mark(key);return}const q=this.q[key]||(this.q[key]={running:false,has:false,data:null});q.data=data===null?null:clone(data);q.has=true;this.flush(key)},
   async flush(key){const q=this.q[key];if(q.running)return;q.running=true;setSync('busy');
     while(q.has){const d=q.data;q.has=false;const ref=this.ref(key);
       for(let a=0;a<2;a++){try{d===null?await ref.delete():await ref.set(d);q.failed=false;break}catch(e){if(e&&e.code==='unavailable'&&a===0){await new Promise(r=>setTimeout(r,700+Math.random()*900));continue}
@@ -501,8 +501,67 @@ const Sync={db:null,uid:null,state:'local',q:{},ready:false,
 };
 function setSync(st){Sync.state=st;const b=$('#sync');b.className='sync '+({ok:'ok',busy:'busy',err:'err',wait:'busy'}[st]||'');
   b.querySelector('span').textContent={local:'على الجهاز',ok:'متزامن',busy:'يحفظ…',err:'تعذّر الحفظ',wait:'يتصل…',off:'غير متصل'}[st]||''}
+
+/* ================= CLOUD (Supabase, offline-first) ================= */
+const SB_URL='https://teeugnyloqupmcsyfitn.supabase.co',SB_KEY='sb_publishable_PkcMCiabK3-oyR4UVR-n6A_KmmXOLlu';
+const Cloud={K:LKEY+':sb',sess:null,lastPull:'1970-01-01T00:00:00Z',dirty:{},seq:0,busy:false,t:null,err:'',firstMerge:false,
+  on(){return !!(SB_URL&&SB_KEY)&&!window.claude},
+  load(){try{const r=JSON.parse(localStorage.getItem(this.K)||'null');if(r){this.sess=r.sess||null;this.lastPull=r.lastPull||this.lastPull;this.dirty=r.dirty||{};this.seq=r.seq||0}}catch(e){}},
+  save(){try{localStorage.setItem(this.K,JSON.stringify({sess:this.sess,lastPull:this.lastPull,dirty:this.dirty,seq:this.seq}))}catch(e){}},
+  pending(){return Object.keys(this.dirty).length},
+  mark(key){if(!this.on())return;this.dirty[key]=++this.seq;this.save();clearTimeout(this.t);this.t=setTimeout(()=>this.sync(),1500);this.pill()},
+  pill(){if(!this.on())return;if(!this.sess){setSync('local');return}
+    if(!navigator.onLine){Sync.state='off';const b=$('#sync');b.className='sync';b.querySelector('span').textContent=this.pending()?'بدون نت · محفوظ':'بدون نت';return}
+    setSync(this.busy?'busy':this.err?'err':'ok')},
+  async api(path,opt={},auth=true){const h={apikey:SB_KEY,'Content-Type':'application/json',...(opt.headers||{})};
+    if(auth){await this.ensure();h.Authorization='Bearer '+this.sess.access_token}
+    const r=await fetch(SB_URL+path,{...opt,headers:h});const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+    if(!r.ok)throw{status:r.status,msg:(j&&(j.msg||j.message||j.error_description||j.error))||txt};return j},
+  async ensure(){if(!this.sess)throw{status:401,msg:'no session'};if(Date.now()/1000<(this.sess.expires_at||0)-90)return;
+    const j=await this.api('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:this.sess.refresh_token})},false);this.setSess(j)},
+  setSess(j){this.sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user?.id||this.sess?.user?.id,email:j.user?.email||this.sess?.user?.email}};this.save()},
+  async signIn(email,password){const j=await this.api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})},false);this.setSess(j);await this.afterLogin()},
+  async signUp(email,password){const j=await this.api('/auth/v1/signup',{method:'POST',body:JSON.stringify({email,password})},false);if(!j||!j.access_token)throw{status:0,msg:'confirm'};this.setSess(j);await this.afterLogin()},
+  async afterLogin(){this.lastPull='1970-01-01T00:00:00Z';this.firstMerge=true;this.err='';
+    this.dirty={};this.dirty.meta=++this.seq;if(S.active)this.dirty.active=++this.seq;for(const id in S.workouts)this.dirty['w:'+id]=++this.seq;
+    for(const id of (S.meta.deletedIds||[]))this.dirty['w:'+id]=++this.seq;this.save();await this.sync()},
+  logout(){this.sess=null;this.dirty={};this.lastPull='1970-01-01T00:00:00Z';this.save();this.pill()},
+  val(k){if(k==='meta')return{data:S.meta,upd:S.meta.updatedAt||0,del:false};
+    if(k==='active')return{data:S.active?{w:S.active,updatedAt:S.activeAt}:{none:true,updatedAt:S.activeAt||0},upd:S.activeAt||0,del:false};
+    const w=S.workouts[k.slice(2)];return w?{data:w,upd:w.updatedAt||0,del:false}:{data:null,upd:Date.now(),del:true}},
+  mergeLists(base,other){for(const [f,key] of [['routines','id'],['customEx','id'],['body','t']]){const have=new Set((base[f]||[]).map(x=>x[key]));for(const x of (other[f]||[]))if(!have.has(x[key])){(base[f]=base[f]||[]).push(x)}}base.deletedIds=[...new Set([...(base.deletedIds||[]),...(other.deletedIds||[])])].slice(-800);return base},
+  async pull(){let changed=false;for(let guard=0;guard<20;guard++){
+      const rows=await this.api(`/rest/v1/moelift_rows?select=k,data,upd,del,modified_at&modified_at=gt.${encodeURIComponent(this.lastPull)}&order=modified_at.asc&limit=500`);
+      for(const r of rows){if(this.dirty[r.k]&&r.k!=='meta'){ /* local edit pending: keep newer */ }
+        if(r.k==='meta'&&r.data){const R=r.data;
+          if(this.firstMerge){const base=(R.updatedAt||0)>(S.meta.updatedAt||0)?clone(R):clone(S.meta);S.meta=Object.assign(defMeta(),this.mergeLists(base,(R.updatedAt||0)>(S.meta.updatedAt||0)?S.meta:R));S.meta.updatedAt=Date.now();this.dirty.meta=++this.seq;changed=true}
+          else if((R.updatedAt||0)>(S.meta.updatedAt||0)){const dels=new Set([...(S.meta.deletedIds||[]),...(R.deletedIds||[])]);S.meta=Object.assign(defMeta(),clone(R));S.meta.deletedIds=[...dels].slice(-800);delete this.dirty.meta;changed=true}
+          S.meta.settings=Object.assign(defMeta().settings,S.meta.settings||{});(S.meta.deletedIds||[]).forEach(d=>{if(S.workouts[d]){delete S.workouts[d];changed=true}})}
+        else if(r.k==='active'&&r.data){if((r.data.updatedAt||0)>(S.activeAt||0)){S.active=r.data.none?null:clone(r.data.w);S.activeAt=r.data.updatedAt;delete this.dirty.active;changed=true;if(!S.active&&UI.woOpen)closeWorkout(true)}}
+        else if(r.k.startsWith('w:')){const id=r.k.slice(2),l=S.workouts[id];
+          if(r.del){if(l&&(l.updatedAt||0)<=(r.upd||0)){delete S.workouts[id];changed=true}if(!(S.meta.deletedIds||[]).includes(id))S.meta.deletedIds=[...(S.meta.deletedIds||[]),id].slice(-800)}
+          else if(r.data&&(!l||(r.data.updatedAt||0)>(l.updatedAt||0))&&!(S.meta.deletedIds||[]).includes(id)){S.workouts[id]=clone(r.data);delete this.dirty[r.k];changed=true}}
+        if(r.modified_at>this.lastPull)this.lastPull=r.modified_at}
+      if(rows.length<500)break}
+    this.firstMerge=false;this.save();if(changed){saveLocal();refresh()}},
+  async push(){const keys=Object.keys(this.dirty);if(!keys.length)return;
+    for(let i=0;i<keys.length;i+=40){const chunk=keys.slice(i,i+40);const marks={};
+      const rows=chunk.map(k=>{marks[k]=this.dirty[k];const v=this.val(k);return{user_id:this.sess.user.id,k,data:v.data,upd:v.upd,del:v.del}});
+      await this.api('/rest/v1/moelift_rows?on_conflict=user_id,k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows)});
+      for(const k of chunk)if(this.dirty[k]===marks[k])delete this.dirty[k];this.save()}},
+  async sync(){if(!this.on()||!this.sess||this.busy)return;if(!navigator.onLine){this.pill();return}
+    this.busy=true;this.pill();
+    try{await this.pull();await this.push();this.err=''}
+    catch(e){if(e&&(e.status===401||e.status===400)&&/refresh|jwt|token/i.test(e.msg||'')){this.err='login';this.sess=null;this.save();toast('انتهت الجلسة، سجّل دخولك مرة ثانية من الأدوات')}else this.err=e&&e.status?'srv':'net'}
+    this.busy=false;this.pill();if(this.pending()&&!this.err){clearTimeout(this.t);this.t=setTimeout(()=>this.sync(),1500)}}
+};
+function initCloud(){if(!Cloud.on())return;Cloud.load();Cloud.pill();Cloud.sync();
+  addEventListener('online',()=>Cloud.sync());addEventListener('offline',()=>Cloud.pill());
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Cloud.sync()});
+  setInterval(()=>{if(document.visibilityState==='visible')Cloud.sync()},45000)}
+
 async function initSync(){
-  if(!window.claude||!window.claude.use){setSync('local');return}
+  if(!window.claude||!window.claude.use){setSync('local');initCloud();return}
   setSync('wait');
   let db=null,user=null;try{[db,user]=await Promise.all([claude.use('db'),claude.use('user')])}catch(e){}
   if(!db||!user){Sync.state='local';setSync('local');return}
@@ -735,10 +794,31 @@ function vTools(){const st=S.meta.settings;
     <div class="kv"><span class="grow">اهتزاز نهاية الراحة</span><button class="tgl ${st.vibrate?'on':''}" data-act="tglVib" aria-label="الاهتزاز"></button></div>
   </div></section>
   <section><h2>البيانات</h2><div class="card stack">
-    <div class="row" style="align-items:flex-start"><span class="muted" style="margin-top:3px">${ic('cloud','s')}</span><p class="muted grow" style="margin:0;font-size:13.5px">${Sync.uid?'بياناتك محفوظة في حسابك وتتزامن بين أجهزتك تلقائياً.':'بياناتك محفوظة على هذا الجهاز. افتح الأداة من حسابك في Claude عشان تتزامن بين أجهزتك.'}</p></div>
+    ${Cloud.on()?cloudCard():`<div class="row" style="align-items:flex-start"><span class="muted" style="margin-top:3px">${ic('cloud','s')}</span><p class="muted grow" style="margin:0;font-size:13.5px">${Sync.uid?'بياناتك محفوظة في حسابك وتتزامن بين أجهزتك تلقائياً.':'بياناتك محفوظة على هذا الجهاز.'}</p></div>`}
     <div class="row"><button class="btn sm ghost grow" data-act="exportData">${ic('copy','s')} تصدير نسخة</button><label class="btn sm ghost grow" for="importFile">استيراد نسخة</label><input type="file" id="importFile" accept=".json,application/json" hidden></div>
     <button class="btn sm bad" data-act="resetAll">مسح كل البيانات</button>
   </div></section>`}
+
+function cloudCard(){if(Cloud.sess){const p=Cloud.pending();return `<div class="row" style="align-items:flex-start"><span style="color:var(--ok);margin-top:3px">${ic('cloud','s')}</span><div class="grow"><div style="font-weight:700">المزامنة شغّالة</div><div class="muted" style="font-size:13px;direction:ltr;text-align:right">${esc(Cloud.sess.user?.email||'')}</div><div class="muted" style="font-size:13px">${navigator.onLine?(p?`<span class="n">${p}</span> تغيير بانتظار الرفع`:'كل شي مرفوع'):'بدون نت الحين. كل شي محفوظ على الجوال وينرفع أول ما يرجع النت.'}</div></div></div>
+  <div class="row"><button class="btn sm ghost grow" data-act="cloudNow">مزامنة الآن</button><button class="btn sm ghost" data-act="cloudOut">تسجيل خروج</button></div>`}
+  return `<div class="row" style="align-items:flex-start"><span class="muted" style="margin-top:3px">${ic('cloud','s')}</span><p class="muted grow" style="margin:0;font-size:13.5px">بياناتك الحين على هذا الجوال بس. سجّل بإيميل وكلمة مرور مرة وحدة عشان تنحفظ في السحابة وتتزامن تلقائياً لما يكون فيه نت.</p></div>
+  <button class="btn sm pri" data-act="cloudIn">${ic('cloud','s')} تفعيل المزامنة</button>`}
+function cloudLogin(){let mode='in';const el=openSheet({title:'تفعيل المزامنة',body:`<div class="seg"><button class="on" data-m="in">عندي حساب</button><button data-m="up">حساب جديد</button></div>
+  <div class="field"><label for="clEmail">الإيميل</label><input class="inp" id="clEmail" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@example.com"></div>
+  <div class="field"><label for="clPass">كلمة المرور</label><input class="inp" id="clPass" type="password" autocomplete="current-password" dir="ltr" placeholder="6 أحرف على الأقل"></div>
+  <p class="muted" id="clHint" style="margin:0;font-size:13px">ادخل بنفس الإيميل وكلمة المرور على أي جهاز وتلقى بياناتك.</p>
+  <p id="clErr" style="margin:0;color:var(--bad);font-size:13.5px" hidden></p>`,foot:`<button class="btn pri block" id="clGo">دخول</button>`});
+  const err=m=>{const e=el.querySelector('#clErr');e.textContent=m||'';e.hidden=!m};
+  el.addEventListener('click',ev=>{const b=ev.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;el.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));
+    el.querySelector('#clGo').textContent=mode==='in'?'دخول':'إنشاء الحساب';el.querySelector('#clPass').autocomplete=mode==='in'?'current-password':'new-password';
+    el.querySelector('#clHint').textContent=mode==='in'?'ادخل بنفس الإيميل وكلمة المرور على أي جهاز وتلقى بياناتك.':'بياناتك الحالية على الجوال تنرفع لحسابك الجديد تلقائياً.';err('')});
+  el.querySelector('#clGo').onclick=async ev=>{const email=el.querySelector('#clEmail').value.trim().toLowerCase(),pw=el.querySelector('#clPass').value;
+    if(!/^\S+@\S+\.\S+$/.test(email)){err('اكتب إيميل صحيح');return}if(pw.length<6){err('كلمة المرور 6 أحرف على الأقل');return}
+    if(!navigator.onLine){err('تحتاج نت لأول تسجيل دخول بس. بعدها يشتغل بدون نت.');return}
+    const b=ev.target;b.disabled=true;b.textContent='لحظة…';err('');
+    try{mode==='in'?await Cloud.signIn(email,pw):await Cloud.signUp(email,pw);closeSheet();render();toast('تم! المزامنة شغّالة')}
+    catch(e){const m=String(e.msg||'');err(/already|registered|exists/i.test(m)?'الإيميل مسجّل من قبل. اختر "عندي حساب".':/invalid login|credentials/i.test(m)?'الإيميل أو كلمة المرور غلط.':/weak|password/i.test(m)?'كلمة المرور ضعيفة، جرّب وحدة أطول.':e.status===429?'محاولات كثيرة. انتظر شوي وجرّب.':'ما قدرنا نوصل. تأكد من النت وجرّب مرة ثانية.');
+      b.disabled=false;b.textContent=mode==='in'?'دخول':'إنشاء الحساب'}}}
 
 /* ================= SHEETS ================= */
 let sheetStack=[];
@@ -893,7 +973,10 @@ const ACT={
  progMetric:b=>{UI.progMetric=b.dataset.k;render()},
  toolSeg:b=>{UI.toolSeg=b.dataset.k;render()},
  closeSheet:()=>closeSheet(),
- syncInfo:()=>openSheet({title:'المزامنة',body:`<p style="margin:0">${Sync.uid?(Sync.state==='off'?'ما قدرنا نوصل للسحابة الحين. كل شي ينحفظ على جهازك ويتزامن أول ما يرجع الاتصال.':'بياناتك محفوظة في حسابك على Claude: التمارين، الروتينات، وزن الجسم، وحتى التمرين الجاري. افتح الأداة من أي جهاز بنفس الحساب وتلقاها كما هي.'):'الأداة شغّالة على هذا الجهاز فقط. افتحها من رابطها في Claude وأنت مسجّل دخول عشان تتزامن بين أجهزتك.'}</p><p class="muted" style="margin:0;font-size:13px">بياناتك خاصة فيك. لو شاركت رابط الأداة مع أحد، كل شخص يشوف بياناته هو بس.</p>`}),
+ syncInfo:()=>Cloud.on()?(UI.tab='tools',render(),scrollTo(0,document.body.scrollHeight)):openSheet({title:'المزامنة',body:`<p style="margin:0">${Sync.uid?(Sync.state==='off'?'ما قدرنا نوصل للسحابة الحين. كل شي ينحفظ على جهازك ويتزامن أول ما يرجع الاتصال.':'بياناتك محفوظة في حسابك على Claude: التمارين، الروتينات، وزن الجسم، وحتى التمرين الجاري. افتح الأداة من أي جهاز بنفس الحساب وتلقاها كما هي.'):'الأداة شغّالة على هذا الجهاز فقط. افتحها من رابطها في Claude وأنت مسجّل دخول عشان تتزامن بين أجهزتك.'}</p><p class="muted" style="margin:0;font-size:13px">بياناتك خاصة فيك. لو شاركت رابط الأداة مع أحد، كل شخص يشوف بياناته هو بس.</p>`}),
+ cloudIn:()=>cloudLogin(),
+ cloudNow:async()=>{if(!navigator.onLine){toast('ما فيه نت الحين. بيرفع تلقائياً أول ما يرجع.');return}await Cloud.sync();render();toast(Cloud.err?'تعذّرت المزامنة، بنعيد المحاولة تلقائياً':'تمت المزامنة')},
+ cloudOut:()=>confirmSheet({title:'تسجيل خروج؟',text:'بياناتك تبقى على هذا الجوال، بس توقف المزامنة لين تسجّل مرة ثانية.',yes:'تسجيل خروج',onYes:()=>{Cloud.logout();render()}}),
  startDay:b=>{const d=PROGRAM.days[+b.dataset.i];startWorkout({name:d.name,programDay:d.idx,ex:d.ex})},
  viewDay:b=>{const d=PROGRAM.days[+b.dataset.i];const el=openSheet({title:d.name,body:`<div class="muted" style="margin-top:-8px">${d.focus}</div><div class="list">${d.ex.map(e=>{const c=coach(e.eid,e.lo,e.hi,e.sets);return `<button class="li" data-act="exInfo" data-id="${e.eid}"><div class="grow"><div class="t">${esc(ex(e.eid).ar)}</div><div class="s"><span class="n" style="font-size:11px">${e.sets}×${e.lo}–${e.hi}</span> · راحة <span class="n" style="font-size:11px">${fdur(e.rest*1000)}</span>${c.kg?` · المقترح <span class="n" style="font-size:11px">${fk(c.kg)}</span> كجم`:''}</div></div>${c.up?`<span class="badge ok">${ic('up','s')}</span>`:''}</button>`}).join('')}</div>`,foot:`<button class="btn pri grow" data-go>${ic('play','s')} ابدأ</button><button class="btn ghost" data-cp>نسخ وتعديل</button>`});
    el.querySelector('[data-go]').onclick=()=>{closeSheet();startWorkout({name:d.name,programDay:d.idx,ex:d.ex})};el.querySelector('[data-cp]').onclick=()=>{closeSheet();routineEditor({id:'r_'+uid(),name:d.name+' (نسختي)',ex:clone(d.ex)})}},
