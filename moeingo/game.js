@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { BANK, COLORS, TEXT, WING_ORDER, norm } from './data.js';
 import { createEnv, WEATHER_NAMES } from './env.js';
 
-export const VERSION = '1.6';
+export const VERSION = '2.0';
 const TEST = new URLSearchParams(location.search).has('test');
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -15,7 +15,7 @@ const store = {
 // ---------------------------------------------------------------- UI strings
 const UI = {
   ar: {
-    solve: 'حل اللغز', pressE: 'E', locked: 'مقفل', check: 'تحقق', hint: 'تلميح', close: 'إغلاق',
+    solve: 'حل اللغز', activate: 'شغّل', pressE: 'E', locked: 'مقفل', check: 'تحقق', hint: 'تلميح', close: 'إغلاق',
     placeholder: 'اكتب الإجابة…', wrongLen: (n) => `الإجابة من ${n} حروف`, wrong: 'مو هي، جرّب مرة ثانية',
     correct: 'صح! ✦', noMore: 'ما فيه تلميحات أكثر، الباقي عليك', revealed: (n) => `حروف مكشوفة: ${n}`,
     hintsUsed: 'تلميحات', start: 'ابدأ', cont: 'متابعة', newGame: 'لعبة جديدة', resume: 'كمّل اللعب',
@@ -30,17 +30,17 @@ const UI = {
     hallSign: 'الممر ما ينتهي… إلا لو عرفت الاتجاه',
     endTitle: 'خلّصت موينقو!', endTime: 'الوقت', endHints: 'التلميحات', endSolved: 'الألغاز',
     share: 'شارك اللعبة', keep: 'كمّل استكشاف', copied: 'انسخ الرابط ✦',
-    guide: 'دليل الألوان', guideTitle: 'دليل الألوان', guideGo: 'فهمت، يلا', guideSub: 'كل لون في اللوحات له قاعدة. لو اجتمع أكثر من لون، الإجابة لازم تحققهم كلهم.',
+    guide: 'دفتر الألوان', guideTitle: 'دفتر الألوان', guideGo: 'تمام', guideSub: 'كل لون له قاعدة ما أحد بيقولها لك. أول ما تحل لوحة بلون معيّن، تنكتب قاعدته هنا.', guideUnknown: 'لسه ما اكتشفتها…',
     report: 'تقريري', repTitle: 'تقرير أدائك', repScore: 'نسبة الأداء', repAcc: 'الدقة', repClean: 'حل نظيف',
     repRight: 'الإصابات', repWrong: 'الأخطاء', repHints: 'التلميحات', repTime: 'الوقت',
     repWrongList: 'أخطاؤك', repRightList: 'إصاباتك', repTyped: 'كتبت', repAnswer: 'الصح', repNoWrong: 'ولا غلطة، أداء كامل ✦',
     repNote: 'نسبة الأداء: كل لغز عليه 100، ينقص 20 عن كل محاولة غلط و10 عن كل تلميح.',
     repCopy: 'نسخ التقرير', repCopied: 'انتسخ التقرير ✦', repLegendHint: 'بتلميح', repLegendFirst: 'من أول محاولة',
-    controls: 'WASD للمشي · الماوس للنظر · Shift للجري · E للحل · G دليل الألوان · Esc للقائمة',
+    controls: 'WASD للمشي · الماوس للنظر · Shift للجري · E للحل · G دفتر الألوان · Esc للقائمة',
     area: (n) => n, of: 'من',
   },
   en: {
-    solve: 'Solve', pressE: 'E', locked: 'Locked', check: 'Check', hint: 'Hint', close: 'Close',
+    solve: 'Solve', activate: 'Activate', pressE: 'E', locked: 'Locked', check: 'Check', hint: 'Hint', close: 'Close',
     placeholder: 'Type the answer…', wrongLen: (n) => `The answer has ${n} letters`, wrong: 'Not quite, try again',
     correct: 'Correct! ✦', noMore: 'No more hints, the rest is yours', revealed: (n) => `Letters revealed: ${n}`,
     hintsUsed: 'Hints', start: 'Start', cont: 'Continue', newGame: 'New game', resume: 'Resume',
@@ -55,13 +55,13 @@ const UI = {
     hallSign: 'This hall never ends… unless you know the way',
     endTitle: 'You finished Moeingo!', endTime: 'Time', endHints: 'Hints', endSolved: 'Puzzles',
     share: 'Share the game', keep: 'Keep exploring', copied: 'Link copied ✦',
-    guide: 'Colour guide', guideTitle: 'Colour guide', guideGo: 'Got it', guideSub: 'Every colour on a panel has a rule. When colours combine, the answer must satisfy all of them.',
+    guide: 'Colour notebook', guideTitle: 'Colour notebook', guideGo: 'OK', guideSub: 'Every colour has a rule nobody will tell you. Solve a panel with a colour and its rule gets written here.', guideUnknown: 'Not discovered yet…',
     report: 'My report', repTitle: 'Your performance report', repScore: 'Performance', repAcc: 'Accuracy', repClean: 'Clean solves',
     repRight: 'Correct', repWrong: 'Mistakes', repHints: 'Hints', repTime: 'Time',
     repWrongList: 'Your mistakes', repRightList: 'Your correct answers', repTyped: 'You typed', repAnswer: 'Answer', repNoWrong: 'Not a single mistake ✦',
     repNote: 'Performance: each puzzle is worth 100, minus 20 per wrong attempt and 10 per hint.',
     repCopy: 'Copy report', repCopied: 'Report copied ✦', repLegendHint: 'with hint', repLegendFirst: 'first try',
-    controls: 'WASD to walk · Mouse to look · Shift to run · E to solve · G colour guide · Esc for menu',
+    controls: 'WASD to walk · Mouse to look · Shift to run · E to solve · G colour notebook · Esc for menu',
     area: (n) => n, of: 'of',
   },
 };
@@ -232,6 +232,14 @@ function fitFont(x, text, weight, max, width) {
 }
 function letters(answer) { return Array.from(answer.replace(/\s+/g, '')); }
 
+function drawEye(x, cx, cy, r) {
+  x.save(); x.lineWidth = r * 0.16; x.strokeStyle = '#23262b'; x.fillStyle = '#23262b';
+  x.beginPath(); x.moveTo(cx - r * 1.6, cy); x.quadraticCurveTo(cx, cy - r * 1.35, cx + r * 1.6, cy); x.quadraticCurveTo(cx, cy + r * 1.35, cx - r * 1.6, cy); x.closePath(); x.stroke();
+  x.beginPath(); x.arc(cx, cy, r * 0.55, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#fbfaf6'; x.beginPath(); x.arc(cx + r * 0.18, cy - r * 0.18, r * 0.16, 0, Math.PI * 2); x.fill(); x.restore();
+}
+const EYE_SVG = '<svg viewBox="0 0 64 40" width="64" height="40" fill="none" stroke="currentColor" stroke-width="4"><path d="M4 20 Q32 -6 60 20 Q32 46 4 20Z"/><circle cx="32" cy="20" r="8" fill="currentColor"/></svg>';
+
 class Panel {
   constructor(id, puzzle, pos, normal, scale = 1) {
     this.id = id; this.p = puzzle; this.locked = false;
@@ -262,10 +270,10 @@ class Panel {
     for (const [c, w] of clues) {
       const col = this.locked ? { bg: '#d9d4ca', fg: '#8a8478' } : COLORS[c];
       x.fillStyle = col.bg; roundRect(x, 30, y, S - 60, th, 26); x.fill();
-      if (c === 'white' && !this.locked) { x.strokeStyle = '#d8d1c4'; x.lineWidth = 4; roundRect(x, 30, y, S - 60, th, 26); x.stroke(); }
+      if ((c === 'white' || c === 'eye') && !this.locked) { x.strokeStyle = '#d8d1c4'; x.lineWidth = 4; roundRect(x, 30, y, S - 60, th, 26); x.stroke(); }
       x.fillStyle = col.fg;
-      fitFont(x, w, 800, n === 1 ? 118 : 88, S - 100);
-      x.fillText(w, S / 2, y + th / 2 + (lang === 'ar' ? 6 : 4));
+      if (c === 'eye' && !this.locked) drawEye(x, S / 2, y + th / 2, th * 0.34);
+      else { fitFont(x, w, 800, n === 1 ? 118 : 88, S - 100); x.fillText(w, S / 2, y + th / 2 + (lang === 'ar' ? 6 : 4)); }
       y += th + gap;
     }
     // answer slots
@@ -373,6 +381,120 @@ function signBoard(text, x, y, z, normal, w = 5, h = 0.9, bg = null, fg = '#3a3a
   return m;
 }
 
+// each wing's walls hint at its hidden theme, not its rule
+const THEME = { black: '#2f3d6e', yellow: '#f0a43a', orange: '#a07b4e', red: '#e39a86', blue: '#2fa3b5', purple: '#c4875a', green: '#6fa8dc' };
+const SPECIAL = { black: 'night', yellow: 'anamorph', orange: 'snow', red: 'shadow', blue: 'rain', purple: 'hidden', green: 'wind' };
+const envFx = [];
+
+function textCanvas(word, w, h, font, fill, opts = {}) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  if (opts.bg) { x.fillStyle = opts.bg; x.fillRect(0, 0, w, h); }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = TEXT[lang].dir;
+  x.font = font; if (opts.blur) { x.shadowColor = fill; x.shadowBlur = opts.blur; }
+  if (opts.cut) x.globalCompositeOperation = 'destination-out';
+  x.fillStyle = fill;
+  const spaced = lang === 'ar' ? word : word.split('').join(' ');
+  x.fillText(spaced, w / 2, h / 2 + h * 0.04);
+  if (opts.noise) {
+    x.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < 2500; i++) { x.fillStyle = `rgba(${opts.noise},${Math.random() * 0.12})`; x.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function flatPlane(F, a, b, w, h, tex, y, opacity = 1) {
+  const p = F.P(a, b);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, opacity, depthWrite: false, roughness: 0.9 }));
+  m.rotation.set(-Math.PI / 2, 0, yawOf(F.v));
+  m.position.set(p.x, y, p.z); m.receiveShadow = true; scene.add(m); return m;
+}
+
+const wingFrames = {};
+function buildWing(wing, F, list) {
+  wingFrames[wing] = F;
+  const tc = THEME[wing], wc = tint(tc, 0.46), fc = tint(tc, 0.32), col = COLORS[wing].bg;
+  const W = (a1, b1, a2, b2) => F.wall(a1, b1, a2, b2, 4.5, wc);
+  // chamber A a[13,23] b[3,15]
+  W(13, 3, 13, 7.5); W(13, 10.5, 13, 15); W(13, 3, 23, 3); W(13, 15, 23, 15); W(23, 7, 23, 15);
+  // chamber B a[23,35] b[-3,9], side opening into D at a[30,33]
+  W(23, -3, 23, 4); W(23, -3, 35, -3); W(35, -3, 35, 5); W(35, 8, 35, 13); W(23, 9, 30, 9); W(33, 9, 35, 9);
+  // chamber D (secret room) a[27,35] b[9,17]
+  W(27, 9, 27, 17); W(27, 17, 35, 17); W(35, 13, 35, 17);
+  // chamber C a[35,47] b[1,13]
+  W(35, 1, 47, 1); W(35, 13, 47, 13); W(47, 1, 47, 13);
+  F.floor(13, 3, 23, 15, fc); F.floor(23, -3, 35, 9, fc); F.floor(27, 9, 35, 17, tint(tc, 0.4)); F.floor(35, 1, 47, 13, fc);
+  const dP = (name, a1, b1, a2, b2) => { const p = F.P(a1, b1), q = F.P(a2, b2); door(name, p.x, p.z, q.x, q.z); };
+  dP(`${wing}-ab`, 23, 4, 23, 7); dP(`${wing}-bc`, 35, 5, 35, 8);
+  const nU = N(-F.u.x, -F.u.z), nV = N(F.v.x, F.v.z), nVm = N(-F.v.x, -F.v.z);
+  addPanels(wing, [
+    { pos: F.P(18, 3), n: nV }, { pos: F.P(18, 15), n: nVm },
+    { pos: F.P(29, -3), n: nV }, { pos: F.P(35, 0.5), n: nU },
+    { pos: F.P(47, 4), n: nU }, { pos: F.P(47, 10), n: nU },
+    { pos: F.P(31, 17), n: nVm },
+  ], list);
+  areas[wing].wing = true;
+  for (const [a, b, n] of [[21.5, 3, nV], [21.5, 15, nVm], [25.5, -3, nV], [32.5, -3, nV], [41, 1, nV], [41, 13, nVm], [27, 13, N(F.u.x, F.u.z)]]) { const q = F.P(a, b); env.lamp(q.x, q.z, n.x, n.z); }
+  // floating beacon above the last chamber
+  const c = F.P(41, 7);
+  const fl = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, emissive: col, emissiveIntensity: 0.05 }));
+  fl.position.set(c.x, 5.8, c.z); fl.castShadow = true; scene.add(fl);
+  wingFloaters[wing] = fl;
+  buildSpecial(wing, F, list[6].answer);
+}
+
+function buildSpecial(wing, F, word) {
+  const kind = SPECIAL[wing];
+  const panel = panels.find((p) => p.id === `${wing}-6`);
+  if (kind === 'night') {
+    panel.night = true;
+    // a crescent of small stars painted on the dark wall above the panel
+    const p = F.P(31, 17); const star = textCanvas('✦  ✧  ✦', 512, 128, '700 70px Tajawal, sans-serif', '#ffe9a8');
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: star, transparent: true, opacity: 0 }));
+    m.position.set(p.x - F.v.x * 0.18, 3.5, p.z - F.v.z * 0.18); m.lookAt(m.position.x - F.v.x, 3.5, m.position.z - F.v.z); scene.add(m);
+    envFx.push((S) => { m.material.opacity = Math.max(0, S.night - 0.4) * 1.6; });
+  }
+  if (kind === 'anamorph') {
+    // letters scattered in depth that only line up from one spot by the door
+    const vp = F.P(31.5, 10.1), f = new THREE.Vector3(F.v.x, 0, F.v.z), right = new THREE.Vector3(-f.z, 0, f.x);
+    const L = Array.from(word), n = L.length, dists = [6.4, 2.8, 5.0, 3.6, 4.4].slice(0, n), d0 = 4.2;
+    L.forEach((ch, i) => {
+      const d = dists[i], k = d / d0, off = (lang === 'ar' ? (n - 1) / 2 - i : i - (n - 1) / 2) * 1.05;
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+      x.fillStyle = THEME.yellow; roundRect(x, 8, 8, 240, 240, 46); x.fill();
+      x.fillStyle = '#3a2400'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 170px Tajawal, sans-serif'; x.fillText(ch, 128, 140);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.85 * k, 0.85 * k), new THREE.MeshStandardMaterial({ map: t, transparent: true, side: THREE.DoubleSide, roughness: 0.6 }));
+      const pos = new THREE.Vector3(vp.x, 1.62, vp.z).addScaledVector(f, d).addScaledVector(right, off * k);
+      m.position.copy(pos); m.lookAt(vp.x, 1.62, vp.z); m.castShadow = true; scene.add(m);
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, pos.y - 0.42 * k, 8), mat('#d9cbb0'));
+      stick.position.set(pos.x, (pos.y - 0.42 * k) / 2, pos.z); scene.add(stick);
+    });
+    const eyeT = textCanvas('◉', 256, 256, '800 180px Tajawal, sans-serif', '#b98b2c');
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.55, 40), new THREE.MeshBasicMaterial({ map: eyeT, transparent: true }));
+    disc.rotation.x = -Math.PI / 2; disc.position.set(vp.x, 0.03, vp.z); scene.add(disc);
+  }
+  if (kind === 'snow') {
+    const cover = flatPlane(F, 31, 13.2, 7.7, 7.7, textCanvas(word, 1024, 1024, '800 300px Tajawal, sans-serif', '#000', { bg: '#f7f9fc', cut: true }), 0.035, 0);
+    envFx.push((S, Wx) => { cover.material.opacity = Math.min(1, Wx.snow * 1.15); cover.visible = Wx.snow > 0.02; });
+  }
+  if (kind === 'rain') {
+    const wet = flatPlane(F, 31, 13.2, 6.5, 3.2, textCanvas(word, 1024, 512, '800 300px Tajawal, sans-serif', 'rgba(20,55,90,0.85)', { blur: 18 }), 0.03, 0);
+    envFx.push((S, Wx) => { wet.material.opacity = Math.min(1, Wx.rain * 1.1); wet.visible = Wx.rain > 0.02; });
+  }
+  if (kind === 'wind') {
+    flatPlane(F, 31, 13.2, 6.5, 3.2, textCanvas(word, 1024, 512, '800 300px Tajawal, sans-serif', '#3d4f66'), 0.028, 1);
+    const sand = flatPlane(F, 31, 13, 7.9, 7.9, textCanvas('', 512, 512, '10px sans-serif', '#000', { bg: '#dcc59a', noise: '120,90,40' }), 0.036, 1);
+    envFx.push((S, Wx) => { sand.material.opacity = 1 - Math.max(0, Math.min(1, (Wx.wind - 0.5) / 0.35)); });
+  }
+  if (kind === 'shadow') {
+    // a pergola overhead; its shadow spells the word only in the afternoon
+    for (const b of [10.5, 13, 15.5]) { const p = F.P(27, b), q = F.P(35, b); lintel(p.x, p.z, q.x, q.z, 4.3, 4.5, tint(THEME.red, 0.5)); }
+    const sh = flatPlane(F, 31, 13.2, 6.5, 3.2, textCanvas(word, 1024, 512, '800 300px Tajawal, sans-serif', 'rgba(25,15,10,0.75)', { blur: 26 }), 0.03, 0);
+    envFx.push((S, Wx) => { const t = env.st.t, f = Math.max(0, 1 - Math.abs(t - 0.5) / 0.09); sh.material.opacity = Math.min(1, f * 1.4) * Wx.dim; sh.visible = sh.material.opacity > 0.01; });
+  }
+  // 'hidden': the panel simply waits in the side room off the maze
+}
+
 let logoTexture = null;
 function buildWorld() {
   const B = BANK[lang], TX = TEXT[lang];
@@ -440,6 +562,17 @@ function buildWorld() {
     m.castShadow = false; scene.add(m); skyTiles.push(m);
   });
 
+  // sky switches: solve them once, then use them to change the time or the weather
+  const SKY = B.sky.map((p, i) => {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6, r = 12.5, x = Math.sin(a) * r, z = -34 + Math.cos(a) * r;
+    const nx = -Math.sin(a), nz = -Math.cos(a);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.3, 0.36), mat('#f6f2ea', { roughness: 0.6 }));
+    slab.position.set(x, 1.65, z); slab.lookAt(x + nx, 1.65, z + nz); slab.castShadow = slab.receiveShadow = true; scene.add(slab);
+    colliders.push({ minX: x - 1.1, maxX: x + 1.1, minZ: z - 1.1, maxZ: z + 1.1, on: true });
+    return { pos: N(x - nx * 0.06, z - nz * 0.06), n: N(nx, nz) };
+  });
+  addPanels('sky', SKY, B.sky);
+
   // WINGS through impossible corridors
   const DOORS = [
     { o: N(-11, -14), u: N(0, 1), v: N(-1, 0) }, { o: N(11, -14), u: N(0, 1), v: N(1, 0) },
@@ -455,28 +588,9 @@ function buildWorld() {
     const Fw = frame(N(2000 + i * 300, 0), d.u, d.v);
     zCorridor(Fw, false, true, wallC);
     portals.push({ H: Fh, W: Fw, dYaw: yawOf(Fw.u) - yawOf(Fh.u) });
-    // door sign in the plaza
+    // only the door's colour in the plaza: no rule names, players find the rules themselves
     signBoard('', d.o.x, 5.15, d.o.z, N(-d.u.x, -d.u.z), 1.0, 1.0, col);
-    signBoard(TX.wings[wing].split(' · ')[1], d.o.x, 4.48, d.o.z, N(-d.u.x, -d.u.z), 2.8, 0.34, null, '#5b544a');
-    // the wing room: a[13,29] b[1,17]
-    Fw.wall(13, 1, 13, 7.5, 4.5, wallC); Fw.wall(13, 10.5, 13, 17, 4.5, wallC);
-    Fw.wall(29, 1, 29, 17, 4.5, wallC); Fw.wall(13, 1, 29, 1, 4.5, wallC); Fw.wall(13, 17, 29, 17, 4.5, wallC);
-    Fw.floor(13, 1, 29, 17, tint(col, 0.22));
-    const nU = N(-Fw.u.x, -Fw.u.z), nVp = N(Fw.v.x, Fw.v.z), nVm = N(-Fw.v.x, -Fw.v.z);
-    const slots = [
-      { pos: Fw.P(29, 13), n: nU }, { pos: Fw.P(29, 9), n: nU }, { pos: Fw.P(29, 5), n: nU },
-      { pos: Fw.P(17, 1), n: nVp }, { pos: Fw.P(21, 1), n: nVp }, { pos: Fw.P(25, 1), n: nVp },
-      { pos: Fw.P(25, 17), n: nVm }, { pos: Fw.P(21, 17), n: nVm }, { pos: Fw.P(17, 17), n: nVm },
-    ];
-    addPanels(wing, slots, B[wing]);
-    for (const [a, b, n] of [[29, 7, nU], [29, 11, nU], [19, 1, nVp], [23, 1, nVp], [19, 17, nVm], [23, 17, nVm]]) { const q = Fw.P(a, b); env.lamp(q.x, q.z, n.x, n.z); }
-    areas[wing].wing = true;
-    const sp = Fw.P(29, 9); signBoard(TX.wings[wing], sp.x, 3.55, sp.z, nU, 5, 0.7);
-    // floating colour beacon above the room
-    const c = Fw.P(21, 9);
-    const fl = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, emissive: col, emissiveIntensity: 0.05 }));
-    fl.position.set(c.x, 5.8, c.z); fl.castShadow = true; scene.add(fl);
-    wingFloaters[wing] = fl;
+    buildWing(wing, Fw, B[wing]);
     // pillar cap in the plaza
     const ang = (i / 7) * Math.PI * 2 + Math.PI / 7, px = Math.sin(ang) * 6.6, pz = -34 + Math.cos(ang) * 6.6;
     const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 2, 32), mat('#f4f0e9')); pil.position.set(px, 1, pz);
@@ -513,7 +627,6 @@ function buildWorld() {
     l.position.set(x, 3.1, z); scene.add(l);
   }
   addPanels('hall', [{ pos: N(-1.5, -84), n: N(1, 0) }], B.hall);
-  signBoard(UI[lang].hallSign, 1.5, 3.7, -84, N(-1, 0), 2.6, 0.4, null, '#6b6357');
 
   // TOWER x[-10,10] z[-254,-232]
   wall(-10, -232, -1.5, -232, 7); wall(1.5, -232, 10, -232, 7); wall(-10, -254, -10, -232, 7); wall(10, -254, 10, -232, 7); wall(-10, -254, 10, -254, 7);
@@ -544,6 +657,11 @@ function refreshWorld(instant = false) {
     doors.mixed.dots[i].on = done;
   });
   drawDoor(doors.mixed);
+  for (const w of WING_ORDER) {
+    const s = (i) => save.solved.includes(`${w}-${i}`);
+    if (s(0) && s(1)) openDoor(`${w}-ab`, instant);
+    if (s(2) && s(3)) openDoor(`${w}-bc`, instant);
+  }
   if (wingsDone === 7) openDoor('mixed', instant);
   if (areaDone('mixed')) openDoor('hall', instant);
   const last = panels.find((p) => p.id === finalId());
@@ -576,7 +694,7 @@ function onSolved(panel) {
 const hallOpen = () => save && save.solved.includes('hall-0');
 
 // ---------------------------------------------------------------- save
-const saveKey = () => `moeingo.save.${lang}`;
+const saveKey = () => `moeingo.save2.${lang}`;
 function freshSave() { return { solved: [], hints: {}, hintsUsed: 0, time: 0, pos: null, done: false, wrong: [], got: {} }; }
 function persist() {
   if (!save) return;
@@ -643,16 +761,33 @@ const ray = new THREE.Raycaster();
 let target = null;
 function updateTarget() {
   ray.setFromCamera({ x: 0, y: 0 }, camera); ray.far = 4.6;
-  const hit = ray.intersectObjects(panelMeshes, false)[0];
+  const hit = ray.intersectObjects(panelMeshes, false).find((h) => h.object.userData.panel.group.visible);
   target = hit ? hit.object.userData.panel : null;
-  if (target && target.solved) target = null;
+  if (target && target.solved && !target.p.act) target = null;
   const pr = $('prompt');
   if (target && mode === 'play') {
     pr.classList.toggle('show', !isTouch);
-    $('promptText').textContent = target.locked ? T.locked : T.solve;
+    const label = target.locked ? T.locked : target.solved ? T.activate : T.solve;
+    $('promptText').textContent = label; $('solveBtn').textContent = target.solved ? T.activate : T.solve;
     $('promptKey').style.display = isTouch ? 'none' : '';
     $('solveBtn').classList.toggle('show', isTouch);
   } else { pr.classList.remove('show'); $('solveBtn').classList.remove('show'); }
+}
+
+// ---------------------------------------------------------------- sky switches
+function usePanel(p) {
+  if (!p) return;
+  if (p.solved && p.p.act) return activateSky(p.p.act);
+  openPuzzle(p);
+}
+function activateSky(act) {
+  if (act === 'day') env.st.t = 0.47;
+  else if (act === 'night') env.st.t = 0.82;
+  else { env.setWeather(act); env.st.nextWeather = 100 + Math.random() * 60; }
+  sfx('portal');
+  const p = env.period(lang);
+  toast(act === 'day' || act === 'night' ? `${p.icon}  ${p.name}` : `${WEATHER_NAMES[lang][act]}`);
+  updateClock();
 }
 
 // ---------------------------------------------------------------- puzzle overlay
@@ -666,9 +801,10 @@ function openPuzzle(p) {
   box.dir = TEXT[lang].dir;
   $('pzTiles').innerHTML = '';
   for (const [c, w] of p.p.clues) {
-    const d = document.createElement('div'); d.className = 'tile'; d.textContent = w;
+    const d = document.createElement('div'); d.className = 'tile';
+    if (c === 'eye') d.innerHTML = EYE_SVG; else d.textContent = w;
     d.style.background = COLORS[c].bg; d.style.color = COLORS[c].fg;
-    if (c === 'white') d.style.boxShadow = 'inset 0 0 0 2px #d8d1c4';
+    if (c === 'white' || c === 'eye') d.style.boxShadow = 'inset 0 0 0 2px #d8d1c4';
     $('pzTiles').appendChild(d);
   }
   const inp = $('pzInput'); inp.value = ''; inp.dir = TEXT[lang].dir; inp.placeholder = T.placeholder;
@@ -811,7 +947,7 @@ addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
   keys[e.code] = true;
   if (mode === 'play') {
-    if (e.code === 'KeyE' || e.code === 'Enter') openPuzzle(target);
+    if (e.code === 'KeyE' || e.code === 'Enter') usePanel(target);
     if (e.code === 'KeyH' && target) { openPuzzle(target); useHint(); }
     if (e.code === 'Escape' || e.code === 'KeyP') pause();
     if (e.code === 'KeyG') showGuide();
@@ -869,8 +1005,8 @@ function setupTouch() {
 }
 function tapPanel(x, y) {
   ray.setFromCamera({ x: (x / innerWidth) * 2 - 1, y: -(y / innerHeight) * 2 + 1 }, camera); ray.far = 5.5;
-  const hit = ray.intersectObjects(panelMeshes, false)[0];
-  if (hit) openPuzzle(hit.object.userData.panel);
+  const hit = ray.intersectObjects(panelMeshes, false).find((h) => h.object.userData.panel.group.visible);
+  if (hit) usePanel(hit.object.userData.panel);
 }
 
 // ---------------------------------------------------------------- menus
@@ -903,14 +1039,16 @@ function renderPause() {
     r.append(dot, l, bar, c); list.appendChild(r);
   };
   row(TEXT[lang].areas.start, 'start', '#f4f1ea');
-  WING_ORDER.forEach((w) => row(TEXT[lang].wings[w], w, COLORS[w].bg));
+  WING_ORDER.forEach((w) => row(TEXT[lang].wings[w].split(' · ')[0], w, COLORS[w].bg));
+  row(lang === 'ar' ? 'مفاتيح السماء' : 'Sky switches', 'sky', '#8fb8e6');
   row(TEXT[lang].areas.mixed, 'mixed', 'conic-gradient(#f2c14e,#ef8a4c,#e05a5a,#9b6ad6,#4a8fe7,#43b883,#f2c14e)');
   row(TEXT[lang].areas.hall, 'hall', '#1d2127');
   row(TEXT[lang].areas.tower, 'tower', '#e2b24a');
   $('psControls').textContent = isTouch ? T.tutorialTouch : T.controls;
 }
 
-const GUIDE_ORDER = ['white', 'black', 'yellow', 'orange', 'red', 'blue', 'purple', 'green'];
+const GUIDE_ORDER = ['white', 'black', 'yellow', 'orange', 'red', 'blue', 'purple', 'green', 'eye'];
+const COLOR_NAME = { ar: { white: 'الأبيض', black: 'الأسود', yellow: 'الأصفر', orange: 'البرتقالي', red: 'الأحمر', blue: 'الأزرق', purple: 'البنفسجي', green: 'الأخضر', eye: 'العين' }, en: { white: 'White', black: 'Black', yellow: 'Yellow', orange: 'Orange', red: 'Red', blue: 'Blue', purple: 'Purple', green: 'Green', eye: 'Eye' } };
 let guideFrom = 'play';
 function showGuide() {
   guideFrom = mode; mode = 'guide';
@@ -919,12 +1057,17 @@ function showGuide() {
   const box = $('guide'); box.dir = TEXT[lang].dir;
   $('gdTitle').textContent = T.guideTitle; $('gdSub').textContent = T.guideSub; $('gdGo').textContent = T.guideGo;
   const list = $('gdList'); list.innerHTML = '';
+  // a notebook: a colour's rule is written down only after you've solved a panel that uses it
+  const found = new Set();
+  for (const p of panels) if (save && save.solved.includes(p.id)) for (const [c] of p.p.clues) found.add(c);
   for (const c of GUIDE_ORDER) {
-    const [name, rule] = TEXT[lang].rules[c].split(/:\s*/);
-    const row = document.createElement('div'); row.className = 'grow';
-    const chip = document.createElement('b'); chip.textContent = name; chip.style.background = COLORS[c].bg; chip.style.color = COLORS[c].fg;
-    if (c === 'white') chip.style.boxShadow = 'inset 0 0 0 2px #d8d1c4';
-    const t = document.createElement('span'); t.textContent = rule.charAt(0).toUpperCase() + rule.slice(1);
+    const known = found.has(c);
+    const rule = TEXT[lang].rules[c].split(/:\s*/).slice(1).join(': ');
+    const row = document.createElement('div'); row.className = 'grow' + (known ? '' : ' unknown');
+    const chip = document.createElement('b'); chip.textContent = COLOR_NAME[lang][c];
+    chip.style.background = COLORS[c].bg; chip.style.color = COLORS[c].fg;
+    if (c === 'white' || c === 'eye') chip.style.boxShadow = 'inset 0 0 0 2px #d8d1c4';
+    const t = document.createElement('span'); t.textContent = known ? rule.charAt(0).toUpperCase() + rule.slice(1) : T.guideUnknown;
     row.append(chip, t); list.appendChild(row);
   }
   $('pause').classList.remove('show');
@@ -935,7 +1078,6 @@ function closeGuide() {
   store.set('moeingo.guideSeen', true);
   if (guideFrom === 'pause') { mode = 'play'; pause(); return; }
   $('veil').classList.remove('show'); mode = 'play'; lockPointer();
-  if (save && !save.solved.length) setTimeout(() => toast(isTouch ? T.tutorialTouch : T.tutorial), 400);
 }
 
 function showEnd() {
@@ -1073,8 +1215,7 @@ async function startGame(s) {
   if (isTouch) $('touchUi').classList.add('show');
   mode = 'play'; lockPointer();
   audioCtx(); loadSfx(); updateMusic();
-  if (!store.get('moeingo.guideSeen', false)) setTimeout(() => { if (mode === 'play') showGuide(); }, 500);
-  else if (!save.solved.length) setTimeout(() => toast(isTouch ? T.tutorialTouch : T.tutorial), 600);
+  if (!save.solved.length) setTimeout(() => toast(isTouch ? T.tutorialTouch : T.tutorial), 600);
   $('solveBtn').textContent = T.solve;
   updateHud();
 }
@@ -1120,6 +1261,8 @@ function frameStep(dt) {
   camera.rotation.set(player.pitch, player.yaw, 0);
   sky.position.copy(camera.position);
   env.update(mode === 'play' || mode === 'puzzle' ? dt : 0, player.x, player.z, inHall);
+  for (const fx of envFx) fx(env, env.st.w);
+  for (const p of panels) if (p.night) p.group.visible = env.night > 0.45;
   const nb = env.night * 0.5;
   for (const p of panels) p.mesh.material.emissiveIntensity = (p.solved ? 0.5 : 0.32) + nb;
   hudTick += dt; if (hudTick > 1) { hudTick = 0; updateClock(); }
@@ -1151,7 +1294,7 @@ function bind() {
   $('sound').onchange = (e) => { settings.sound = e.target.checked; store.set('moeingo.settings', settings); };
   $('music').onchange = (e) => { settings.music = e.target.checked; store.set('moeingo.settings', settings); updateMusic(); };
   $('pauseBtn').onclick = pause;
-  $('solveBtn').onclick = () => openPuzzle(target);
+  $('solveBtn').onclick = () => usePanel(target);
   $('endShare').onclick = share; $('titleShare').onclick = share;
   $('endKeep').onclick = () => { $('end').classList.remove('show'); $('veil').classList.remove('show'); mode = 'play'; lockPointer(); };
   $('endCopy').onclick = copyReport;
@@ -1185,5 +1328,7 @@ if (TEST) window.__moe = {
   near(r = 5) { return colliders.filter((c) => c.on && Math.max(c.minX - player.x, player.x - c.maxX, 0) < r && Math.max(c.minZ - player.z, player.z - c.maxZ, 0) < r).map((c) => [c.minX, c.maxX, c.minZ, c.maxZ].map((v) => +v.toFixed(2))); },
   audio: () => ({ buffers: Object.keys(buffers), paused: music.paused, vol: +music.volume.toFixed(2), err: music.error && music.error.code }),
   env: (t, wx) => { if (t !== undefined) env.st.t = t; if (wx) env.setWeather(wx, true); return { t: env.st.t, wx: env.st.weather, night: env.night }; },
+  wp: (w, a, b, da = 0, db = 1) => { const F = wingFrames[w], p = F.P(a, b), d = F.dir(da, db); return { x: p.x, z: p.z, yaw: yawOf(d) }; },
+  sky: (act) => activateSky(act),
   portals: () => portals.map((p) => ({ h: p.H.P(6.5, 3), w: p.W.P(6.5, 3), yaw: yawOf(p.H.u) })),
 };

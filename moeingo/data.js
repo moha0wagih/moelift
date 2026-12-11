@@ -10,6 +10,7 @@ export const COLORS = {
   blue:   { bg: '#4a8fe7', fg: '#ffffff' },
   purple: { bg: '#9b6ad6', fg: '#ffffff' },
   green:  { bg: '#43b883', fg: '#ffffff' },
+  eye:    { bg: '#f4f1ea', fg: '#23262b' },
 };
 
 export const WING_ORDER = ['black', 'yellow', 'orange', 'red', 'blue', 'purple', 'green'];
@@ -26,6 +27,7 @@ export const TEXT = {
       blue: 'الأزرق: الإجابة فيها الكلمة الزرقاء مع حروف زيادة. لو فيه كلمتين زرق، الإجابة تجمعهم.',
       purple: 'البنفسجي: الإجابة تتقافى مع الكلمة (نفس النهاية في النطق).',
       green: 'الأخضر: كلمة مرتبطة بالمعنى، تخطر على بالك معها.',
+      eye: 'العين: الكلمة مكتوبة في مكان ما حولك. دوّر عليها، وأحياناً تحتاج وقت أو طقس معيّن عشان تبان.',
     },
     combo: 'الإجابة لازم تنطبق على كل البلاطات مع بعض.',
     wings: {
@@ -45,6 +47,7 @@ export const TEXT = {
       blue: 'Blue: the answer contains the blue word plus more letters. Two blue words? Join them.',
       purple: 'Purple: the answer rhymes with the word.',
       green: 'Green: a word linked in meaning, the one that comes to mind with it.',
+      eye: 'Eye: the word is written somewhere around you. Look for it; sometimes it only shows at a certain time or in certain weather.',
     },
     combo: 'The answer must satisfy every tile together.',
     wings: {
@@ -56,57 +59,73 @@ export const TEXT = {
 };
 
 const P = (clues, answer, alt = []) => ({ clues, answer, alt });
+const A = (act, clues, answer) => ({ clues, answer, alt: [], act });
+const E = () => ['eye', ''];
 const W = (w) => ['white', w], K = (w) => ['black', w], Y = (w) => ['yellow', w], O = (w) => ['orange', w],
   R = (w) => ['red', w], B = (w) => ['blue', w], U = (w) => ['purple', w], G = (w) => ['green', w];
 
 export const BANK = {
   en: {
-    start: [P([W('OPEN')], 'OPEN'), P([K('NO')], 'YES'), P([Y('TEA')], 'EAT', ['ATE']), P([O('TOP')], 'POT'), P([R('SPLAY')], 'PLAY'),
-      P([B('SUN'), B('SET')], 'SUNSET'), P([U('BOOK'), G('KITCHEN')], 'COOK'), P([G('DOOR')], 'KEY')],
-    black: [P([K('HOT')], 'COLD'), P([K('DAY')], 'NIGHT'), P([K('UP')], 'DOWN'), P([K('FAST')], 'SLOW'), P([K('LIGHT')], 'DARK'),
-      P([K('ALWAYS')], 'NEVER'), P([K('WIN')], 'LOSE', ['LOSS']), P([K('FULL')], 'EMPTY')],
-    yellow: [P([Y('LISTEN')], 'SILENT', ['ENLIST', 'TINSEL', 'INLETS']), P([Y('EARTH')], 'HEART', ['HATER']), P([Y('DUSTY')], 'STUDY'),
-      P([Y('SAUCE')], 'CAUSE'), P([Y('STATE')], 'TASTE'), P([Y('ELBOW')], 'BELOW', ['BOWEL']), P([Y('CHEATER')], 'TEACHER', ['HECTARE']), P([Y('NIGHT')], 'THING')],
-    orange: [P([O('STRESSED')], 'DESSERTS'), P([O('LIVE')], 'EVIL'), P([O('STAR')], 'RATS'), P([O('PART')], 'TRAP'), P([O('DRAWER')], 'REWARD'),
-      P([O('DIAPER')], 'REPAID'), P([O('SPOOL')], 'LOOPS'), P([O('NOW')], 'WON')],
-    red: [P([R('MOTHER')], 'OTHER'), P([R('KNIGHT')], 'NIGHT'), P([R('SWORD')], 'WORD'), P([R('BEARD')], 'BEAR'), P([R('HEARTH')], 'HEART', ['EARTH']),
-      P([R('PLANET')], 'PLAN', ['LANE']), P([R('CARPET')], 'CAR', ['PET']), P([R('SHOWER')], 'SHOW')],
-    blue: [P([B('SUN'), B('FLOWER')], 'SUNFLOWER'), P([B('RAIN'), B('BOW')], 'RAINBOW'), P([B('FOOT'), B('BALL')], 'FOOTBALL'), P([B('BUTTER'), B('FLY')], 'BUTTERFLY'),
-      P([B('STAR'), B('FISH')], 'STARFISH'), P([B('KEY'), B('BOARD')], 'KEYBOARD'), P([B('MOON'), B('LIGHT')], 'MOONLIGHT'), P([B('SNOW'), B('MAN')], 'SNOWMAN')],
-    purple: [P([U('CAKE'), G('WATER')], 'LAKE'), P([U('MOUSE'), G('HOME')], 'HOUSE'), P([U('BOAT'), G('WARM')], 'COAT'), P([U('STAR'), G('DRIVE')], 'CAR'),
-      P([U('MOON'), G('EAT')], 'SPOON'), P([U('BEE'), G('FOREST')], 'TREE'), P([U('FISH'), G('PLATE')], 'DISH'), P([U('BEAR'), G('SIT')], 'CHAIR')],
-    green: [P([G('SKY')], 'BLUE'), P([G('KING')], 'QUEEN'), P([G('BREAD')], 'BUTTER'), P([G('THUNDER')], 'LIGHTNING'), P([G('SALT')], 'PEPPER'),
-      P([G('BEE')], 'HONEY'), P([G('PEN')], 'PAPER'), P([G('DESERT')], 'SAND')],
-    mixed: [P([K('DAY'), U('FIGHT')], 'NIGHT'), P([Y('ACT'), G('MEOW')], 'CAT'), P([O('STOP'), G('COOKING')], 'POTS'), P([K('COLD'), B('DOG')], 'HOTDOG'),
-      P([R('FRIEND'), K('START')], 'END'), P([Y('LEMON'), G('WATER')], 'MELON'), P([B('SEA'), B('SHELL')], 'SEASHELL'), P([U('RING'), G('BIRD')], 'WING'),
-      P([O('SNAP'), G('COOK')], 'PANS'), P([K('SMALL'), Y('TAGIN')], 'GIANT')],
+    start: [P([W('HOME')], 'HOME'), P([K('CLOSE')], 'OPEN'), P([Y('ROOD')], 'DOOR'), P([O('LLAW')], 'WALL'), P([R('ROOFTOP')], 'ROOF'),
+      P([B('BED'), B('ROOM')], 'BEDROOM'), P([U('TEA'), G('LOCK')], 'KEY'), P([G('WINDOW')], 'GLASS')],
+    // sky
+    black: [P([K('NIGHT')], 'DAY'), P([K('DUSK')], 'DAWN'), P([K('SUNSET')], 'SUNRISE'), P([K('DOWN')], 'UP'), P([K('FALL')], 'RISE'), P([K('DARK')], 'LIGHT'),
+      P([K('SUN')], 'MOON')],
+    // fruit
+    yellow: [P([Y('CHEAP')], 'PEACH'), P([Y('LUMP')], 'PLUM'), P([Y('MILE')], 'LIME'), P([Y('REAP')], 'PEAR'), P([Y('PAGER')], 'GRAPE'), P([Y('LEMON')], 'MELON'),
+      P([E()], 'DATE')],
+    // animals
+    orange: [P([O('TAB')], 'BAT'), P([O('TAR')], 'RAT'), P([O('TAC')], 'CAT'), P([O('WOC')], 'COW'), P([O('NOIL')], 'LION'), P([O('HSIF')], 'FISH'),
+      P([E()], 'FOX')],
+    // the body
+    red: [P([R('LEGEND')], 'LEG'), P([R('ARMY')], 'ARM'), P([R('SHINY')], 'SHIN'), P([R('CHIPS')], 'HIP'), P([R('SHANDY')], 'HAND'), P([R('BEARD')], 'EAR'),
+      P([E()], 'FACE')],
+    // the sea
+    blue: [P([B('SEA'), B('HORSE')], 'SEAHORSE'), P([B('SEA'), B('WEED')], 'SEAWEED'), P([B('JELLY'), B('FISH')], 'JELLYFISH'), P([B('SHIP'), B('WRECK')], 'SHIPWRECK'),
+      P([B('LIGHT'), B('HOUSE')], 'LIGHTHOUSE'), P([B('STAR'), B('FISH')], 'STARFISH'), P([E()], 'WAVE')],
+    // the kitchen
+    purple: [P([U('MAN'), G('FRY')], 'PAN'), P([U('MOON'), G('SOUP')], 'SPOON'), P([U('FISH'), G('WASH')], 'DISH'), P([U('LIFE'), G('CUT')], 'KNIFE'),
+      P([U('WORK'), G('EAT')], 'FORK'), P([U('PUP'), G('TEA')], 'CUP'), P([U('GATE'), G('DINNER')], 'PLATE')],
+    // travel
+    green: [P([G('PILOT')], 'PLANE'), P([G('SUITCASE')], 'LUGGAGE'), P([G('PASSPORT')], 'VISA'), P([G('CLOUDS')], 'SKY'), P([G('TERMINAL')], 'AIRPORT'),
+      P([G('JOURNEY')], 'TRAVEL'), P([E()], 'FLY')],
+    // colours
+    mixed: [P([K('BLACK'), U('KITE')], 'WHITE'), P([O('DER'), G('BLOOD')], 'RED'), P([Y('GENRE'), G('GRASS')], 'GREEN'), P([R('BLUEBERRY'), G('SKY')], 'BLUE'),
+      P([U('LINK'), G('FLAMINGO')], 'PINK'), P([U('MELLOW'), G('SUNFLOWER')], 'YELLOW'), P([O('NWORB'), G('COFFEE')], 'BROWN'), P([R('MARIGOLD'), G('MEDAL')], 'GOLD'),
+      P([U('PREY'), G('CLOUD')], 'GREY'), P([Y('ONAGER'), G('FRUIT')], 'ORANGE')],
     hall: [P([K('BACKWARD')], 'FORWARD')],
-    tower: [P([K('LOST'), U('ROUND')], 'FOUND'), P([R('STARTLE'), G('SKY')], 'STAR'), P([O('REWOP'), K('WEAKNESS')], 'POWER'),
-      P([B('HEART'), B('BEAT')], 'HEARTBEAT'), P([Y('DIRTY ROOM')], 'DORMITORY'), P([K('BEGINNING'), G('STORY')], 'ENDING'), P([W('MOEINGO')], 'MOEINGO')],
+    // the game itself
+    tower: [P([O('DROW'), G('LETTER')], 'WORD'), P([R('AMAZED'), G('LABYRINTH')], 'MAZE'), P([U('TINT'), G('CLUE')], 'HINT'), P([O('ROLOC'), G('PAINT')], 'COLOR'),
+      P([B('DOOR'), B('WAY')], 'DOORWAY'), P([K('LOSE'), G('GAME')], 'WIN'), P([W('MOEINGO')], 'MOEINGO')],
+    // weather & time switches in the plaza
+    sky: [A('day', [K('NIGHTTIME')], 'DAYTIME'), A('night', [U('LIGHT'), G('STARS')], 'NIGHT'), A('rain', [U('PAIN'), G('CLOUD')], 'RAIN'),
+      A('snow', [Y('OWNS')], 'SNOW'), A('wind', [R('WINDOW')], 'WIND'), A('clear', [K('CLOUDY')], 'CLEAR')],
   },
   ar: {
-    start: [P([W('افتح')], 'افتح'), P([K('لا')], 'نعم'), P([Y('قلب')], 'قبل', ['بقل', 'لبق']), P([O('برد')], 'درب'), P([R('بابنا')], 'باب'),
-      P([B('عمل'), G('مصنع')], 'معمل'), P([U('باب'), G('غيوم')], 'سحاب'), P([G('مفتاح')], 'قفل')],
-    black: [P([K('حار')], 'بارد'), P([K('نهار')], 'ليل'), P([K('فوق')], 'تحت'), P([K('قوي')], 'ضعيف'), P([K('نور')], 'ظلام'),
-      P([K('صدق')], 'كذب'), P([K('ممتلئ')], 'فارغ'), P([K('كبير')], 'صغير')],
-    yellow: [P([Y('حلم')], 'لحم', ['ملح']), P([Y('بحر')], 'حرب', ['ربح']), P([Y('علم')], 'عمل', ['لمع']), P([Y('قمر')], 'رقم'),
-      P([Y('بطل')], 'طلب'), P([Y('سفر')], 'فرس'), P([Y('شعر')], 'عرش'), P([Y('جرح')], 'حجر')],
-    orange: [P([O('درب')], 'برد'), P([O('ركب')], 'بكر'), P([O('مال')], 'لام'), P([O('ملك')], 'كلم'), P([O('عرب')], 'برع'),
-      P([O('دمع')], 'عمد'), P([O('حمل')], 'لمح'), P([O('برج')], 'جرب')],
-    red: [P([R('مكتبة')], 'كتب'), P([R('سحابة')], 'سحاب'), P([R('قلمان')], 'قلم'), P([R('مدرسة')], 'درس'), P([R('الشمس')], 'شمس'),
-      P([R('مطارات')], 'مطار'), P([R('الكتاب')], 'كتاب'), P([R('بيتنا')], 'بيت')],
-    blue: [P([B('طار'), G('طائرة')], 'مطار'), P([B('كتب'), G('رفوف')], 'مكتبة'), P([B('درس'), G('طلاب')], 'مدرسة'), P([B('لعب'), G('كرة')], 'ملعب'),
-      P([B('طبخ'), G('بيت')], 'مطبخ'), P([B('شمس'), G('شاطئ')], 'شمسية'), P([B('سبح'), G('ماء')], 'مسبح'), P([B('خبز'), G('فرن')], 'مخبز')],
-    purple: [P([U('نار'), G('قارض')], 'فأر'), P([U('قمر'), G('نخلة')], 'تمر'), P([U('بيت'), G('زيتون')], 'زيت'), P([U('ورد'), G('شتاء')], 'برد'),
-      P([U('سيف'), G('حر')], 'صيف'), P([U('حمل'), G('صحراء')], 'جمل'), P([U('طين'), G('خبز')], 'طحين'), P([U('سمك'), G('تاج')], 'ملك')],
-    green: [P([G('ملك')], 'ملكة'), P([G('نحل')], 'عسل'), P([G('قلم')], 'ورقة'), P([G('ملح')], 'فلفل'), P([G('رعد')], 'برق'),
-      P([G('صحراء')], 'رمل'), P([G('شاي')], 'سكر'), P([G('قهوة')], 'فنجان')],
-    mixed: [P([K('نهار'), U('خيل')], 'ليل'), P([Y('رقم'), G('سماء')], 'قمر'), P([O('ربح'), G('قلم')], 'حبر'), P([K('بارد'), U('دار')], 'حار'),
-      P([R('سمكة'), G('كعبة')], 'مكة'), P([Y('فرس'), K('حضر')], 'سفر'), P([B('علم'), G('مدرسة')], 'معلم'), P([U('حمام'), K('حرب')], 'سلام'),
-      P([O('رحب'), G('موج')], 'بحر'), P([K('صغير'), Y('ربكي')], 'كبير')],
+    start: [P([W('دار')], 'دار'), P([K('مغلق')], 'مفتوح'), P([Y('تبي')], 'بيت'), P([O('فقس')], 'سقف'), P([R('السرير')], 'سرير'),
+      P([B('طبخ'), G('بيت')], 'مطبخ'), P([U('صباح'), G('قفل')], 'مفتاح'), P([G('نافذة')], 'زجاج')],
+    black: [P([K('ليل')], 'نهار'), P([K('غروب')], 'شروق'), P([K('مساء')], 'صباح'), P([K('ظلام')], 'نور'), P([K('شتاء')], 'صيف'), P([K('غرب')], 'شرق'),
+      P([K('شمس')], 'قمر')],
+    yellow: [P([Y('نبع')], 'عنب'), P([Y('حبل')], 'بلح'), P([Y('مرت')], 'تمر'), P([Y('مليون')], 'ليمون'), P([Y('زوج')], 'جوز'), P([Y('ربط')], 'رطب'),
+      P([E()], 'تين')],
+    orange: [P([O('طب')], 'بط'), P([O('بد')], 'دب'), P([O('طق')], 'قط'), P([O('ليف')], 'فيل'), P([O('كيد')], 'ديك'), P([O('رسن')], 'نسر'),
+      P([E()], 'ثعلب')],
+    red: [P([R('رأسمال')], 'رأس'), P([R('عينة')], 'عين'), P([R('شعرية')], 'شعر'), P([R('قدمي')], 'قدم'), P([R('أنفاق')], 'أنف'), P([R('ساقية')], 'ساق'),
+      P([E()], 'وجه')],
+    blue: [P([B('نار'), G('بحر')], 'منارة'), P([B('ركب'), G('شراع')], 'مركب'), P([B('صدف'), G('لؤلؤ')], 'صدفة'), P([B('رسا'), G('سفينة')], 'مرساة'),
+      P([B('سمك'), G('زعانف')], 'سمكة'), P([B('سبح'), G('ماء')], 'مسبح'), P([E()], 'موج')],
+    purple: [P([U('لحن'), G('طعام')], 'صحن'), P([U('ثوب'), G('شاي')], 'كوب'), P([U('مطرقة'), G('شوربة')], 'ملعقة'), P([U('طين'), G('قطع')], 'سكين'),
+      P([U('بدر'), G('طبخ')], 'قدر'), P([U('قرن'), G('خبز')], 'فرن'), P([U('ريق'), G('قهوة')], 'إبريق')],
+    green: [P([G('طيار')], 'طائرة'), P([G('جواز')], 'تأشيرة'), P([G('مدرج')], 'إقلاع'), P([G('أمتعة')], 'حقيبة'), P([G('تذكرة')], 'مقعد'),
+      P([G('رحلة')], 'سفر'), P([E()], 'جناح')],
+    mixed: [P([K('أسود'), G('ثلج')], 'أبيض'), P([Y('رمحا'), G('دم')], 'أحمر'), P([B('خضر'), G('عشب')], 'أخضر'), P([R('بالأزرق'), G('بحر')], 'أزرق'),
+      P([O('دوسأ'), G('ليل')], 'أسود'), P([U('أصغر'), G('ليمون')], 'أصفر'), P([B('بن'), G('قهوة')], 'بني'), P([U('عربي'), G('ذهب')], 'ذهبي'),
+      P([R('ورديات'), G('ورد')], 'وردي'), P([Y('يمادر'), G('رماد')], 'رمادي')],
     hall: [P([K('خلف')], 'أمام')],
-    tower: [P([K('ظلام'), U('زور')], 'نور'), P([R('الطيران'), G('جناح')], 'طير'), P([O('حلم'), G('بحر')], 'ملح'),
-      P([B('ملك'), G('السعودية')], 'مملكة'), P([Y('رسم'), G('ليل')], 'سمر'), P([K('بداية'), G('حكاية')], 'نهاية'), P([W('موينقو')], 'موينقو')],
+    tower: [P([Y('ملكة'), G('حرف')], 'كلمة'), P([B('تاه'), G('ضياع')], 'متاهة'), P([U('تصحيح'), G('مساعدة')], 'تلميح'), P([O('نول'), G('رسم')], 'لون'),
+      P([R('الأبواب'), G('مدخل')], 'أبواب'), P([K('خسارة'), G('لعبة')], 'فوز'), P([W('موينقو')], 'موينقو')],
+    sky: [A('day', [U('حار'), G('شمس')], 'نهار'), A('night', [K('نهار')], 'ليل'), A('rain', [U('خطر'), G('غيم')], 'مطر'),
+      A('snow', [O('جلث')], 'ثلج'), A('wind', [R('الرياح')], 'رياح'), A('clear', [K('غائم')], 'صحو')],
   },
 };
 

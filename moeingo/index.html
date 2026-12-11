@@ -136,6 +136,8 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 #gdSub{color:var(--muted);font-size:14.5px;line-height:1.7;margin-bottom:16px}
 #gdList{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
 .grow{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;font-size:15px;line-height:1.55}
+.grow.unknown span{color:#a39a8c;font-style:italic}
+.grow.unknown b{filter:grayscale(1) opacity(.45)}
 .grow b{border-radius:10px;padding:8px 6px 6px;text-align:center;font-weight:800;font-size:15px}
 #gdGo{width:100%}
 .sec{font-size:13px;color:var(--muted);font-weight:700;margin:6px 0 10px}
@@ -257,7 +259,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   <label class="set"><span id="lbSound"></span><input type="checkbox" id="sound"></label>
   <div id="psControls"></div>
   <div class="row end"><button id="psMenu"></button><button id="psReset"></button></div>
-  <div class="credit">Inspired by Lingo &amp; Abdulrahman · v1.6</div>
+  <div class="credit">Inspired by Lingo &amp; Abdulrahman · v2.0</div>
 </section>
 
 <section id="guide" class="sheet" role="dialog">
@@ -272,7 +274,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   <h2 id="endTitle"></h2>
   <div id="endStats"></div>
   <div class="row endbtns"><button id="endShare"></button><button id="endCopy"></button><button id="endKeep"></button></div>
-  <div class="credit">Inspired by Lingo &amp; Abdulrahman · v1.6</div>
+  <div class="credit">Inspired by Lingo &amp; Abdulrahman · v2.0</div>
 </section>
 
 <script type="module" src="game.js"></script>
