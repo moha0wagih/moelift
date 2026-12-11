@@ -61,7 +61,8 @@ const W = (w) => ['white', w], K = (w) => ['black', w], Y = (w) => ['yellow', w]
 
 export const BANK = {
   en: {
-    start: [P([W('OPEN')], 'OPEN'), P([W('WALK')], 'WALK'), P([W('LOOK')], 'LOOK'), P([W('WORD')], 'WORD'), P([W('THINK')], 'THINK'), P([W('BEGIN')], 'BEGIN')],
+    start: [P([W('OPEN')], 'OPEN'), P([K('NO')], 'YES'), P([Y('TEA')], 'EAT', ['ATE']), P([O('TOP')], 'POT'), P([R('SPLAY')], 'PLAY'),
+      P([B('SUN'), B('SET')], 'SUNSET'), P([U('BOOK'), G('KITCHEN')], 'COOK'), P([G('DOOR')], 'KEY')],
     black: [P([K('HOT')], 'COLD'), P([K('DAY')], 'NIGHT'), P([K('UP')], 'DOWN'), P([K('FAST')], 'SLOW'), P([K('LIGHT')], 'DARK'),
       P([K('ALWAYS')], 'NEVER'), P([K('WIN')], 'LOSE', ['LOSS']), P([K('FULL')], 'EMPTY')],
     yellow: [P([Y('LISTEN')], 'SILENT', ['ENLIST', 'TINSEL', 'INLETS']), P([Y('EARTH')], 'HEART', ['HATER']), P([Y('DUSTY')], 'STUDY'),
@@ -84,7 +85,8 @@ export const BANK = {
       P([B('HEART'), B('BEAT')], 'HEARTBEAT'), P([Y('DIRTY ROOM')], 'DORMITORY'), P([K('BEGINNING'), G('STORY')], 'ENDING'), P([W('MOEINGO')], 'MOEINGO')],
   },
   ar: {
-    start: [P([W('افتح')], 'افتح'), P([W('ادخل')], 'ادخل'), P([W('انظر')], 'انظر'), P([W('كلمة')], 'كلمة'), P([W('فكر')], 'فكر'), P([W('العب')], 'العب')],
+    start: [P([W('افتح')], 'افتح'), P([K('لا')], 'نعم'), P([Y('قلب')], 'قبل', ['بقل', 'لبق']), P([O('برد')], 'درب'), P([R('بابنا')], 'باب'),
+      P([B('عمل'), G('مصنع')], 'معمل'), P([U('باب'), G('غيوم')], 'سحاب'), P([G('مفتاح')], 'قفل')],
     black: [P([K('حار')], 'بارد'), P([K('نهار')], 'ليل'), P([K('فوق')], 'تحت'), P([K('قوي')], 'ضعيف'), P([K('نور')], 'ظلام'),
       P([K('صدق')], 'كذب'), P([K('ممتلئ')], 'فارغ'), P([K('كبير')], 'صغير')],
     yellow: [P([Y('حلم')], 'لحم', ['ملح']), P([Y('بحر')], 'حرب', ['ربح']), P([Y('علم')], 'عمل', ['لمع']), P([Y('قمر')], 'رقم'),

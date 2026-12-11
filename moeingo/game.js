@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { BANK, COLORS, TEXT, WING_ORDER, norm } from './data.js';
 
-export const VERSION = '1.2';
+export const VERSION = '1.3';
 const TEST = new URLSearchParams(location.search).has('test');
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -381,6 +381,7 @@ function buildWorld() {
     { pos: N(-4.5, -7), n: N(0, 1) }, { pos: N(4.5, -7), n: N(0, 1) },
     { pos: N(-7, -2), n: N(1, 0) }, { pos: N(7, -2), n: N(-1, 0) },
     { pos: N(-7, 3), n: N(1, 0) }, { pos: N(7, 3), n: N(-1, 0) },
+    { pos: N(-4, 7), n: N(0, -1) }, { pos: N(4, 7), n: N(0, -1) },
   ], B.start);
   // corridor to the plaza
   wall(-1.5, -14, -1.5, -7); wall(1.5, -14, 1.5, -7); floor(-1.5, -14, 1.5, -7, '#e2dacd');
@@ -522,7 +523,7 @@ function buildWorld() {
 const finalId = () => 'tower-6';
 function areaDone(a) { return areas[a].ids.every((id) => save.solved.includes(id)); }
 function refreshWorld(instant = false) {
-  if (areaDone('start')) openDoor('start', instant);
+  if (areaDone('start') || save.solved.some((id) => !id.startsWith('start-'))) openDoor('start', instant);
   let wingsDone = 0;
   WING_ORDER.forEach((w, i) => {
     const done = areaDone(w); if (done) wingsDone++;
@@ -1001,7 +1002,7 @@ function chooseLang(l) {
   const t = $('titleActions'); t.innerHTML = ''; t.dir = TEXT[l].dir;
   const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.onclick = fn; t.appendChild(b); };
   if (existing && existing.solved && existing.solved.length) {
-    btn(`${T.cont}  ·  ${existing.solved.length}/80`, 'btn primary', () => startGame(existing));
+    btn(`${T.cont}  ·  ${existing.solved.length}/${Object.values(BANK[l]).reduce((n, a) => n + a.length, 0)}`, 'btn primary', () => startGame(existing));
     btn(T.newGame, 'btn ghost', () => startGame(freshSave()));
   } else btn(T.start, 'btn primary', () => startGame(freshSave()));
   $('langPick').classList.add('picked');
