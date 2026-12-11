@@ -1073,7 +1073,7 @@ async function startGame(s) {
   if (isTouch) $('touchUi').classList.add('show');
   mode = 'play'; lockPointer();
   audioCtx(); loadSfx(); updateMusic();
-  if (!store.get('moeingo.guideSeen', false)) setTimeout(showGuide, 500);
+  if (!store.get('moeingo.guideSeen', false)) setTimeout(() => { if (mode === 'play') showGuide(); }, 500);
   else if (!save.solved.length) setTimeout(() => toast(isTouch ? T.tutorialTouch : T.tutorial), 600);
   $('solveBtn').textContent = T.solve;
   updateHud();
