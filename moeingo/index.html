@@ -129,7 +129,14 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 #pause h2,#end h2{font-size:24px;font-weight:800;margin-bottom:12px}
 #pause{padding-top:20px}
 #psResume{width:100%;margin-bottom:8px;padding:13px}
-#psReport{width:100%;margin-bottom:14px;padding:11px}
+#psReport,#psGuide{width:100%;margin-bottom:8px;padding:11px}
+#psReport{margin-bottom:14px}
+#guide h2{font-size:24px;font-weight:800;margin-bottom:6px}
+#gdSub{color:var(--muted);font-size:14.5px;line-height:1.7;margin-bottom:16px}
+#gdList{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.grow{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;font-size:15px;line-height:1.55}
+.grow b{border-radius:10px;padding:8px 6px 6px;text-align:center;font-weight:800;font-size:15px}
+#gdGo{width:100%}
 .sec{font-size:13px;color:var(--muted);font-weight:700;margin:6px 0 10px}
 #psProg{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
 .prog{display:grid;grid-template-columns:14px 1fr 70px 46px;gap:10px;align-items:center;font-size:14.5px}
@@ -239,6 +246,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 <section id="pause" class="sheet" role="dialog">
   <h2 id="psTitle"></h2>
   <button class="btn primary" id="psResume"></button>
+  <button class="btn ghost" id="psGuide"></button>
   <button class="btn ghost" id="psReport"></button>
   <div class="sec" id="psProgTitle"></div>
   <div id="psProg"></div>
@@ -248,7 +256,14 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   <label class="set"><span id="lbSound"></span><input type="checkbox" id="sound"></label>
   <div id="psControls"></div>
   <div class="row end"><button id="psMenu"></button><button id="psReset"></button></div>
-  <div class="credit">Inspired by Lingo &amp; Abdulrahman · v1.3</div>
+  <div class="credit">Inspired by Lingo &amp; Abdulrahman · v1.4</div>
+</section>
+
+<section id="guide" class="sheet" role="dialog">
+  <h2 id="gdTitle"></h2>
+  <p id="gdSub"></p>
+  <div id="gdList"></div>
+  <button class="btn primary" id="gdGo"></button>
 </section>
 
 <section id="end" class="sheet" role="dialog">
@@ -256,7 +271,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   <h2 id="endTitle"></h2>
   <div id="endStats"></div>
   <div class="row endbtns"><button id="endShare"></button><button id="endCopy"></button><button id="endKeep"></button></div>
-  <div class="credit">Inspired by Lingo &amp; Abdulrahman · v1.3</div>
+  <div class="credit">Inspired by Lingo &amp; Abdulrahman · v1.4</div>
 </section>
 
 <script type="module" src="game.js"></script>

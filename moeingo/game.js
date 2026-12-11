@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { BANK, COLORS, TEXT, WING_ORDER, norm } from './data.js';
 
-export const VERSION = '1.3';
+export const VERSION = '1.4';
 const TEST = new URLSearchParams(location.search).has('test');
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -29,12 +29,13 @@ const UI = {
     hallSign: 'الممر ما ينتهي… إلا لو عرفت الاتجاه',
     endTitle: 'خلّصت موينقو!', endTime: 'الوقت', endHints: 'التلميحات', endSolved: 'الألغاز',
     share: 'شارك اللعبة', keep: 'كمّل استكشاف', copied: 'انسخ الرابط ✦',
+    guide: 'دليل الألوان', guideTitle: 'دليل الألوان', guideGo: 'فهمت، يلا', guideSub: 'كل لون في اللوحات له قاعدة. لو اجتمع أكثر من لون، الإجابة لازم تحققهم كلهم.',
     report: 'تقريري', repTitle: 'تقرير أدائك', repScore: 'نسبة الأداء', repAcc: 'الدقة', repClean: 'حل نظيف',
     repRight: 'الإصابات', repWrong: 'الأخطاء', repHints: 'التلميحات', repTime: 'الوقت',
     repWrongList: 'أخطاؤك', repRightList: 'إصاباتك', repTyped: 'كتبت', repAnswer: 'الصح', repNoWrong: 'ولا غلطة، أداء كامل ✦',
     repNote: 'نسبة الأداء: كل لغز عليه 100، ينقص 20 عن كل محاولة غلط و10 عن كل تلميح.',
     repCopy: 'نسخ التقرير', repCopied: 'انتسخ التقرير ✦', repLegendHint: 'بتلميح', repLegendFirst: 'من أول محاولة',
-    controls: 'WASD للمشي · الماوس للنظر · Shift للجري · E للحل · Esc للقائمة',
+    controls: 'WASD للمشي · الماوس للنظر · Shift للجري · E للحل · G دليل الألوان · Esc للقائمة',
     area: (n) => n, of: 'من',
   },
   en: {
@@ -53,12 +54,13 @@ const UI = {
     hallSign: 'This hall never ends… unless you know the way',
     endTitle: 'You finished Moeingo!', endTime: 'Time', endHints: 'Hints', endSolved: 'Puzzles',
     share: 'Share the game', keep: 'Keep exploring', copied: 'Link copied ✦',
+    guide: 'Colour guide', guideTitle: 'Colour guide', guideGo: 'Got it', guideSub: 'Every colour on a panel has a rule. When colours combine, the answer must satisfy all of them.',
     report: 'My report', repTitle: 'Your performance report', repScore: 'Performance', repAcc: 'Accuracy', repClean: 'Clean solves',
     repRight: 'Correct', repWrong: 'Mistakes', repHints: 'Hints', repTime: 'Time',
     repWrongList: 'Your mistakes', repRightList: 'Your correct answers', repTyped: 'You typed', repAnswer: 'Answer', repNoWrong: 'Not a single mistake ✦',
     repNote: 'Performance: each puzzle is worth 100, minus 20 per wrong attempt and 10 per hint.',
     repCopy: 'Copy report', repCopied: 'Report copied ✦', repLegendHint: 'with hint', repLegendFirst: 'first try',
-    controls: 'WASD to walk · Mouse to look · Shift to run · E to solve · Esc for menu',
+    controls: 'WASD to walk · Mouse to look · Shift to run · E to solve · G colour guide · Esc for menu',
     area: (n) => n, of: 'of',
   },
 };
@@ -795,12 +797,14 @@ addEventListener('keydown', (e) => {
     else if (e.key === 'Enter') { e.preventDefault(); checkAnswer(); }
     return;
   }
+  if (mode === 'guide') { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); closeGuide(); } return; }
   if (e.target && e.target.tagName === 'INPUT') return;
   keys[e.code] = true;
   if (mode === 'play') {
     if (e.code === 'KeyE' || e.code === 'Enter') openPuzzle(target);
     if (e.code === 'KeyH' && target) { openPuzzle(target); useHint(); }
     if (e.code === 'Escape' || e.code === 'KeyP') pause();
+    if (e.code === 'KeyG') showGuide();
   } else if (mode === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) resume();
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -873,7 +877,7 @@ function resume() {
 function renderPause() {
   const p = $('pause'); p.dir = TEXT[lang].dir;
   $('psTitle').textContent = T.paused;
-  $('psResume').textContent = T.resume; $('psReport').textContent = T.report; $('psMenu').textContent = T.menu; $('psReset').textContent = T.reset;
+  $('psResume').textContent = T.resume; $('psReport').textContent = T.report; $('psGuide').textContent = T.guide; $('psMenu').textContent = T.menu; $('psReset').textContent = T.reset;
   $('psReset').dataset.armed = '';
   $('lbSens').textContent = T.sens; $('lbQuality').textContent = T.quality; $('lbSound').textContent = T.sound; $('lbMusic').textContent = T.music;
   $('sens').value = settings.sens; $('quality').checked = settings.quality; $('sound').checked = settings.sound; $('music').checked = settings.music;
@@ -894,6 +898,34 @@ function renderPause() {
   row(TEXT[lang].areas.hall, 'hall', '#1d2127');
   row(TEXT[lang].areas.tower, 'tower', '#e2b24a');
   $('psControls').textContent = isTouch ? T.tutorialTouch : T.controls;
+}
+
+const GUIDE_ORDER = ['white', 'black', 'yellow', 'orange', 'red', 'blue', 'purple', 'green'];
+let guideFrom = 'play';
+function showGuide() {
+  guideFrom = mode; mode = 'guide';
+  for (const k in keys) keys[k] = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  const box = $('guide'); box.dir = TEXT[lang].dir;
+  $('gdTitle').textContent = T.guideTitle; $('gdSub').textContent = T.guideSub; $('gdGo').textContent = T.guideGo;
+  const list = $('gdList'); list.innerHTML = '';
+  for (const c of GUIDE_ORDER) {
+    const [name, rule] = TEXT[lang].rules[c].split(/:\s*/);
+    const row = document.createElement('div'); row.className = 'grow';
+    const chip = document.createElement('b'); chip.textContent = name; chip.style.background = COLORS[c].bg; chip.style.color = COLORS[c].fg;
+    if (c === 'white') chip.style.boxShadow = 'inset 0 0 0 2px #d8d1c4';
+    const t = document.createElement('span'); t.textContent = rule.charAt(0).toUpperCase() + rule.slice(1);
+    row.append(chip, t); list.appendChild(row);
+  }
+  $('pause').classList.remove('show');
+  box.classList.add('show'); $('veil').classList.add('show');
+}
+function closeGuide() {
+  $('guide').classList.remove('show');
+  store.set('moeingo.guideSeen', true);
+  if (guideFrom === 'pause') { mode = 'play'; pause(); return; }
+  $('veil').classList.remove('show'); mode = 'play'; lockPointer();
+  if (save && !save.solved.length) setTimeout(() => toast(isTouch ? T.tutorialTouch : T.tutorial), 400);
 }
 
 function showEnd() {
@@ -1028,7 +1060,8 @@ async function startGame(s) {
   if (isTouch) $('touchUi').classList.add('show');
   mode = 'play'; lockPointer();
   audioCtx(); loadSfx(); updateMusic();
-  if (!save.solved.length) setTimeout(() => toast(isTouch ? T.tutorialTouch : T.tutorial), 600);
+  if (!store.get('moeingo.guideSeen', false)) setTimeout(showGuide, 500);
+  else if (!save.solved.length) setTimeout(() => toast(isTouch ? T.tutorialTouch : T.tutorial), 600);
   $('solveBtn').textContent = T.solve;
   updateHud();
 }
@@ -1085,7 +1118,7 @@ function bind() {
   document.querySelectorAll('#langPick button').forEach((b) => b.onclick = () => chooseLang(b.dataset.lang));
   $('pzCheck').onclick = checkAnswer; $('pzHint').onclick = useHint; $('pzClose').onclick = closePuzzle;
   $('pzInput').addEventListener('input', () => { sfx('key'); renderSlots(); if ($('pzMsg').classList.contains('bad')) msg('', ''); });
-  $('veil').onclick = () => { if (mode === 'puzzle') closePuzzle(); };
+  $('veil').onclick = () => { if (mode === 'puzzle') closePuzzle(); else if (mode === 'guide') closeGuide(); };
   $('psResume').onclick = resume;
   $('psMenu').onclick = () => { persist(); location.href = location.pathname + (TEST ? '?test' : ''); };
   $('psReset').onclick = (e) => {
@@ -1103,6 +1136,7 @@ function bind() {
   $('endKeep').onclick = () => { $('end').classList.remove('show'); $('veil').classList.remove('show'); mode = 'play'; lockPointer(); };
   $('endCopy').onclick = copyReport;
   $('psReport').onclick = () => { $('pause').classList.remove('show'); showEnd(); };
+  $('psGuide').onclick = showGuide; $('gdGo').onclick = closeGuide;
   $('version').textContent = 'Inspired by Lingo & Abdulrahman · v' + VERSION;
   if (isTouch) setupTouch();
 }
