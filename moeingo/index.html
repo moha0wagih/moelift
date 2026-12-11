@@ -77,7 +77,8 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .chip{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:14px;padding:8px 14px;font-weight:700;font-size:15px;box-shadow:0 0 0 1px var(--line)}
 #hud .left{display:flex;gap:8px;align-items:center}
 #hudCount{font-variant-numeric:tabular-nums}
-#hudHints{color:var(--muted);font-weight:500}
+#hudHints,#hudTime{color:var(--muted);font-weight:500}
+@media (max-width:520px){#hudTime{display:none}}
 #pauseBtn{pointer-events:auto;width:42px;height:42px;display:grid;place-items:center;padding:0}
 #pauseBtn svg{width:18px;height:18px}
 #crosshair{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(30,30,30,.55);box-shadow:0 0 0 2px rgba(255,255,255,.7);z-index:10;pointer-events:none}
@@ -220,7 +221,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 </section>
 
 <div id="hud" dir="rtl">
-  <div class="left"><span class="chip" id="hudCount">0 / 82</span><span class="chip" id="hudHints"></span></div>
+  <div class="left"><span class="chip" id="hudCount">0 / 82</span><span class="chip" id="hudHints"></span><span class="chip" id="hudTime"></span></div>
   <button class="chip" id="pauseBtn" aria-label="menu"><svg viewBox="0 0 18 18" fill="currentColor"><rect x="3" y="2" width="4" height="14" rx="1.6"/><rect x="11" y="2" width="4" height="14" rx="1.6"/></svg></button>
 </div>
 <div id="crosshair"></div>
@@ -256,7 +257,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   <label class="set"><span id="lbSound"></span><input type="checkbox" id="sound"></label>
   <div id="psControls"></div>
   <div class="row end"><button id="psMenu"></button><button id="psReset"></button></div>
-  <div class="credit">Inspired by Lingo &amp; Abdulrahman · v1.4</div>
+  <div class="credit">Inspired by Lingo &amp; Abdulrahman · v1.5</div>
 </section>
 
 <section id="guide" class="sheet" role="dialog">
@@ -271,7 +272,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   <h2 id="endTitle"></h2>
   <div id="endStats"></div>
   <div class="row endbtns"><button id="endShare"></button><button id="endCopy"></button><button id="endKeep"></button></div>
-  <div class="credit">Inspired by Lingo &amp; Abdulrahman · v1.4</div>
+  <div class="credit">Inspired by Lingo &amp; Abdulrahman · v1.5</div>
 </section>
 
 <script type="module" src="game.js"></script>

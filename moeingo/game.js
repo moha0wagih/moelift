@@ -1,8 +1,9 @@
 // MOEINGO — a first-person word-puzzle world. Designed by Mohammed Wagih.
 import * as THREE from './vendor/three.module.min.js';
 import { BANK, COLORS, TEXT, WING_ORDER, norm } from './data.js';
+import { createEnv, WEATHER_NAMES } from './env.js';
 
-export const VERSION = '1.4';
+export const VERSION = '1.5';
 const TEST = new URLSearchParams(location.search).has('test');
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -112,14 +113,16 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.Shad
 }));
 sky.renderOrder = -1;
 scene.add(sky);
-scene.add(new THREE.HemisphereLight('#e4eefa', '#dccbb2', 1.65));
+const hemi = new THREE.HemisphereLight('#e4eefa', '#dccbb2', 1.65);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff0db', 2.0);
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
-const SUN_DIR = new THREE.Vector3(-0.55, 1, 0.38).normalize();
+const env = createEnv({ scene, camera, sun, hemi, sky, renderer, fog: scene.fog });
+{ const q = new URLSearchParams(location.search); if (q.has('tod')) env.st.t = +q.get('tod'); if (q.has('wx')) env.setWeather(q.get('wx'), true); }
 
 // ---------------------------------------------------------------- materials & geometry helpers
 const mats = {};
@@ -385,6 +388,7 @@ function buildWorld() {
     { pos: N(-7, 3), n: N(1, 0) }, { pos: N(7, 3), n: N(-1, 0) },
     { pos: N(-4, 7), n: N(0, -1) }, { pos: N(4, 7), n: N(0, -1) },
   ], B.start);
+  for (const [x, z, nx, nz] of [[-7, 0.5, 1, 0], [7, 0.5, -1, 0], [-2.7, -7, 0, 1], [2.7, -7, 0, 1], [0, 7, 0, -1]]) env.lamp(x, z, nx, nz);
   // corridor to the plaza
   wall(-1.5, -14, -1.5, -7); wall(1.5, -14, 1.5, -7); floor(-1.5, -14, 1.5, -7, '#e2dacd');
 
@@ -418,6 +422,8 @@ function buildWorld() {
     colliders.push({ minX: x - 0.95, maxX: x + 0.95, minZ: z - 0.95, maxZ: z + 0.95, on: true });
   }
 
+  for (const [x, z, nx, nz] of [[-20, -20, 1, 0], [-20, -35, 1, 0], [-20, -50, 1, 0], [20, -20, -1, 0], [20, -35, -1, 0], [20, -50, -1, 0],
+    [-16, -14, 0, -1], [-5.5, -14, 0, -1], [5.5, -14, 0, -1], [16, -14, 0, -1], [-17, -54, 0, 1], [-6, -54, 0, 1], [6, -54, 0, 1], [16, -54, 0, 1]]) env.lamp(x, z, nx, nz, 4);
   // giant logo tiles floating above the plaza
   'MOEINGO'.split('').forEach((ch, i) => {
     const c = COLORS[['black', 'yellow', 'orange', 'red', 'blue', 'purple', 'green'][i]];
@@ -463,6 +469,7 @@ function buildWorld() {
       { pos: Fw.P(25, 17), n: nVm }, { pos: Fw.P(21, 17), n: nVm }, { pos: Fw.P(17, 17), n: nVm },
     ];
     addPanels(wing, slots, B[wing]);
+    for (const [a, b, n] of [[29, 7, nU], [29, 11, nU], [19, 1, nVp], [23, 1, nVp], [19, 17, nVm], [23, 17, nVm]]) { const q = Fw.P(a, b); env.lamp(q.x, q.z, n.x, n.z); }
     areas[wing].wing = true;
     const sp = Fw.P(29, 9); signBoard(TX.wings[wing], sp.x, 3.55, sp.z, nU, 5, 0.7);
     // floating colour beacon above the room
@@ -494,6 +501,7 @@ function buildWorld() {
   ], B.mixed);
   signBoard(TX.areas.mixed, 0, 5.1, -54, N(0, 1), 3.2, 0.55);
   door('hall', -1.5, -78, 1.5, -78);
+  for (const [x, z, nx, nz] of [[-5, -78, 0, 1], [5, -78, 0, 1], [-9, -64.5, 1, 0], [-9, -69.5, 1, 0], [9, -64.5, -1, 0], [9, -69.5, -1, 0]]) env.lamp(x, z, nx, nz);
   // a strip of colour on the hall floor
   WING_ORDER.forEach((w, i) => { const s = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.2), mat(COLORS[w].bg)); s.rotation.x = -Math.PI / 2; s.position.set(-4.5 + i * 1.5, 0.012, -68); s.receiveShadow = true; scene.add(s); });
 
@@ -516,6 +524,7 @@ function buildWorld() {
     { pos: N(0, -254), n: N(0, 1) },
   ], B.tower, { 6: 1.5 });
   signBoard(TX.areas.tower, 0, 4.3, -254, N(0, 1), 4.4, 0.7);
+  for (const [x, z, nx, nz] of [[-10, -240, 1, 0], [-10, -246, 1, 0], [10, -240, -1, 0], [10, -246, -1, 0], [-4.2, -254, 0, 1], [4.2, -254, 0, 1]]) env.lamp(x, z, nx, nz, 4.4);
 
   flushWalls();
   panels.forEach((p) => p.draw());
@@ -572,6 +581,7 @@ function freshSave() { return { solved: [], hints: {}, hintsUsed: 0, time: 0, po
 function persist() {
   if (!save) return;
   save.pos = { x: player.x, z: player.z, yaw: player.yaw };
+  save.tod = env.st.t; save.wx = env.st.weather;
   store.set(saveKey(), save);
 }
 
@@ -1054,7 +1064,10 @@ async function startGame(s) {
   if (s.pos) { player.x = s.pos.x; player.z = s.pos.z; player.yaw = s.pos.yaw; }
   else { player.x = 0; player.z = 3.5; player.yaw = 0; }
   player.pitch = 0; prevPos = { x: player.x, z: player.z };
-  refreshWorld(true);
+  const q = new URLSearchParams(location.search);
+  if (!q.has('tod')) env.st.t = typeof save.tod === 'number' ? save.tod : 0.1;
+  if (!q.has('wx') && save.wx) env.setWeather(save.wx, true);
+  refreshWorld(true); updateClock();
   store.set('moeingo.lastLang', lang);
   $('title').classList.remove('show'); $('hud').classList.add('show');
   if (isTouch) $('touchUi').classList.add('show');
@@ -1083,7 +1096,12 @@ async function makeLogoTexture() {
 }
 
 // ---------------------------------------------------------------- loop
-let last = performance.now(), saveTick = 0;
+let last = performance.now(), saveTick = 0, hudTick = 0;
+function updateClock() {
+  if (!save) return;
+  const p = env.period(lang);
+  $('hudTime').textContent = `${p.icon}  ${p.name} · ${WEATHER_NAMES[lang][env.st.weather]}`;
+}
 function frameStep(dt) {
   musicTick(dt); if (mode !== 'play') footsteps(false, false);
   if (mode === 'play') { move(dt); save.time += dt; saveTick += dt; if (saveTick > 5) { saveTick = 0; persist(); } }
@@ -1101,8 +1119,10 @@ function frameStep(dt) {
   camera.position.set(player.x, 1.62 + Math.sin(player.bob) * 0.035, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0);
   sky.position.copy(camera.position);
-  sun.position.set(player.x + SUN_DIR.x * 40, SUN_DIR.y * 40, player.z + SUN_DIR.z * 40);
-  sun.target.position.set(player.x, 0, player.z);
+  env.update(mode === 'play' || mode === 'puzzle' ? dt : 0, player.x, player.z, inHall);
+  const nb = env.night * 0.5;
+  for (const p of panels) p.mesh.material.emissiveIntensity = (p.solved ? 0.5 : 0.32) + nb;
+  hudTick += dt; if (hudTick > 1) { hudTick = 0; updateClock(); }
   if (mode === 'play') updateTarget();
   $('clickToPlay').classList.toggle('show', mode === 'play' && !isTouch && !TEST && !document.pointerLockElement);
   renderer.render(scene, camera);
@@ -1164,5 +1184,6 @@ if (TEST) window.__moe = {
   open: (id) => openPuzzle(panels.find((p) => p.id === id)),
   near(r = 5) { return colliders.filter((c) => c.on && Math.max(c.minX - player.x, player.x - c.maxX, 0) < r && Math.max(c.minZ - player.z, player.z - c.maxZ, 0) < r).map((c) => [c.minX, c.maxX, c.minZ, c.maxZ].map((v) => +v.toFixed(2))); },
   audio: () => ({ buffers: Object.keys(buffers), paused: music.paused, vol: +music.volume.toFixed(2), err: music.error && music.error.code }),
+  env: (t, wx) => { if (t !== undefined) env.st.t = t; if (wx) env.setWeather(wx, true); return { t: env.st.t, wx: env.st.weather, night: env.night }; },
   portals: () => portals.map((p) => ({ h: p.H.P(6.5, 3), w: p.W.P(6.5, 3), yaw: yawOf(p.H.u) })),
 };
