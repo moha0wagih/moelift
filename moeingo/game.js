@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { BANK, COLORS, TEXT, WING_ORDER, norm } from './data.js';
 
-export const VERSION = '1.1';
+export const VERSION = '1.2';
 const TEST = new URLSearchParams(location.search).has('test');
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -19,7 +19,7 @@ const UI = {
     correct: 'صح! ✦', noMore: 'ما فيه تلميحات أكثر، الباقي عليك', revealed: (n) => `حروف مكشوفة: ${n}`,
     hintsUsed: 'تلميحات', start: 'ابدأ', cont: 'متابعة', newGame: 'لعبة جديدة', resume: 'كمّل اللعب',
     progress: 'التقدم', settings: 'الإعدادات', menu: 'القائمة الرئيسية', reset: 'مسح التقدم', resetSure: 'متأكد؟ اضغط مرة ثانية',
-    sens: 'حساسية النظر', quality: 'جودة عالية', sound: 'الأصوات', paused: 'إيقاف مؤقت',
+    sens: 'حساسية النظر', quality: 'جودة عالية', sound: 'المؤثرات الصوتية', music: 'الموسيقى', paused: 'إيقاف مؤقت',
     tutorial: 'امشِ لأي لوحة واضغط E عشان تحلها',
     tutorialTouch: 'حرّك يسار الشاشة للمشي، واسحب يمينها للنظر. قرّب من اللوحة واضغط «حل»',
     startDone: 'انفتح الباب ✦ اطلع للساحة',
@@ -43,7 +43,7 @@ const UI = {
     correct: 'Correct! ✦', noMore: 'No more hints, the rest is yours', revealed: (n) => `Letters revealed: ${n}`,
     hintsUsed: 'Hints', start: 'Start', cont: 'Continue', newGame: 'New game', resume: 'Resume',
     progress: 'Progress', settings: 'Settings', menu: 'Main menu', reset: 'Reset progress', resetSure: 'Sure? Press again',
-    sens: 'Look sensitivity', quality: 'High quality', sound: 'Sounds', paused: 'Paused',
+    sens: 'Look sensitivity', quality: 'High quality', sound: 'Sound effects', music: 'Music', paused: 'Paused',
     tutorial: 'Walk up to any panel and press E to solve it',
     tutorialTouch: 'Left side to walk, drag right side to look. Get close to a panel and tap “Solve”',
     startDone: 'The door is open ✦ head to the plaza',
@@ -64,7 +64,7 @@ const UI = {
 };
 
 // ---------------------------------------------------------------- state
-const settings = Object.assign({ sens: 1, quality: !matchMedia('(pointer: coarse)').matches, sound: true }, store.get('moeingo.settings', {}));
+const settings = Object.assign({ sens: 1, quality: !matchMedia('(pointer: coarse)').matches, sound: true, music: true }, store.get('moeingo.settings', {}));
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 let lang = 'ar', T = UI.ar, save = null;
 let mode = 'title'; // title | play | puzzle | pause | end
@@ -552,6 +552,7 @@ function onSolved(panel) {
   const a = panel.area;
   if (a === 'start' && !before.start && areaDone('start')) toast(T.startDone);
   if (areas[a].wing && areaDone(a)) {
+    setTimeout(() => sfx('wing'), 500);
     toast(T.wingDone(TEXT[lang].wings[a].split(' · ')[0]));
     if (beforeWings === 6 && WING_ORDER.filter(areaDone).length === 7) setTimeout(() => toast(T.allWings), 2600);
   }
@@ -603,6 +604,7 @@ function move(dt) {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.15));
   for (let i = 0; i < steps; i++) { [player.x, player.z] = collide(player.x + dx / steps, player.z + dz / steps); }
   const moving = Math.hypot(dx, dz) > 1e-4;
+  footsteps(moving, speed > 5);
   player.bob = moving ? player.bob + dt * speed * 2.1 : player.bob * 0.9;
   checkPortals();
 }
@@ -617,6 +619,7 @@ function checkPortals() {
   if (!hallOpen() && Math.abs(player.x) < 1.6 && player.z < -120 && player.z > -232 && prevPos.z >= -120) player.z += 30;
 }
 function warp(F, l, dYaw) {
+  sfx('portal');
   const p = F.P(l.a, l.b);
   player.x = p.x; player.z = p.z; player.yaw += dYaw;
   prevPos = { x: player.x, z: player.z };
@@ -644,7 +647,7 @@ let open = null;
 function openPuzzle(p) {
   if (!p || p.solved) return;
   if (p.locked) { toast(p.id === finalId() ? T.finalLocked : T.doorLocked); return; }
-  open = p; mode = 'puzzle';
+  open = p; mode = 'puzzle'; sfx('open');
   if (document.pointerLockElement) document.exitPointerLock();
   const box = $('puzzle');
   box.dir = TEXT[lang].dir;
@@ -745,19 +748,40 @@ function fmtTime(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Mat
 
 // ---------------------------------------------------------------- sound (short UI cues only)
 let ac = null;
-function sfx(kind) {
-  if (!settings.sound) return;
-  try {
-    ac ||= new (window.AudioContext || window.webkitAudioContext)();
-    const notes = { correct: [[660, 0], [990, 0.09]], wrong: [[180, 0]], hint: [[520, 0]], door: [[220, 0], [330, 0.12]] }[kind] || [];
-    for (const [f, t] of notes) {
-      const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + t;
-      o.type = kind === 'wrong' ? 'triangle' : 'sine'; o.frequency.value = f;
-      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.07, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + (kind === 'door' ? 0.9 : 0.35));
-      o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 1);
-    }
-  } catch { /* audio unavailable */ }
+const SFX_VOL = { correct: 0.55, wrong: 0.4, hint: 0.45, door: 0.5, portal: 0.35, open: 0.4, wing: 0.55, end: 0.5, key: 0.25 };
+const buffers = {};
+function audioCtx() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { /* audio unavailable */ } return ac; }
+async function loadSfx() {
+  const c = audioCtx(); if (!c) return;
+  await Promise.all(Object.keys(SFX_VOL).concat('step').map(async (k) => {
+    try { const r = await fetch(`./audio/${k}.mp3`); buffers[k] = await c.decodeAudioData(await r.arrayBuffer()); } catch { /* missing sound */ }
+  }));
 }
+function sfx(kind) {
+  if (!settings.sound || !buffers[kind]) return;
+  const c = audioCtx(); if (!c) return;
+  const src = c.createBufferSource(), g = c.createGain();
+  src.buffer = buffers[kind]; g.gain.value = SFX_VOL[kind] || 0.4;
+  src.connect(g).connect(c.destination); src.start();
+}
+// footsteps: one looping take, faded in while walking
+let stepSrc = null, stepGain = null;
+function footsteps(moving, fast) {
+  const c = ac; if (!c || !buffers.step) return;
+  if (!stepSrc) {
+    stepSrc = c.createBufferSource(); stepGain = c.createGain(); stepGain.gain.value = 0;
+    stepSrc.buffer = buffers.step; stepSrc.loop = true; stepSrc.connect(stepGain).connect(c.destination); stepSrc.start();
+  }
+  const target = settings.sound && moving && mode === 'play' ? 0.22 : 0;
+  stepGain.gain.setTargetAtTime(target, c.currentTime, 0.08);
+  stepSrc.playbackRate.setTargetAtTime(fast ? 1.45 : 1, c.currentTime, 0.1);
+}
+// background music: real recorded piano, quiet, looping
+const music = new Audio('./audio/music.mp3');
+music.loop = true; music.volume = 0; music.preload = 'auto';
+let musicTarget = 0;
+function updateMusic() { musicTarget = settings.music && (mode === 'play' || mode === 'puzzle' || mode === 'pause' || mode === 'end') ? 0.28 : 0; if (musicTarget > 0 && music.paused) music.play().catch(() => {}); }
+function musicTick(dt) { const v = music.volume + (musicTarget - music.volume) * Math.min(1, dt * 0.8); music.volume = Math.max(0, Math.min(1, v)); if (musicTarget === 0 && v < 0.005 && !music.paused) music.pause(); }
 
 // ---------------------------------------------------------------- input
 function lockPointer() {
@@ -783,7 +807,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 document.addEventListener('pointerlockchange', () => {
   if (!document.pointerLockElement && mode === 'play' && !isTouch) pause();
 });
-canvas.addEventListener('click', () => { if (mode === 'play') { if (!document.pointerLockElement) lockPointer(); } });
+canvas.addEventListener('click', () => { if (mode === 'play') { updateMusic(); if (!document.pointerLockElement) lockPointer(); } });
 document.addEventListener('mousemove', (e) => {
   if (mode !== 'play' || isTouch) return;
   if (document.pointerLockElement === canvas) look(e.movementX, e.movementY, 0.0022);
@@ -850,8 +874,8 @@ function renderPause() {
   $('psTitle').textContent = T.paused;
   $('psResume').textContent = T.resume; $('psReport').textContent = T.report; $('psMenu').textContent = T.menu; $('psReset').textContent = T.reset;
   $('psReset').dataset.armed = '';
-  $('lbSens').textContent = T.sens; $('lbQuality').textContent = T.quality; $('lbSound').textContent = T.sound;
-  $('sens').value = settings.sens; $('quality').checked = settings.quality; $('sound').checked = settings.sound;
+  $('lbSens').textContent = T.sens; $('lbQuality').textContent = T.quality; $('lbSound').textContent = T.sound; $('lbMusic').textContent = T.music;
+  $('sens').value = settings.sens; $('quality').checked = settings.quality; $('sound').checked = settings.sound; $('music').checked = settings.music;
   $('psProgTitle').textContent = T.progress;
   const list = $('psProg'); list.innerHTML = '';
   const row = (label, a, color) => {
@@ -872,6 +896,7 @@ function renderPause() {
 }
 
 function showEnd() {
+  if (save.done && mode !== 'pause') sfx('end');
   mode = 'end';
   if (document.pointerLockElement) document.exitPointerLock();
   const e = $('end'); e.dir = TEXT[lang].dir;
@@ -987,6 +1012,8 @@ function chooseLang(l) {
 
 let worldLang = null;
 async function startGame(s) {
+  if (settings.music) music.play().catch(() => {}); // unlock audio inside the click
+  audioCtx();
   save = Object.assign(freshSave(), s);
   if (worldLang && worldLang !== lang) { location.href = location.pathname + '?lang=' + lang + (TEST ? '&test' : ''); return; }
   if (!worldLang) { await fontsLoaded(); buildWorld(); worldLang = lang; applyQuality(); }
@@ -999,6 +1026,7 @@ async function startGame(s) {
   $('title').classList.remove('show'); $('hud').classList.add('show');
   if (isTouch) $('touchUi').classList.add('show');
   mode = 'play'; lockPointer();
+  audioCtx(); loadSfx(); updateMusic();
   if (!save.solved.length) setTimeout(() => toast(isTouch ? T.tutorialTouch : T.tutorial), 600);
   $('solveBtn').textContent = T.solve;
   updateHud();
@@ -1016,13 +1044,14 @@ async function makeLogoTexture() {
   const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 800;
   const x = cv.getContext('2d'); x.fillStyle = '#f7f4ef'; x.fillRect(0, 0, 1200, 800);
   if (img.naturalWidth) { const w = 1000, h = w * img.naturalHeight / img.naturalWidth; x.drawImage(img, 100, 400 - h / 2 - 40, w, h); }
-  x.fillStyle = '#8c8478'; x.textAlign = 'center'; x.font = '500 40px Tajawal, sans-serif'; x.fillText('Designed by Mohammed Wagih · v' + VERSION, 600, 690);
+  x.fillStyle = '#8c8478'; x.textAlign = 'center'; x.font = '500 40px Tajawal, sans-serif'; x.fillText('Inspired by Lingo & Abdulrahman · v' + VERSION, 600, 690);
   logoTexture = new THREE.CanvasTexture(cv); logoTexture.colorSpace = THREE.SRGBColorSpace; logoTexture.anisotropy = 8;
 }
 
 // ---------------------------------------------------------------- loop
 let last = performance.now(), saveTick = 0;
 function frameStep(dt) {
+  musicTick(dt); if (mode !== 'play') footsteps(false, false);
   if (mode === 'play') { move(dt); save.time += dt; saveTick += dt; if (saveTick > 5) { saveTick = 0; persist(); } }
   else if (mode === 'puzzle' && save) save.time += dt;
   for (const d of Object.values(doors)) if (d.open && d.t < 1) {
@@ -1054,7 +1083,7 @@ function loop(now) {
 function bind() {
   document.querySelectorAll('#langPick button').forEach((b) => b.onclick = () => chooseLang(b.dataset.lang));
   $('pzCheck').onclick = checkAnswer; $('pzHint').onclick = useHint; $('pzClose').onclick = closePuzzle;
-  $('pzInput').addEventListener('input', () => { renderSlots(); if ($('pzMsg').classList.contains('bad')) msg('', ''); });
+  $('pzInput').addEventListener('input', () => { sfx('key'); renderSlots(); if ($('pzMsg').classList.contains('bad')) msg('', ''); });
   $('veil').onclick = () => { if (mode === 'puzzle') closePuzzle(); };
   $('psResume').onclick = resume;
   $('psMenu').onclick = () => { persist(); location.href = location.pathname + (TEST ? '?test' : ''); };
@@ -1066,13 +1095,14 @@ function bind() {
   $('sens').oninput = (e) => { settings.sens = +e.target.value; store.set('moeingo.settings', settings); };
   $('quality').onchange = (e) => { settings.quality = e.target.checked; store.set('moeingo.settings', settings); applyQuality(); };
   $('sound').onchange = (e) => { settings.sound = e.target.checked; store.set('moeingo.settings', settings); };
+  $('music').onchange = (e) => { settings.music = e.target.checked; store.set('moeingo.settings', settings); updateMusic(); };
   $('pauseBtn').onclick = pause;
   $('solveBtn').onclick = () => openPuzzle(target);
   $('endShare').onclick = share; $('titleShare').onclick = share;
   $('endKeep').onclick = () => { $('end').classList.remove('show'); $('veil').classList.remove('show'); mode = 'play'; lockPointer(); };
   $('endCopy').onclick = copyReport;
   $('psReport').onclick = () => { $('pause').classList.remove('show'); showEnd(); };
-  $('version').textContent = 'Designed by Mohammed Wagih · v' + VERSION;
+  $('version').textContent = 'Inspired by Lingo & Abdulrahman · v' + VERSION;
   if (isTouch) setupTouch();
 }
 
@@ -1098,5 +1128,6 @@ if (TEST) window.__moe = {
   answer: (id) => panels.find((p) => p.id === id).p.answer,
   open: (id) => openPuzzle(panels.find((p) => p.id === id)),
   near(r = 5) { return colliders.filter((c) => c.on && Math.max(c.minX - player.x, player.x - c.maxX, 0) < r && Math.max(c.minZ - player.z, player.z - c.maxZ, 0) < r).map((c) => [c.minX, c.maxX, c.minZ, c.maxZ].map((v) => +v.toFixed(2))); },
+  audio: () => ({ buffers: Object.keys(buffers), paused: music.paused, vol: +music.volume.toFixed(2), err: music.error && music.error.code }),
   portals: () => portals.map((p) => ({ h: p.H.P(6.5, 3), w: p.W.P(6.5, 3), yaw: yawOf(p.H.u) })),
 };
