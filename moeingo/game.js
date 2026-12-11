@@ -1,7 +1,7 @@
 // MOEINGO — a first-person word-puzzle world. Designed by Mohammed Wagih.
 import * as THREE from './vendor/three.module.min.js';
-import { BANK, COLORS, TEXT, WING_ORDER, norm } from './data.js';
-import { createEnv, WEATHER_NAMES } from './env.js';
+import { BANK, COLORS, TEXT, WING_ORDER, norm } from './data.js?v=2.0';
+import { createEnv, WEATHER_NAMES } from './env.js?v=2.0';
 
 export const VERSION = '2.0';
 const TEST = new URLSearchParams(location.search).has('test');
