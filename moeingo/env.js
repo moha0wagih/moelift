@@ -1,7 +1,7 @@
 // MOEINGO — living sky: game-time day cycle, random weather, birds, bats, owls and night lamps.
 import * as THREE from './vendor/three.module.min.js';
 
-export const DAY_SECONDS = 960; // one full in-game day = 16 real minutes
+export const DAY_SECONDS = 300; // one full in-game day = 5 real minutes
 
 // sky keyframes over the day (t in 0..1)
 const KEYS = [
@@ -64,7 +64,7 @@ function cloudTex(seed) {
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export function createEnv({ scene, camera, sun, hemi, sky, renderer, fog }) {
-  const st = { t: 0.1, weather: 'clear', w: { ...WEATHER.clear }, wTarget: WEATHER.clear, nextWeather: rand(150, 260), night: 0, windDir: rand(0, Math.PI * 2) };
+  const st = { t: 0.1, weather: 'clear', w: { ...WEATHER.clear }, wTarget: WEATHER.clear, nextWeather: rand(60, 120), night: 0, windDir: rand(0, Math.PI * 2) };
 
   // stars
   const sg = new THREE.BufferGeometry(), sp = [];
@@ -150,7 +150,7 @@ export function createEnv({ scene, camera, sun, hemi, sky, renderer, fog }) {
     let w = WEATHER_BAG[Math.floor(Math.random() * WEATHER_BAG.length)];
     if (w === st.weather) w = 'clear';
     setWeather(w);
-    st.nextWeather = rand(140, 280);
+    st.nextWeather = rand(60, 130);
   }
   function setWeather(w, instant = false) {
     st.weather = w; st.wTarget = WEATHER[w]; st.windDir = rand(0, Math.PI * 2);

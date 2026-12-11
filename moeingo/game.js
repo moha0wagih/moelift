@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { BANK, COLORS, TEXT, WING_ORDER, norm } from './data.js';
 import { createEnv, WEATHER_NAMES } from './env.js';
 
-export const VERSION = '1.5';
+export const VERSION = '1.6';
 const TEST = new URLSearchParams(location.search).has('test');
 const $ = (id) => document.getElementById(id);
 const store = {
