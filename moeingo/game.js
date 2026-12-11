@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { BANK, COLORS, TEXT, WING_ORDER, norm } from './data.js';
 
-export const VERSION = '1.0';
+export const VERSION = '1.1';
 const TEST = new URLSearchParams(location.search).has('test');
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -29,6 +29,11 @@ const UI = {
     hallSign: 'الممر ما ينتهي… إلا لو عرفت الاتجاه',
     endTitle: 'خلّصت موينقو!', endTime: 'الوقت', endHints: 'التلميحات', endSolved: 'الألغاز',
     share: 'شارك اللعبة', keep: 'كمّل استكشاف', copied: 'انسخ الرابط ✦',
+    report: 'تقريري', repTitle: 'تقرير أدائك', repScore: 'نسبة الأداء', repAcc: 'الدقة', repClean: 'حل نظيف',
+    repRight: 'الإصابات', repWrong: 'الأخطاء', repHints: 'التلميحات', repTime: 'الوقت',
+    repWrongList: 'أخطاؤك', repRightList: 'إصاباتك', repTyped: 'كتبت', repAnswer: 'الصح', repNoWrong: 'ولا غلطة، أداء كامل ✦',
+    repNote: 'نسبة الأداء: كل لغز عليه 100، ينقص 20 عن كل محاولة غلط و10 عن كل تلميح.',
+    repCopy: 'نسخ التقرير', repCopied: 'انتسخ التقرير ✦', repLegendHint: 'بتلميح', repLegendFirst: 'من أول محاولة',
     controls: 'WASD للمشي · الماوس للنظر · Shift للجري · E للحل · Esc للقائمة',
     area: (n) => n, of: 'من',
   },
@@ -48,6 +53,11 @@ const UI = {
     hallSign: 'This hall never ends… unless you know the way',
     endTitle: 'You finished Moeingo!', endTime: 'Time', endHints: 'Hints', endSolved: 'Puzzles',
     share: 'Share the game', keep: 'Keep exploring', copied: 'Link copied ✦',
+    report: 'My report', repTitle: 'Your performance report', repScore: 'Performance', repAcc: 'Accuracy', repClean: 'Clean solves',
+    repRight: 'Correct', repWrong: 'Mistakes', repHints: 'Hints', repTime: 'Time',
+    repWrongList: 'Your mistakes', repRightList: 'Your correct answers', repTyped: 'You typed', repAnswer: 'Answer', repNoWrong: 'Not a single mistake ✦',
+    repNote: 'Performance: each puzzle is worth 100, minus 20 per wrong attempt and 10 per hint.',
+    repCopy: 'Copy report', repCopied: 'Report copied ✦', repLegendHint: 'with hint', repLegendFirst: 'first try',
     controls: 'WASD to walk · Mouse to look · Shift to run · E to solve · Esc for menu',
     area: (n) => n, of: 'of',
   },
@@ -554,7 +564,7 @@ const hallOpen = () => save && save.solved.includes('hall-0');
 
 // ---------------------------------------------------------------- save
 const saveKey = () => `moeingo.save.${lang}`;
-function freshSave() { return { solved: [], hints: {}, hintsUsed: 0, time: 0, pos: null, done: false }; }
+function freshSave() { return { solved: [], hints: {}, hintsUsed: 0, time: 0, pos: null, done: false, wrong: [], got: {} }; }
 function persist() {
   if (!save) return;
   save.pos = { x: player.x, z: player.z, yaw: player.yaw };
@@ -706,12 +716,14 @@ function checkAnswer() {
   if (ok) {
     if (val !== norm(open.p.answer, lang)) { const alt = [open.p.answer, ...open.p.alt].find((a) => norm(a, lang) === val); open.p = Object.assign({}, open.p, { answer: alt }); }
     msg(T.correct, 'good');
+    (save.got ||= {})[open.id] = open.p.answer;
     const p = open;
     onSolved(p);
     setTimeout(() => { if (open === p) closePuzzle(); }, 650);
   } else {
     const n = norm(open.p.answer, lang).length;
     msg(val.length !== n ? T.wrongLen(n) : T.wrong, 'bad');
+    (save.wrong ||= []).push({ id: open.id, typed: $('pzInput').value.trim().slice(0, 24) }); persist();
     sfx('wrong');
     const b = $('puzzle'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
   }
@@ -836,7 +848,7 @@ function resume() {
 function renderPause() {
   const p = $('pause'); p.dir = TEXT[lang].dir;
   $('psTitle').textContent = T.paused;
-  $('psResume').textContent = T.resume; $('psMenu').textContent = T.menu; $('psReset').textContent = T.reset;
+  $('psResume').textContent = T.resume; $('psReport').textContent = T.report; $('psMenu').textContent = T.menu; $('psReset').textContent = T.reset;
   $('psReset').dataset.armed = '';
   $('lbSens').textContent = T.sens; $('lbQuality').textContent = T.quality; $('lbSound').textContent = T.sound;
   $('sens').value = settings.sens; $('quality').checked = settings.quality; $('sound').checked = settings.sound;
@@ -863,15 +875,91 @@ function showEnd() {
   mode = 'end';
   if (document.pointerLockElement) document.exitPointerLock();
   const e = $('end'); e.dir = TEXT[lang].dir;
-  $('endTitle').textContent = T.endTitle;
-  $('endStats').innerHTML = '';
-  for (const [k, v] of [[T.endTime, fmtTime(save.time)], [T.endSolved, `${save.solved.length}/${panels.length}`], [T.endHints, save.hintsUsed]]) {
-    const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; const s = document.createElement('span'); s.textContent = k;
-    d.append(b, s); $('endStats').appendChild(d);
-  }
-  $('endShare').textContent = T.share; $('endKeep').textContent = T.keep;
+  $('endTitle').textContent = save.done ? T.endTitle : T.repTitle;
+  $('endLogo').style.display = save.done ? '' : 'none';
+  buildReport();
+  $('endShare').textContent = T.share; $('endKeep').textContent = save.done ? T.keep : T.resume;
+  $('endCopy').textContent = T.repCopy;
   e.classList.add('show'); $('veil').classList.add('show');
 }
+
+function reportData() {
+  const wrong = save.wrong || [], solved = save.solved;
+  const per = {};
+  for (const w of wrong) per[w.id] = (per[w.id] || 0) + 1;
+  let pts = 0, clean = 0;
+  for (const id of solved) {
+    const h = Math.max(0, (save.hints[id] || 0)), m = per[id] || 0;
+    pts += Math.max(0, 100 - 20 * m - 10 * h);
+    if (!m && !h) clean++;
+  }
+  const total = panels.length;
+  return {
+    wrong, per, solved, clean,
+    score: solved.length ? Math.round(pts / solved.length) : 0,
+    acc: solved.length + wrong.length ? Math.round(solved.length / (solved.length + wrong.length) * 100) : 0,
+  };
+}
+const panelById = (id) => panels.find((p) => p.id === id);
+function cluesEl(p) {
+  const w = document.createElement('span'); w.className = 'rclues';
+  for (const [c, word] of p.p.clues) {
+    const t = document.createElement('em'); t.textContent = word; t.style.background = COLORS[c].bg; t.style.color = COLORS[c].fg;
+    if (c === 'white') t.style.boxShadow = 'inset 0 0 0 1.5px #d8d1c4';
+    w.appendChild(t);
+  }
+  return w;
+}
+function buildReport() {
+  const r = reportData(), box = $('endStats'); box.innerHTML = '';
+  const hero = document.createElement('div'); hero.className = 'rhero';
+  const ring = document.createElement('div'); ring.className = 'rring'; ring.style.setProperty('--p', r.score);
+  const num = document.createElement('b'); num.textContent = r.score + '%'; ring.appendChild(num);
+  const lab = document.createElement('span'); lab.textContent = T.repScore;
+  hero.append(ring, lab); box.appendChild(hero);
+  const grid = document.createElement('div'); grid.className = 'rgrid';
+  for (const [k, v] of [[T.repRight, `${r.solved.length}/${panels.length}`], [T.repWrong, r.wrong.length], [T.repHints, save.hintsUsed],
+    [T.repAcc, r.acc + '%'], [T.repClean, r.clean], [T.repTime, fmtTime(save.time)]]) {
+    const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; const sp = document.createElement('span'); sp.textContent = k;
+    d.append(b, sp); grid.appendChild(d);
+  }
+  box.appendChild(grid);
+  const note = document.createElement('p'); note.className = 'rnote'; note.textContent = T.repNote; box.appendChild(note);
+  // mistakes
+  const h1 = document.createElement('h3'); h1.textContent = `${T.repWrongList} (${r.wrong.length})`; box.appendChild(h1);
+  if (!r.wrong.length) { const p = document.createElement('p'); p.className = 'rnone'; p.textContent = T.repNoWrong; box.appendChild(p); }
+  for (const w of r.wrong) {
+    const p = panelById(w.id); if (!p) continue;
+    const row = document.createElement('div'); row.className = 'rrow bad';
+    const a = document.createElement('span'); a.className = 'rtyped'; a.textContent = `${T.repTyped}: ${w.typed || '—'}`;
+    const b = document.createElement('span'); b.className = 'rans'; b.textContent = `${T.repAnswer}: ${(save.got && save.got[w.id]) || p.p.answer}`;
+    row.append(cluesEl(p), a, b); box.appendChild(row);
+  }
+  // correct answers
+  const h2 = document.createElement('h3'); h2.textContent = `${T.repRightList} (${r.solved.length})`; box.appendChild(h2);
+  const leg = document.createElement('p'); leg.className = 'rlegend';
+  leg.innerHTML = '<i class="c1"></i><span></span><i class="c2"></i><span></span>';
+  leg.children[1].textContent = T.repLegendFirst; leg.children[3].textContent = T.repLegendHint; box.appendChild(leg);
+  const chips = document.createElement('div'); chips.className = 'rchips';
+  for (const p of panels) {
+    if (!r.solved.includes(p.id)) continue;
+    const c = document.createElement('span'); c.className = 'rchip';
+    if (!r.per[p.id] && !save.hints[p.id]) c.classList.add('clean');
+    if (save.hints[p.id]) c.classList.add('hinted');
+    c.textContent = (save.got && save.got[p.id]) || p.p.answer;
+    chips.appendChild(c);
+  }
+  box.appendChild(chips);
+}
+function reportText() {
+  const r = reportData();
+  const L = [`Moeingo · ${T.repTitle}`, `${T.repScore}: ${r.score}%`, `${T.repRight}: ${r.solved.length}/${panels.length}`, `${T.repWrong}: ${r.wrong.length}`,
+    `${T.repHints}: ${save.hintsUsed}`, `${T.repAcc}: ${r.acc}%`, `${T.repTime}: ${fmtTime(save.time)}`];
+  if (r.wrong.length) { L.push('', T.repWrongList + ':'); for (const w of r.wrong) { const p = panelById(w.id); if (p) L.push(`• ${p.p.clues.map((c) => c[1]).join(' + ')} → ${T.repTyped}: ${w.typed} / ${T.repAnswer}: ${(save.got && save.got[w.id]) || p.p.answer}`); } }
+  L.push('', location.href.split('?')[0]);
+  return L.join('\n');
+}
+async function copyReport() { try { await navigator.clipboard.writeText(reportText()); toast(T.repCopied); } catch { toast(T.repCopied); } }
 
 async function share() {
   const url = location.href.split('?')[0];
@@ -982,6 +1070,8 @@ function bind() {
   $('solveBtn').onclick = () => openPuzzle(target);
   $('endShare').onclick = share; $('titleShare').onclick = share;
   $('endKeep').onclick = () => { $('end').classList.remove('show'); $('veil').classList.remove('show'); mode = 'play'; lockPointer(); };
+  $('endCopy').onclick = copyReport;
+  $('psReport').onclick = () => { $('pause').classList.remove('show'); showEnd(); };
   $('version').textContent = 'Designed by Mohammed Wagih · v' + VERSION;
   if (isTouch) setupTouch();
 }
