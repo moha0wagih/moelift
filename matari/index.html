@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>مطاري · صنّاع الرحلة الصغار</title>
+<meta name="claude:search" content="لعبة عربية للأطفال يبني فيها الطفل مطاره ويديره: ألعاب أركيد قصيرة لهبوط الطائرات وفرز الشنط وتنظيف الساحة وتجهيز الطائرة، عملات تبني أجزاء المطار، شخصيات فريق تُجمع، ووضع لعب ثنائي مع الوالد على نفس الشاشة. My Airport tycoon-style kids game, Little Journey Makers.">
+<meta name="theme-color" content="#f3ede4">
+<style>
+@font-face{font-family:Tajawal;font-weight:500;font-display:swap;src:url(fonts/tajawal-arabic-500-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Tajawal;font-weight:700;font-display:swap;src:url(fonts/tajawal-arabic-700-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Tajawal;font-weight:800;font-display:swap;src:url(fonts/tajawal-arabic-800-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Tajawal;font-weight:700;font-display:swap;src:url(fonts/tajawal-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Tajawal;font-weight:800;font-display:swap;src:url(fonts/tajawal-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+:root{--ink:#23262b;--muted:#7d766b;--paper:#f7f3ec;--line:rgba(60,48,30,.13);--gold:#f2b53a;
+  --blue:#4a8fe7;--yellow:#f2c14e;--orange:#ef8a4c;--red:#e05a5a;--purple:#9b6ad6;--green:#43b883;--navy:#1f3b63}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{height:100%;overflow:hidden;font-family:Tajawal,system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:manipulation}
+body{background:radial-gradient(120% 90% at 50% 0%,#fbf8f3 0%,#f1e9dd 55%,#e9dccb 100%)}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input{font:inherit;-webkit-user-select:text;user-select:text}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.screen.show{display:flex}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:15px 26px 12px;border-radius:18px;font-size:20px;font-weight:800;transition:transform .12s;
+  background:var(--ink);color:#fff;box-shadow:inset 0 -5px 0 rgba(0,0,0,.3),0 8px 20px rgba(30,20,10,.18)}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.3)}
+.newDot{background:var(--red,#e05a5a);color:#fff;font-size:14px;padding:3px 8px 1px;border-radius:10px}
+.btn.y{background:var(--gold);color:#3b2a06}.btn.g{background:var(--green)}.btn.w{background:#fff;color:var(--ink);box-shadow:inset 0 -5px 0 rgba(0,0,0,.08),0 0 0 2px var(--line)}
+.btn svg{width:22px;height:22px}
+.pill{display:inline-flex;align-items:center;gap:7px;background:#fff;border-radius:14px;padding:8px 13px 6px;font-weight:800;font-size:17px;box-shadow:0 0 0 2px var(--line),inset 0 -3px 0 rgba(0,0,0,.05)}
+.pill svg{width:20px;height:20px}
+.round{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:#fff;box-shadow:0 0 0 2px var(--line),inset 0 -3px 0 rgba(0,0,0,.06);flex:none}
+.round svg{width:22px;height:22px}
+
+/* title */
+#title{align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.logo{display:flex;gap:8px;direction:rtl;justify-content:center;margin-bottom:10px}
+.logo b{width:clamp(58px,15vw,92px);height:clamp(64px,16.5vw,100px);border-radius:22%;display:grid;place-items:center;color:#fff;font-size:clamp(40px,10vw,64px);font-weight:800;
+  box-shadow:inset 0 -7px 0 rgba(0,0,0,.16),inset 0 5px 0 rgba(255,255,255,.22),0 10px 22px rgba(40,30,10,.16);animation:bob 3s ease-in-out infinite;padding-top:8px}
+.logo b:nth-child(2){animation-delay:.2s}.logo b:nth-child(3){animation-delay:.4s}.logo b:nth-child(4){animation-delay:.6s}.logo b:nth-child(5){animation-delay:.8s}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-3deg)}}
+.tag{font-weight:800;font-size:18px;color:var(--muted);margin-bottom:28px}
+.sky{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sky svg{position:absolute;width:60px;height:60px;color:#fff;opacity:.95;filter:drop-shadow(0 6px 8px rgba(40,30,10,.15))}
+.credit{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#aaa192;font-size:12px;direction:ltr;font-weight:700}
+
+/* setup */
+#setup{align-items:center;overflow:auto}
+.card{background:#fff;border-radius:26px;box-shadow:0 0 0 2px var(--line),0 20px 50px rgba(40,30,10,.12);padding:22px 18px;width:min(560px,100%);margin:auto}
+.card h2{font-size:24px;font-weight:800;text-align:center;margin-bottom:6px}
+.card p.s{text-align:center;color:var(--muted);font-weight:700;margin-bottom:14px}
+.avBox{display:flex;align-items:center;gap:16px;justify-content:center;margin-bottom:14px}
+.avBox svg{width:120px;height:140px}
+.opts{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.optRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.optRow span{font-weight:800;font-size:15px;color:var(--muted);width:64px;text-align:start}
+.sw{width:42px;height:42px;border-radius:13px;box-shadow:0 0 0 2px var(--line);display:grid;place-items:center;font-weight:800;font-size:13px;background:#fff}
+.sw.on{box-shadow:0 0 0 3px var(--ink)}
+.sw svg{width:34px;height:34px}
+.nameIn{width:100%;font-size:20px;font-weight:800;text-align:center;padding:13px;border-radius:16px;border:0;background:#f4efe7;outline:none;margin-bottom:12px;box-shadow:inset 0 0 0 2px transparent}
+.nameIn:focus{box-shadow:inset 0 0 0 2px var(--ink)}
+.dept{width:100%;font-size:16px;font-weight:700;padding:12px;border-radius:14px;border:0;background:#f4efe7;margin-bottom:16px;color:var(--ink);appearance:none;text-align:center}
+.lbl{font-weight:800;font-size:14px;color:var(--muted);margin:2px 4px 6px}
+
+/* hub */
+#hub{padding:0;background:#e6d1ad}
+.hubTop{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;gap:8px;z-index:5}
+.hubTop .me{display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:4px 12px 4px 6px;box-shadow:0 0 0 2px var(--line)}
+.hubTop .me svg{width:38px;height:44px}
+.hubTop .me b{font-size:16px;font-weight:800}
+.hubTop .grow{flex:1}
+#coins i{font-style:normal}
+.coinPop{animation:cpop .5s}
+@keyframes cpop{40%{transform:scale(1.25)}}
+#map{position:absolute;left:0;right:0;top:62px;width:100%;height:70%;display:block}
+.plot{cursor:pointer}
+.plot .badge{transition:transform .2s}
+.plot:hover .badge{transform:translateY(-3px)}
+.pop{animation:popin .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes popin{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+.dock{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;padding:0 10px;z-index:5;flex-wrap:nowrap}
+.gbtn{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff;border-radius:20px;padding:10px 12px 8px;box-shadow:0 0 0 2px var(--line),inset 0 -5px 0 rgba(0,0,0,.06),0 10px 24px rgba(40,30,10,.12);width:clamp(72px,22vw,118px);transition:transform .12s}
+.gbtn:active{transform:translateY(3px)}
+.gbtn i{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)}
+.gbtn i svg{width:26px;height:26px}
+.gbtn b{font-size:14px;font-weight:800;line-height:1.15;text-align:center}
+.gbtn small{font-size:11.5px;color:var(--muted);font-weight:700;direction:ltr}
+.toast{position:fixed;left:50%;top:84px;transform:translate(-50%,-10px);opacity:0;transition:.3s;z-index:60;background:rgba(29,33,39,.94);color:#fff;padding:12px 20px 9px;border-radius:16px;font-weight:800;font-size:16px;text-align:center;max-width:88vw;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* sheets */
+#veil{position:fixed;inset:0;background:rgba(40,32,20,.35);z-index:40;opacity:0;pointer-events:none;transition:.25s}
+#veil.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);opacity:0;pointer-events:none;transition:.25s cubic-bezier(.3,1.4,.5,1);z-index:41;
+  width:min(520px,94vw);max-height:90vh;max-height:90dvh;overflow:auto;background:#fffdf9;border-radius:28px;box-shadow:0 30px 80px rgba(40,30,10,.3),0 0 0 2px var(--line);padding:24px 20px 20px;text-align:center}
+.sheet.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.sheet h3{font-size:25px;font-weight:800;margin-bottom:6px}
+.sheet p{color:var(--muted);font-weight:700;font-size:16px;line-height:1.6;margin-bottom:14px}
+.sheet .x{position:absolute;top:12px;inset-inline-end:12px}
+.big{width:110px;height:110px;margin:4px auto 12px;border-radius:30px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 -8px 0 rgba(0,0,0,.15)}
+.big svg{width:60px;height:60px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.mode{border-radius:20px;padding:16px 10px 12px;background:#fff;box-shadow:0 0 0 2px var(--line),inset 0 -5px 0 rgba(0,0,0,.05);font-weight:800;font-size:18px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.mode small{font-size:13px;color:var(--muted)}
+.mode svg{width:40px;height:40px}
+.mode:active{transform:translateY(2px)}
+.how{display:flex;gap:10px;align-items:center;justify-content:center;background:#f4efe7;border-radius:16px;padding:10px 12px 8px;font-weight:800;font-size:15px;margin-bottom:14px}
+.how svg{width:30px;height:30px;flex:none}
+.stars{display:flex;justify-content:center;gap:6px;margin:6px 0 10px}
+.stars svg{width:46px;height:46px}
+.stars svg.on{color:var(--gold);animation:popin .5s both}
+.stars svg.off{color:#e4dccf}
+.score{font-size:56px;font-weight:800;direction:ltr;line-height:1}
+.earn{display:inline-flex;gap:8px;align-items:center;font-size:22px;font-weight:800;margin:8px 0 14px;color:#8a6410}
+.earn svg{width:26px;height:26px}
+.fact{background:#eef6f1;border-radius:16px;padding:12px 14px 10px;font-weight:700;font-size:15px;line-height:1.6;color:#245c43;margin-bottom:14px;text-align:start}
+.row2{display:flex;gap:10px}.row2 .btn{flex:1}
+
+/* crew cards */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 14px}
+.ccard{border-radius:18px;padding:8px 6px 8px;background:#fff;box-shadow:0 0 0 2px var(--line);display:flex;flex-direction:column;align-items:center}
+.ccard svg{width:100%;height:auto;aspect-ratio:6/7}
+.ccard b{font-size:14px;font-weight:800;margin-top:2px}
+.ccard small{font-size:11.5px;color:var(--muted);font-weight:700}
+.ccard.lock svg{filter:brightness(0) opacity(.12)}
+.ccard.lock b{color:#b8ae9f}
+.cardBig svg{width:170px;height:198px}
+.cardBig .att{display:inline-block;background:var(--navy);color:#fff;border-radius:12px;padding:6px 12px 4px;font-weight:800;font-size:14px;margin-bottom:12px}
+
+/* game */
+#game{padding:0;background:#cfd6c6}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.gTop{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;align-items:center;gap:8px;z-index:5;pointer-events:none}
+.gTop>*{pointer-events:auto}
+.gTop .grow{flex:1}
+.timebar{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 56px);left:12px;right:12px;height:10px;border-radius:8px;background:rgba(255,255,255,.6);overflow:hidden;z-index:5}
+.timebar i{display:block;height:100%;width:100%;background:var(--green);border-radius:8px;transition:background .3s}
+#count{position:absolute;inset:0;display:grid;place-items:center;z-index:8;font-size:120px;font-weight:800;color:#fff;text-shadow:0 8px 0 rgba(0,0,0,.2);pointer-events:none}
+#count.go{animation:cnt .7s}
+@keyframes cnt{0%{transform:scale(1.8);opacity:0}30%{transform:scale(1);opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.langBtn{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-start:16px;background:rgba(255,255,255,.85);border-radius:20px;padding:9px 18px 7px;font-weight:800;font-size:16px;box-shadow:0 0 0 2px var(--line);z-index:3}
+html[lang=en] .logo{direction:ltr}
+html[lang=en] .logo b{width:clamp(44px,12.5vw,84px);height:clamp(52px,14vw,92px);font-size:clamp(30px,8vw,56px)}
+.logo b:nth-child(6){animation-delay:1s}
+html[lang=en] .optRow .sw:not([style]){width:auto;min-width:42px;padding:0 9px;font-size:12px}
+.langMini{font-weight:800;font-size:15px}
+</style>
+</head>
+<body>
+
+<section class="screen show" id="title">
+  <div class="sky" id="sky"></div>
+  <div class="logo" id="logo"></div>
+  <div class="tag" data-en="Little Journey Makers">صنّاع الرحلة الصغار</div>
+  <button class="btn y" id="playBtn" style="font-size:24px;padding:18px 44px 14px" data-en="Let's play">يلا نلعب</button>
+  <button class="langBtn" id="langT" aria-label="Language"></button>
+  <div class="credit">Designed by Mohammed Wagih · v2.1</div>
+</section>
+
+<section class="screen" id="setup">
+  <div class="card">
+    <h2 data-en="Who runs the airport?">مين بيدير المطار؟</h2>
+    <p class="s" data-en="Design your character">صمّم شخصيتك</p>
+    <div class="avBox" id="avPrev"></div>
+    <div class="opts" id="avOpts"></div>
+    <input class="nameIn" id="nameIn" maxlength="14" placeholder="اسمك" data-en-ph="Your name">
+    <div class="lbl" data-en="Who works at Jeddah Airports?">مين يشتغل في مطارات جدة؟</div>
+    <div class="optRow" id="whoIn" style="margin-bottom:8px"></div>
+    <select class="dept" id="deptIn"></select>
+    <button class="btn y" id="setupGo" style="width:100%" data-en="Done, show me my airport">خلّصت، وريني مطاري</button>
+  </div>
+</section>
+
+<section class="screen" id="hub">
+  <svg id="map" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet"></svg>
+  <div class="hubTop">
+    <button class="me" id="meBtn"></button>
+    <button class="round" id="sndBtn" aria-label="الصوت"></button>
+    <button class="round langMini" id="langH" aria-label="Language"></button>
+    <span class="grow"></span>
+    <button class="pill" id="crewBtn"></button>
+    <span class="pill" id="coins"></span>
+  </div>
+  <div class="dock" id="dock"></div>
+</section>
+
+<section class="screen" id="game">
+  <canvas id="cv"></canvas>
+  <div class="gTop">
+    <button class="round" id="gExit" aria-label="خروج"></button>
+    <span class="grow"></span>
+    <span class="pill" id="gScore"></span>
+    <span class="pill" id="gTime"></span>
+  </div>
+  <div class="timebar"><i id="tbar"></i></div>
+  <div id="count"></div>
+</section>
+
+<div id="veil"></div>
+<div class="sheet" id="sheet"><button class="round x" id="sheetX" aria-label="إغلاق"></button><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="core.js"></script>
+<script src="arcade.js"></script>
+<script src="m-tower.js"></script>
+<script src="m-bags.js"></script>
+<script src="m-safety.js"></script>
+<script src="m-turn.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>
