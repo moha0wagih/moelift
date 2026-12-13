@@ -39,7 +39,7 @@
   const cartAt = (x, y) => carts.find(c => x > c.x && x < c.x + c.w && y > c.y - 20 && y < c.y + c.h + 20);
   M.down = (G, p) => {
     for (let i = bags.length - 1; i >= 0; i--) { const b = bags[i]; if (b.out || b.drag) continue;
-      if (Math.abs(p.x - b.x) < 44 && Math.abs(p.y - b.y) < 40) { b.drag = true; b.ox = b.x - p.x; b.oy = b.y - p.y; drags.set(p.id, b); Sound.play('step', .3); return; } }
+      if (Math.abs(p.x - b.x) < 44 && Math.abs(p.y - b.y) < 40) { b.drag = true; b.ox = b.x - p.x; b.oy = b.y - p.y; drags.set(p.id, b); Sound.ui(); return; } }
   };
   M.move = (G, p) => { const b = drags.get(p.id); if (b) { b.x = p.x + b.ox; b.y = p.y + b.oy; } };
   M.up = (G, p) => {
@@ -49,29 +49,10 @@
     if (b.col === 'gold' || b.col === c.col) { b.out = .01; c.pulse = 1; G.hit(c.x + c.w / 2, c.y, b.col === 'gold' ? 30 : 10, COL[c.col]); }
     else { G.miss(b.x, b.y - 30, L('عربة ثانية!', 'Wrong cart!')); }
   };
-  M.draw = (G, c) => {
-    c.fillStyle = '#e9e2d4'; c.fillRect(0, 0, G.W, G.H);
-    c.fillStyle = '#e1d8c7'; for (let x = 0; x < G.W; x += 60) c.fillRect(x, 0, 2, G.H);
-    belts.forEach(b => {
-      D.rr(c, -10, b.y, G.W + 20, b.h, 14); c.fillStyle = '#3a3f47'; c.fill(); D.outline(c);
-      c.fillStyle = '#4a4f57'; const off = (G.t * speed) % 40; for (let x = -40 + (40 - off); x < G.W + 40; x += 40) c.fillRect(x, b.y + 8, 4, b.h - 16);
-      c.fillStyle = '#f2c14e'; c.fillRect(0, b.y + b.h - 6, G.W, 4);
-    });
-    carts.forEach(k => {
-      k.pulse = Math.max(0, (k.pulse || 0) - .04); const sc = 1 + k.pulse * .12;
-      c.save(); c.translate(k.x + k.w / 2, k.y + k.h / 2); c.scale(sc, sc);
-      D.rr(c, -k.w / 2, -k.h / 2, k.w, k.h * .78, 14); c.fillStyle = COL[k.col]; c.fill(); D.outline(c);
-      c.fillStyle = 'rgba(255,255,255,.28)'; D.rr(c, -k.w / 2 + 8, -k.h / 2 + 8, k.w - 16, 8, 4); c.fill();
-      c.fillStyle = COL.ink; [-k.w / 3, k.w / 3].forEach(x => { c.beginPath(); c.arc(x, k.h * .3, 9, 0, TAU); c.fill(); });
-      c.restore();
-    });
-    bags.slice().sort((a, b) => a.drag - b.drag).forEach(b => {
-      c.save(); c.translate(b.x, b.y); c.scale(b.s * (b.drag ? 1.15 : 1), b.s * (b.drag ? 1.15 : 1));
-      if (b.drag) { c.fillStyle = 'rgba(0,0,0,.15)'; c.beginPath(); c.ellipse(6, 34, 34, 10, 0, 0, TAU); c.fill(); }
-      D.bag(c, 0, 0, b.w, b.h, b.body, b.col === 'gold' ? '#f2b53a' : COL[b.col]);
-      if (b.col === 'gold') { c.strokeStyle = '#f2b53a'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 44 + Math.sin(G.t * 8) * 3, 0, TAU); c.stroke(); }
-      c.restore();
-    });
+  M.st = () => ({ belts, carts, bags, speed });
+  M.overlay = (G, c) => {
+    bags.forEach(b => { if (b.col === 'gold' && !b.out) { c.strokeStyle = '#f2b53a'; c.lineWidth = 5; c.beginPath(); c.arc(b.x, b.y, 48 + Math.sin(G.t * 8) * 3, 0, TAU); c.stroke(); } });
+    carts.forEach(k => { k.pulse = Math.max(0, (k.pulse || 0) - .04); });
   };
   MINIS.push(M);
 })();

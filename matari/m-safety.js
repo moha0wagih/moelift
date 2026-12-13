@@ -43,30 +43,11 @@
     if (best.bad) G.hit(best.x, best.y, best.near && engineOn > 0 ? 20 : 10, COL.green);
     else G.miss(best.x, best.y - 24, L('هذا مكانه صح!', 'That one belongs there!'));
   };
-  function drawItem(c, it) {
-    c.save(); c.translate(it.x, it.y); c.rotate(it.rot); const pop = Math.min(1, it.age * 6); c.scale(pop, pop);
-    switch (it.kind) {
-      case 'bolt': c.beginPath(); for (let k = 0; k < 6; k++) { const a = k * TAU / 6; c.lineTo(Math.cos(a) * 13, Math.sin(a) * 13); } c.closePath(); c.fillStyle = '#9aa1aa'; c.fill(); D.outline(c); c.fillStyle = '#5d636b'; c.beginPath(); c.arc(0, 0, 5, 0, TAU); c.fill(); break;
-      case 'bottle': D.rr(c, -9, -18, 18, 32, 7); c.fillStyle = '#7fc8b0'; c.fill(); D.outline(c); D.rr(c, -5, -25, 10, 9, 3); c.fillStyle = '#4a8fe7'; c.fill(); D.outline(c, 2.5); break;
-      case 'can': D.rr(c, -11, -15, 22, 30, 6); c.fillStyle = '#e05a5a'; c.fill(); D.outline(c); c.fillStyle = '#fff'; c.fillRect(-11, -3, 22, 6); break;
-      case 'stone': c.beginPath(); c.ellipse(0, 0, 15, 11, .4, 0, TAU); c.fillStyle = '#a08664'; c.fill(); D.outline(c); break;
-      case 'cone': c.beginPath(); c.moveTo(0, -20); c.lineTo(14, 14); c.lineTo(-14, 14); c.closePath(); c.fillStyle = '#ef8a4c'; c.fill(); D.outline(c); c.fillStyle = '#fff'; c.fillRect(-7, -2, 14, 5); break;
-      case 'chock': D.rr(c, -16, -9, 13, 18, 4); c.fillStyle = '#f2c14e'; c.fill(); D.outline(c); D.rr(c, 3, -9, 13, 18, 4); c.fill(); D.outline(c); break;
-    }
-    c.restore();
-    if (it.bad) { const k = it.life / it.max; c.lineWidth = 4; c.strokeStyle = k < .35 ? COL.red : 'rgba(35,38,43,.35)'; c.beginPath(); c.arc(it.x, it.y, 26, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke(); }
-  }
-  M.draw = (G, c) => {
-    c.fillStyle = '#c9c4b8'; c.fillRect(0, 0, G.W, G.H);
-    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; for (let x = 0; x < G.W; x += 90) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, G.H); c.stroke(); } for (let y = 0; y < G.H; y += 90) { c.beginPath(); c.moveTo(0, y); c.lineTo(G.W, y); c.stroke(); }
-    if (G.mode === 'duo') { c.fillStyle = 'rgba(74,143,231,.08)'; c.fillRect(G.W / 2, 0, G.W / 2, G.H); c.fillStyle = 'rgba(67,184,131,.08)'; c.fillRect(0, 0, G.W / 2, G.H); c.setLineDash([12, 10]); c.strokeStyle = 'rgba(35,38,43,.3)'; c.lineWidth = 3; c.beginPath(); c.moveTo(G.W / 2, G.H * .12); c.lineTo(G.W / 2, G.H); c.stroke(); c.setLineDash([]); }
-    c.strokeStyle = '#f2c14e'; c.lineWidth = 5; c.setLineDash([16, 12]); c.beginPath(); c.moveTo(G.W / 2, 0); c.lineTo(G.W / 2, G.H * .3); c.stroke(); c.setLineDash([]);
-    const p = plane(G);
-    // engine danger zones
-    engines(G).forEach(e => { c.beginPath(); c.arc(e.x, e.y, 46 + (engineOn > 0 ? Math.sin(G.t * 14) * 4 : 0), Math.PI, TAU); c.closePath(); c.fillStyle = engineOn > 0 ? 'rgba(224,90,90,.28)' : 'rgba(224,90,90,.1)'; c.fill(); c.setLineDash([7, 6]); c.strokeStyle = COL.red; c.lineWidth = 2.5; c.stroke(); c.setLineDash([]); });
-    c.fillStyle = 'rgba(0,0,0,.12)'; c.beginPath(); c.ellipse(p.x + 10, p.y + 18, 80 * p.s, 40 * p.s, 0, 0, TAU); c.fill();
-    D.plane(c, p.x, p.y, p.s, 0, '#fff', '#62b6f3');
-    items.forEach(it => drawItem(c, it));
+  M.st = () => ({ items, plane, engines, engineOn: () => engineOn > 0 });
+  M.overlay = (G, c) => {
+    if (G.mode === 'duo') { c.fillStyle = 'rgba(74,143,231,.08)'; c.fillRect(G.W / 2, 0, G.W / 2, G.H); c.fillStyle = 'rgba(67,184,131,.08)'; c.fillRect(0, 0, G.W / 2, G.H); }
+    engines(G).forEach(e => { c.beginPath(); c.arc(e.x, e.y, 46 + (engineOn > 0 ? Math.sin(G.t * 14) * 4 : 0), Math.PI, TAU); c.closePath(); c.fillStyle = engineOn > 0 ? 'rgba(224,90,90,.32)' : 'rgba(224,90,90,.12)'; c.fill(); c.setLineDash([7, 6]); c.strokeStyle = COL.red; c.lineWidth = 2.5; c.stroke(); c.setLineDash([]); });
+    items.forEach(it => { if (!it.bad) return; const k = it.life / it.max; c.lineWidth = 5; c.strokeStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(it.x, it.y - 4, 28, 0, TAU); c.stroke(); c.strokeStyle = k < .35 ? COL.red : COL.green; c.beginPath(); c.arc(it.x, it.y - 4, 28, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke(); });
   };
   MINIS.push(M);
 })();

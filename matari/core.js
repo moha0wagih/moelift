@@ -1,7 +1,7 @@
-/* مطاري · Little Journey Makers v2 — core. Designed by Mohammed Wagih · v2.0 */
+/* مطاري · Little Journey Makers — core. Designed by Mohammed Wagih · v4.0 */
 'use strict';
 const $ = id => document.getElementById(id);
-const VERSION = 'v3.0';
+const VERSION = 'v4.0';
 const MINIS = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -22,12 +22,15 @@ const ICON = {
   team: `<svg viewBox="0 0 24 24" ${P}><rect x="3" y="4" width="8" height="10" rx="2"/><rect x="13" y="4" width="8" height="10" rx="2"/><path d="M5 18h14M7 21h10"/></svg>`,
   hammer: `<svg viewBox="0 0 24 24" ${P}><path d="M14 6l4 4M3 21l9-9M12.5 4.5l3-1.5 5.5 5.5-1.5 3z"/></svg>`,
   sound: `<svg viewBox="0 0 24 24" ${P}><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>`,
+  pass: `<svg viewBox="0 0 24 24" ${P}><rect x="5" y="3" width="14" height="18" rx="2.5"/><circle cx="12" cy="10" r="3"/><path d="M9 16h6"/></svg>`,
+  map: `<svg viewBox="0 0 24 24" ${P}><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>`,
+  dice: `<svg viewBox="0 0 24 24" ${P}><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/></svg>`,
   mute: `<svg viewBox="0 0 24 24" ${P}><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`,
 };
 const ico = n => ICON[n] || '';
 
 /* ---------- state ---------- */
-const DEFAULT = { name: '', av: { skin: 1, head: 0, shirt: 0 }, parent: { who: 'بابا', dept: '' }, coins: 0, built: [], cards: [], best: {}, plays: 0, sound: true, lang: 'ar' };
+const DEFAULT = { name: '', av: { skin: 1, face: 0, hair: 0, hairCol: 0, head: 1, headCol: 0, outfit: 0, outCol: 9, acc: 0, back: 0, backCol: 4, shoes: 1 }, stamps: [], parent: { who: 'بابا', dept: '' }, coins: 0, built: [], cards: [], best: {}, plays: 0, sound: true, lang: 'ar' };
 const store = {
   load() { try { const s = JSON.parse(localStorage.getItem('matari.v2') || 'null'); return s ? Object.assign(structuredClone(DEFAULT), s) : structuredClone(DEFAULT); } catch (e) { return structuredClone(DEFAULT); } },
   save() { try { localStorage.setItem('matari.v2', JSON.stringify(S)); } catch (e) { /* storage unavailable: keep playing */ } },
@@ -39,10 +42,32 @@ const tx = v => v && typeof v === 'object' && !Array.isArray(v) && 'ar' in v ? (
 const whoLabel = w => (w === 'ماما' || w === 'mom') ? L('ماما', 'Mom') : L('بابا', 'Dad');
 
 /* ---------- sound ---------- */
+// gentle synthesized UI blips (no footsteps in menus); recorded piano for music
 const Sound = {
-  cache: {}, music: null,
-  play(n, v = .55) { if (!S.sound) return; try { const a = this.cache[n] || (this.cache[n] = new Audio('audio/' + n + '.mp3')); const c = a.cloneNode(); c.volume = v; c.play().catch(() => {}); } catch (e) {} },
-  startMusic() { if (!S.sound) return; try { if (!this.music) { this.music = new Audio('audio/music.mp3'); this.music.loop = true; this.music.volume = .14; } this.music.play().catch(() => {}); } catch (e) {} },
+  cache: {}, music: null, ctx: null, track: 0,
+  tracks: ['audio/music.mp3'],
+  play(n, v = .5) { if (!S.sound) return; try { const a = this.cache[n] || (this.cache[n] = new Audio('audio/' + n + '.mp3')); const c = a.cloneNode(); c.volume = v; c.play().catch(() => {}); } catch (e) {} },
+  ac() { try { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); return this.ctx; } catch (e) { return null; } },
+  tone(f1, f2, dur, vol, type = 'sine', delay = 0) {
+    if (!S.sound) return; const c = this.ac(); if (!c) return; const t = c.currentTime + delay;
+    const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + .05);
+  },
+  ui() { this.tone(880, 1180, .09, .05); },
+  coin() { this.tone(1320, 1320, .08, .045, 'triangle'); this.tone(1760, 1760, .14, .04, 'triangle', .07); },
+  jump() { this.tone(420, 720, .14, .035); },
+  soft() { this.tone(330, 260, .18, .04, 'triangle'); },
+  startMusic() {
+    if (!S.sound) return;
+    try {
+      if (!this.music) {
+        this.music = new Audio(this.tracks[0]); this.music.volume = .16;
+        this.music.addEventListener('ended', () => { this.track = (this.track + 1) % this.tracks.length; this.music.src = this.tracks[this.track]; this.music.play().catch(() => {}); });
+        this.music.addEventListener('error', () => { if (this.track !== 0) { this.track = 0; this.music.src = this.tracks[0]; this.music.play().catch(() => {}); } });
+      }
+      this.music.play().catch(() => {});
+    } catch (e) {}
+  },
   stopMusic() { try { this.music && this.music.pause(); } catch (e) {} },
 };
 
@@ -205,7 +230,7 @@ function paintHub(justBuilt) {
   if (window.World) World.sync(justBuilt);
   $('coins').innerHTML = `${ico('coin')}<i>${S.coins}</i>`;
   $('crewBtn').innerHTML = `${ico('team')}<i style="font-style:normal">${S.cards.length}/${CREW.length}</i>`;
-  $('meBtn').innerHTML = `${avatarSVG(S.av)}<b>${esc(S.name || 'أنا')}</b>`;
+  $('meBtn').innerHTML = `${window.World && World.headShot ? `<img src="${World.headShot()}" alt="">` : ''}<b>${esc(S.name || L('أنا', 'Me'))}</b>`;
 }
 function buildPlot(id) {
   const p = PLOTS.find(x => x.id === id); if (S.built.includes(id)) { toast(tx(p.name)); return; }
@@ -235,10 +260,30 @@ function paintDockV2() {
   requestAnimationFrame(fitMap);
 }
 
-/* ---------- setup ---------- */
+/* ---------- setup: a big wardrobe with a live 3D preview ---------- */
+let setupTab = 'look';
+const SETUP_TABS = [
+  { id: 'look', t: { ar: 'الوجه', en: 'Face' } }, { id: 'hair', t: { ar: 'الشعر', en: 'Hair' } }, { id: 'head', t: { ar: 'الراس', en: 'Head' } },
+  { id: 'outfit', t: { ar: 'اللبس', en: 'Outfit' } }, { id: 'extra', t: { ar: 'إكسسوار', en: 'Extras' } },
+];
 function paintSetup() {
-  $('avPrev').innerHTML = avatarSVG(S.av);
-  const row = (label, items, key) => `<div class="optRow"><span>${label}</span>${items.map((it, k) => `<button class="sw${S.av[key] === k ? ' on' : ''}" data-k="${key}" data-v="${k}" ${it.bg ? `style="background:${it.bg}"` : ''}>${it.t || ''}</button>`).join('')}</div>`;
-  $('avOpts').innerHTML = row(L('الراس', 'Head'), HEAD_NAMES.map(t => ({ t: tx(t) })), 'head') + row(L('البشرة', 'Skin'), SKINS.map(bg => ({ bg })), 'skin') + row(L('اللون', 'Colour'), SHIRTS.map(bg => ({ bg })), 'shirt');
-  document.querySelectorAll('#avOpts .sw').forEach(b => b.onclick = () => { S.av[b.dataset.k] = +b.dataset.v; Sound.play('step', .4); paintSetup(); });
+  const A = window.AV; if (!A) return;
+  S.av = A.normAv(S.av);
+  const chips = (key, list) => `<div class="chips">${list.map((t, k) => `<button class="chip${S.av[key] === k ? ' on' : ''}" data-k="${key}" data-v="${k}">${esc(tx(t))}</button>`).join('')}</div>`;
+  const sw = (key, cols, lbl) => `<div class="swRow">${lbl ? `<span>${lbl}</span>` : ''}${cols.map((c, k) => `<button class="sw${S.av[key] === k ? ' on' : ''}" data-k="${key}" data-v="${k}" style="background:${c}" aria-label="${k + 1}"></button>`).join('')}</div>`;
+  let body = '';
+  if (setupTab === 'look') body = sw('skin', A.SKINS, L('البشرة', 'Skin')) + chips('face', A.OPT.face);
+  if (setupTab === 'hair') body = chips('hair', A.OPT.hair) + sw('hairCol', A.HAIRC, L('اللون', 'Colour'));
+  if (setupTab === 'head') body = chips('head', A.OPT.head) + ([4, 5, 7].includes(S.av.head) ? sw('headCol', A.PAL, L('اللون', 'Colour')) : '');
+  if (setupTab === 'outfit') body = chips('outfit', A.OPT.outfit) + ([3].includes(S.av.outfit) ? '' : sw('outCol', A.PAL, L('اللون', 'Colour'))) + sw('shoes', A.SHOES, L('الجزمة', 'Shoes'));
+  if (setupTab === 'extra') body = `<div class="sub">${L('على الوجه', 'On the face')}</div>` + chips('acc', A.OPT.acc) + `<div class="sub">${L('معي', 'Carrying')}</div>` + chips('back', A.OPT.back) + (S.av.back ? sw('backCol', A.PAL, L('اللون', 'Colour')) : '');
+  $('avTabs').innerHTML = SETUP_TABS.map(t => `<button class="tab${t.id === setupTab ? ' on' : ''}" data-t="${t.id}">${tx(t.t)}</button>`).join('') + `<button class="tab dice" id="avDice" aria-label="${L('عشوائي', 'Random')}">${ico('dice')}</button>`;
+  $('avOpts').innerHTML = body;
+  document.querySelectorAll('#avTabs .tab[data-t]').forEach(b => b.onclick = () => { setupTab = b.dataset.t; Sound.ui(); paintSetup(); });
+  document.querySelectorAll('#avOpts [data-k]').forEach(b => b.onclick = () => { S.av[b.dataset.k] = +b.dataset.v; Sound.ui(); paintSetup(); if (window.World) World.preview.update(S.av); });
+  $('avDice').onclick = () => {
+    const r = n => Math.floor(Math.random() * n);
+    Object.assign(S.av, { skin: r(A.SKINS.length), face: r(A.OPT.face.length), hair: r(A.OPT.hair.length - 1), hairCol: r(A.HAIRC.length), head: r(A.OPT.head.length), headCol: r(A.PAL.length), outfit: r(A.OPT.outfit.length), outCol: r(A.PAL.length), acc: Math.random() < .5 ? 0 : r(A.OPT.acc.length), back: Math.random() < .4 ? 0 : r(A.OPT.back.length), backCol: r(A.PAL.length), shoes: r(A.SHOES.length) });
+    Sound.tone(500, 900, .12, .04); Sound.tone(700, 1300, .12, .04, 'sine', .08); paintSetup(); if (window.World) World.preview.update(S.av);
+  };
 }

@@ -26,23 +26,38 @@
     if ($('setup').classList.contains('show')) { paintSetup(); paintWho(); }
     if ($('hub').classList.contains('show')) { paintHub(); paintDock(); }
   };
-  const toggleLang = () => { S.lang = S.lang === 'en' ? 'ar' : 'en'; store.save(); applyLang(); Sound.play('step', .3); };
+  const toggleLang = () => { S.lang = S.lang === 'en' ? 'ar' : 'en'; store.save(); applyLang(); Sound.ui(); if (window.World && World.preview) World.preview.size(); };
   $('langT').onclick = toggleLang; $('langH').onclick = toggleLang;
   // setup
   const paintDepts = () => { const v = $('deptIn').value; $('deptIn').innerHTML = `<option value="">${L('اختار القسم', 'Choose the department')}</option>` + DEPTS.map(d => `<option value="${d.ar}">${tx(d)}</option>`).join(''); $('deptIn').value = v; };
-  const paintWho = () => { $('whoIn').innerHTML = ['بابا', 'ماما'].map(w => `<button class="sw${S.parent.who === w ? ' on' : ''}" style="width:auto;padding:0 18px" data-w="${w}">${whoLabel(w)}</button>`).join('');
-    document.querySelectorAll('#whoIn .sw').forEach(b => b.onclick = () => { S.parent.who = b.dataset.w; paintWho(); }); };
-  function openSetup() { paintSetup(); paintWho(); $('nameIn').value = S.name; $('deptIn').value = S.parent.dept; show('setup'); }
+  const paintWho = () => { $('whoIn').innerHTML = ['بابا', 'ماما'].map(w => `<button class="chip${S.parent.who === w ? ' on' : ''}" data-w="${w}">${whoLabel(w)}</button>`).join('');
+    document.querySelectorAll('#whoIn .chip').forEach(b => b.onclick = () => { S.parent.who = b.dataset.w; Sound.ui(); paintWho(); }); };
+  function openSetup() { paintSetup(); paintWho(); $('nameIn').value = S.name; $('deptIn').value = S.parent.dept; show('setup'); requestAnimationFrame(() => { if (window.World) World.preview.mount($('avStage')); }); }
   $('setupGo').onclick = () => {
     const n = $('nameIn').value.trim().slice(0, 14);
     if (!n) { $('nameIn').focus(); toast(L('اكتب اسمك أول', 'Type your name first')); return; }
-    S.name = n; S.parent.dept = $('deptIn').value; store.save(); Sound.play('door'); if (window.World) World.rebuildPlayer();
+    S.name = n; S.parent.dept = $('deptIn').value; store.save(); Sound.ui(); if (window.World) { World.preview.unmount(); World.rebuildPlayer(); }
     paintHub(); paintDock(); show('hub');
-    if (!S.plays) setTimeout(() => toast(L('اختار قسم من تحت، العب، وابنِ مطارك بالعملات', 'Pick a department below, play, and build your airport with coins')), 500);
   };
   $('meBtn').onclick = openSetup;
   $('crewBtn').onclick = crewSheet;
-  $('playBtn').onclick = () => { Sound.startMusic(); Sound.play('open', .5); if (!S.name) openSetup(); else { paintHub(); paintDock(); show('hub'); } };
+  // passport & map
+  $('passBtn').onclick = () => {
+    const list = World.stampsList();
+    openSheet(`<h3>${L('جواز سفري', 'My passport')}</h3><p>${L(`${S.stamps.length} من ${list.length} أختام. استكشف العالم ولقّط الأختام الذهبية.`, `${S.stamps.length} of ${list.length} stamps. Explore the world and find the golden stamps.`)}</p>
+      <div class="stamps">${list.map(st => { const on = S.stamps.includes(st.id); return `<div class="stp${on ? '' : ' off'}"><i style="border-color:${st.c};color:${st.c}">${on ? esc(tx(st.name)) : '?'}<small>JED</small></i>${on ? `<p>${esc(tx(st.fact))}</p>` : `<p>${L('لسا ما لقيته', 'Not found yet')}</p>`}</div>`; }).join('')}</div>
+      <button class="btn y" id="pOk" style="width:100%">${L('تمام', 'OK')}</button>`);
+    $('pOk').onclick = closeSheet; Sound.ui();
+  };
+  $('mapBtn').innerHTML = ico('map');
+  $('mapBtn').onclick = () => {
+    openSheet(`<h3>${L('خريطة مطاري', 'Map')}</h3><p>${L('اضغط على أي مكان عشان تروح له', 'Tap a place to go there')}</p>${World.mapSVG()}
+      <div class="chips zones">${World.zones.map(z => `<button class="chip" data-z="${z.id}"><span class="dot" style="background:${z.c}"></span>${esc(tx(z.name))}</button>`).join('')}</div>`);
+    document.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { World.teleport(b.dataset.z); closeSheet(); Sound.tone(600, 1200, .25, .04); });
+    Sound.ui();
+  };
+  $('playBtn').onclick = () => { Sound.startMusic(); Sound.ui(); if (!S.name) openSetup(); else { paintHub(); paintDock(); show('hub'); } };
+  addEventListener('resize', () => { if ($('setup').classList.contains('show') && window.World) World.preview.size(); });
   applyLang();
   Arcade.init();
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheetX').classList.contains('hidden')) closeSheet(); });

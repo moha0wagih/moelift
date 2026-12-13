@@ -51,7 +51,7 @@
   };
   const dockAt = (x, y) => docks.find(d => Math.hypot(d.x - x, d.y - y) < d.r + 14);
   const gateAt = (x, y) => gates.find(g => Math.abs(g.x - x) < 120 * g.s && Math.abs(g.y - y) < 120 * g.s);
-  M.down = (G, p) => { const d = dockAt(p.x, p.y); if (d) { drags.set(p.id, { d, x: p.x, y: p.y }); Sound.play('step', .3); } };
+  M.down = (G, p) => { const d = dockAt(p.x, p.y); if (d) { drags.set(p.id, { d, x: p.x, y: p.y }); Sound.ui(); } };
   M.move = (G, p) => { const q = drags.get(p.id); if (q) { q.x = p.x; q.y = p.y; } };
   M.up = (G, p) => {
     const q = drags.get(p.id); if (!q) return; drags.delete(p.id);
@@ -60,42 +60,23 @@
     if (need) { need.done = true; tokens.push({ x0: q.x, y0: q.y, g, col: q.d.col, id: q.d.id, k: 0 }); G.hit(g.x, g.y - 40 * g.s, 10, q.d.col); }
     else G.miss(q.x, q.y - 30, L('ما تحتاجها!', 'Not needed!'));
   };
-  M.draw = (G, c) => {
-    c.fillStyle = '#d4d0c6'; c.fillRect(0, 0, G.W, G.H);
-    // terminal strip at the top
-    D.rr(c, -10, G.H * .1, G.W + 20, G.H * .1, 0); c.fillStyle = '#f7f3ec'; c.fill(); D.outline(c);
-    c.fillStyle = '#a9d3f2'; for (let x = 14; x < G.W; x += 48) { D.rr(c, x, G.H * .12, 32, G.H * .06, 6); c.fill(); }
+  M.st = () => ({ gates, docks, drags, tokens });
+  M.overlay = (G, c) => {
     gates.forEach(g => {
-      // stand marking
-      c.strokeStyle = '#f2c14e'; c.lineWidth = 5; c.setLineDash([14, 10]); c.beginPath(); c.moveTo(g.x, G.H * .2); c.lineTo(g.x, G.H * .8); c.stroke(); c.setLineDash([]);
-      let py = g.y;
-      if (g.state === 'in') py = g.y + (1 - Math.min(1, g.k / .8)) * G.H * .5;
-      if (g.state === 'out') py = g.y + Math.pow(Math.min(1, g.k / 1.1), 2) * G.H * .7;
-      c.save(); if (g.state === 'out') c.globalAlpha = Math.max(0, 1 - g.k / 1.1);
-      D.plane(c, g.x, py, g.s, 0, g.col, '#62b6f3');
-      c.restore();
-      if (g.state === 'wait') {
-        // need bubbles
-        const n = g.needs.length, R = Math.min(30, 26 * Math.max(.8, g.s * .9));
-        g.needs.forEach((nd, k) => {
-          const bx = g.x + (k - (n - 1) / 2) * (R * 2.4), by = Math.max(G.H * .22 + R, g.y - 92 * g.s - R);
-          c.beginPath(); c.arc(bx, by, R, 0, TAU); c.fillStyle = nd.done ? '#e8f6ee' : nd.col; c.fill(); D.outline(c);
-          if (nd.done) { c.strokeStyle = COL.green; c.lineWidth = 5; c.beginPath(); c.moveTo(bx - R * .4, by); c.lineTo(bx - R * .1, by + R * .3); c.lineTo(bx + R * .45, by - R * .3); c.stroke(); }
-          else icon(c, nd.id, bx, by, R / 16);
-        });
-        // patience bar
-        const w = 120 * g.s + 20, k = Math.max(0, g.wait / 14);
-        D.rr(c, g.x - w / 2, g.y + 75 * g.s, w, 10, 5); c.fillStyle = 'rgba(255,255,255,.7)'; c.fill();
-        D.rr(c, g.x - w / 2, g.y + 75 * g.s, w * k, 10, 5); c.fillStyle = k < .3 ? COL.red : k < .6 ? COL.yellow : COL.green; c.fill();
-      }
+      if (g.state !== 'wait') return;
+      const n = g.needs.length, R = Math.min(30, 26 * Math.max(.8, g.s * .9));
+      g.needs.forEach((nd, k) => {
+        const bx = g.x + (k - (n - 1) / 2) * (R * 2.4), by = Math.max(G.H * .22 + R, g.y - 92 * g.s - R);
+        c.beginPath(); c.arc(bx, by, R, 0, TAU); c.fillStyle = nd.done ? '#e8f6ee' : nd.col; c.fill(); D.outline(c);
+        if (nd.done) { c.strokeStyle = COL.green; c.lineWidth = 5; c.beginPath(); c.moveTo(bx - R * .4, by); c.lineTo(bx - R * .1, by + R * .3); c.lineTo(bx + R * .45, by - R * .3); c.stroke(); }
+        else icon(c, nd.id, bx, by, R / 16);
+      });
+      const w = 120 * g.s + 20, k = Math.max(0, g.wait / 14);
+      D.rr(c, g.x - w / 2, g.y + 78 * g.s, w, 12, 6); c.fillStyle = 'rgba(255,255,255,.85)'; c.fill();
+      D.rr(c, g.x - w / 2, g.y + 78 * g.s, w * k, 12, 6); c.fillStyle = k < .3 ? COL.red : k < .6 ? COL.yellow : COL.green; c.fill();
     });
-    // tokens flying to the plane
-    tokens.forEach(t => { const x = t.x0 + (t.g.x - t.x0) * t.k, y = t.y0 + (t.g.y - t.y0) * t.k; c.beginPath(); c.arc(x, y, 18 * (1 - t.k * .5), 0, TAU); c.fillStyle = t.col; c.fill(); D.outline(c); });
-    // dock
-    const dy = docks.length ? docks[0].y : G.H - 60;
-    D.rr(c, 6, dy - 48, G.W - 12, 96, 24); c.fillStyle = 'rgba(255,255,255,.75)'; c.fill(); D.outline(c, 2.5);
-    docks.forEach(d => { D.rr(c, d.x - d.r, d.y - d.r, d.r * 2, d.r * 2, d.r * .5); c.fillStyle = d.col; c.fill(); D.outline(c); icon(c, d.id, d.x, d.y, d.r / 18); });
-    drags.forEach(q => { c.globalAlpha = .9; D.rr(c, q.x - 30, q.y - 30, 60, 60, 16); c.fillStyle = q.d.col; c.fill(); D.outline(c); icon(c, q.d.id, q.x, q.y, 1.6); c.globalAlpha = 1; });
+    docks.forEach(d => { const r = 15; c.beginPath(); c.arc(d.x + d.r * .9, d.y - d.r * .9, r, 0, TAU); c.fillStyle = d.col; c.fill(); c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); icon(c, d.id, d.x + d.r * .9, d.y - d.r * .9, r / 16); });
+    drags.forEach(q => { c.beginPath(); c.arc(q.x, q.y - 52, 20, 0, TAU); c.fillStyle = q.d.col; c.fill(); c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); icon(c, q.d.id, q.x, q.y - 52, 1.2); });
   };
   MINIS.push(M);
 })();

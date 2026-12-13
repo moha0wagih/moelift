@@ -59,41 +59,25 @@
   M.down = (G, pt) => {
     let best = null, bd = 46;
     planes.forEach(p => { if (p.state !== 'fly') return; const d = Math.hypot(p.x - pt.x, p.y - pt.y); if (d < bd) { bd = d; best = p; } });
-    if (best) { best.path = [{ x: pt.x, y: pt.y }]; drags.set(pt.id, best); hintT = 99; Sound.play('step', .3); }
+    if (best) { best.path = [{ x: pt.x, y: pt.y }]; drags.set(pt.id, best); hintT = 99; Sound.ui(); }
   };
   M.move = (G, pt) => { const p = drags.get(pt.id); if (!p || p.state !== 'fly') return; const l = p.path[p.path.length - 1]; if (!l || Math.hypot(l.x - pt.x, l.y - pt.y) > 9) p.path.push({ x: pt.x, y: pt.y }); };
   M.up = (G, pt) => { drags.delete(pt.id); };
-  M.draw = (G, c) => {
-    // ground
-    c.fillStyle = '#cfd8c4'; c.fillRect(0, 0, G.W, G.H);
-    c.fillStyle = '#c6d0ba'; for (let y = 0; y < G.H; y += 46) c.fillRect(0, y, G.W, 20);
-    c.fillStyle = '#e8dcc2'; c.fillRect(0, G.H * .88, G.W, G.H * .12);
-    // runways
-    runways.forEach(r => {
-      D.rr(c, r.x, r.y, r.w, r.h, 8); c.fillStyle = '#4a4f57'; c.fill(); D.outline(c);
-      c.fillStyle = '#fff'; for (let x = r.x + 40; x < r.x + r.w - 40; x += 34) c.fillRect(x, r.y + r.h / 2 - 2, 18, 4);
-      c.fillStyle = COL[r.col]; D.rr(c, r.x - 4, r.y - 4, 26, r.h + 8, 7); c.fill(); D.outline(c, 2.5); D.rr(c, r.x + r.w - 22, r.y - 4, 26, r.h + 8, 7); c.fill(); D.outline(c, 2.5);
-    });
+  M.st = () => ({ planes, runways });
+  M.overlay = (G, c) => {
     // paths
-    planes.forEach(p => { if (!p.path.length || p.state !== 'fly') return; c.save(); c.setLineDash([10, 9]); c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = COL[p.col]; c.globalAlpha = .9; c.beginPath(); c.moveTo(p.x, p.y); p.path.forEach(q => c.lineTo(q.x, q.y)); c.stroke(); c.restore(); });
-    // planes
+    planes.forEach(p => { if (!p.path.length || p.state !== 'fly') return; c.save(); c.setLineDash([10, 9]); c.lineWidth = 6; c.lineCap = 'round'; c.strokeStyle = '#fff'; c.globalAlpha = .9; c.beginPath(); c.moveTo(p.x, p.y); p.path.forEach(q => c.lineTo(q.x, q.y)); c.stroke(); c.lineWidth = 4; c.strokeStyle = COL[p.col]; c.stroke(); c.restore(); });
+    // fuel rings
     planes.forEach(p => {
-      c.save(); if (p.state === 'leave') c.globalAlpha = Math.max(0, 1 - p.k / 2);
-      // shadow
-      c.fillStyle = 'rgba(0,0,0,.12)'; c.beginPath(); c.ellipse(p.x + 8, p.y + 14, 26 * p.s / .4, 12 * p.s / .4, 0, 0, TAU); c.fill();
-      D.plane(c, p.x, p.y, p.s, p.a + Math.PI / 2, '#fff', COL[p.col]);
-      if (p.state === 'fly') {
-        const R = 40 * p.s / .4 + 6, low = p.fuel < .3, blink = low && Math.floor(G.t * 6) % 2;
-        c.lineWidth = 6; c.strokeStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(p.x, p.y, R, 0, TAU); c.stroke();
-        c.strokeStyle = blink ? COL.red : COL[p.col]; c.beginPath(); c.arc(p.x, p.y, R, -Math.PI / 2, -Math.PI / 2 + TAU * p.fuel); c.stroke();
-      }
-      c.restore();
+      if (p.state !== 'fly') return;
+      const R = 40 * p.s / .4 + 8, low = p.fuel < .3, blink = low && Math.floor(G.t * 6) % 2;
+      c.lineWidth = 6; c.strokeStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(p.x, p.y, R, 0, TAU); c.stroke();
+      c.strokeStyle = blink ? COL.red : COL[p.col]; c.beginPath(); c.arc(p.x, p.y, R, -Math.PI / 2, -Math.PI / 2 + TAU * p.fuel); c.stroke();
     });
-    // first-time hint: a hand dragging to the right runway
     if (hintT < 6 && planes.length && G.running) {
       const p = planes.find(q => q.state === 'fly'); if (p) { const r = runways.find(r => r.col === p.col); const k = (hintT % 1.6) / 1.6;
         const hx = p.x + (r.x + r.w / 2 - p.x) * k, hy = p.y + (r.y + r.h / 2 - p.y) * k;
-        c.save(); c.globalAlpha = .9; c.fillStyle = '#fff'; c.beginPath(); c.arc(hx, hy, 16, 0, TAU); c.fill(); D.outline(c, 3); c.restore(); }
+        c.save(); c.globalAlpha = .95; c.fillStyle = '#fff'; c.beginPath(); c.arc(hx, hy, 16, 0, TAU); c.fill(); D.outline(c, 3); c.restore(); }
     }
   };
   MINIS.push(M);

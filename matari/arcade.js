@@ -38,22 +38,22 @@ const Arcade = {
     this.cv.addEventListener('pointermove', e => { if (!this.pointers.has(e.pointerId)) return; const p = pos(e); this.pointers.set(p.id, p); if (this.running && this.mini.move) this.mini.move(this, p); });
     const up = e => { if (!this.pointers.has(e.pointerId)) return; const p = pos(e); this.pointers.delete(p.id); if (this.running && this.mini.up) this.mini.up(this, p); };
     this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up);
-    window.addEventListener('resize', () => { if (this.mini) { this.resize(); this.mini.layout && this.mini.layout(this); } });
+    window.addEventListener('resize', () => { if (this.mini) { this.resize(); this.mini.layout && this.mini.layout(this); if (window.World) World.arenaRelayout(); } });
     document.addEventListener('visibilitychange', () => { this.paused = document.hidden; this.last = performance.now(); });
     $('gExit').innerHTML = ico('x');
-    $('gExit').onclick = () => { this.stop(); paintHub(); paintDock(); show('hub'); };
+    $('gExit').onclick = () => { Sound.ui(); this.stop(); paintHub(); paintDock(); show('hub'); };
   },
   resize() { const r = this.cv.getBoundingClientRect(); this.dpr = Math.min(2, window.devicePixelRatio || 1); this.W = r.width; this.H = r.height; this.cv.width = Math.round(r.width * this.dpr); this.cv.height = Math.round(r.height * this.dpr); },
   start(mini, mode) {
     this.mini = mini; this.mode = mode; this.score = 0; this.combo = 0; this.t = 0; this.dur = mini.dur || 60; this.parts = []; this.floats = []; this.pointers.clear(); this.running = false;
-    show('game'); this.resize(); mini.init(this); mini.layout && mini.layout(this); this.hud();
+    show('game'); this.resize(); mini.init(this); mini.layout && mini.layout(this); this.hud(); if (window.World) World.enterArena(this);
     cancelAnimationFrame(this.raf); this.last = performance.now(); this.loop();
     let n = 3; const cnt = $('count');
-    const tick = () => { cnt.textContent = n > 0 ? n : L('يلا!', 'Go!'); cnt.classList.remove('go'); void cnt.offsetWidth; cnt.classList.add('go'); Sound.play(n > 0 ? 'key' : 'portal', .5);
+    const tick = () => { cnt.textContent = n > 0 ? n : L('يلا!', 'Go!'); cnt.classList.remove('go'); void cnt.offsetWidth; cnt.classList.add('go'); n > 0 ? Sound.tone(660, 660, .12, .05, 'triangle') : Sound.tone(880, 1320, .3, .05, 'triangle');
       if (n > 0) { n--; this._cd = setTimeout(tick, 700); } else { this._cd = setTimeout(() => { cnt.textContent = ''; }, 600); this.running = true; } };
     tick();
   },
-  stop() { this.running = false; cancelAnimationFrame(this.raf); clearTimeout(this._cd); this.mini = null; $('count').textContent = ''; },
+  stop() { this.running = false; cancelAnimationFrame(this.raf); clearTimeout(this._cd); this.mini = null; $('count').textContent = ''; if (window.World) World.exitArena(); },
   loop() {
     this.raf = requestAnimationFrame(() => this.loop());
     const now = performance.now(); let dt = Math.min(.05, (now - this.last) / 1000); this.last = now;
@@ -70,9 +70,9 @@ const Arcade = {
     this.draw(); this.hud();
   },
   draw() {
-    const c = this.c; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const c = this.c; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, this.W, this.H);
     if (this.shakeT > 0) c.translate(rnd(-6, 6) * this.shakeT * 4, rnd(-6, 6) * this.shakeT * 4);
-    this.mini && this.mini.draw(this, c);
+    this.mini && this.mini.overlay && this.mini.overlay(this, c);
     this.parts.forEach(p => { c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.globalAlpha = Math.min(1, p.life * 2); c.fillStyle = p.col; c.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .7); c.restore(); });
     this.floats.forEach(f => { c.globalAlpha = Math.min(1, f.life * 2); c.lineWidth = 6; c.strokeStyle = '#fff'; c.font = `800 ${f.size}px Tajawal, system-ui`; c.textAlign = 'center'; c.strokeText(f.t, f.x, f.y); D.text(c, f.t, f.x, f.y, f.size, f.col); c.globalAlpha = 1; });
   },
@@ -87,10 +87,10 @@ const Arcade = {
   hit(x, y, base = 10, col) {
     this.combo++; const mult = this.combo >= 8 ? 3 : this.combo >= 4 ? 2 : 1; const pts = base * mult; this.score += pts;
     this.float('+' + pts, x, y - 10, mult > 1 ? '#c98a00' : COL.green, mult > 1 ? 36 : 30); this.burst(x, y, col);
-    if (this.combo === 4 || this.combo === 8) { this.float(this.combo === 8 ? L('خرافي! ×3', 'Legendary! ×3') : L('رهيب! ×2', 'Awesome! ×2'), this.W / 2, this.H * .3, COL.purple, 44); Sound.play('portal', .45); } else Sound.play('correct', .45);
+    if (this.combo === 4 || this.combo === 8) { this.float(this.combo === 8 ? L('خرافي! ×3', 'Legendary! ×3') : L('رهيب! ×2', 'Awesome! ×2'), this.W / 2, this.H * .3, COL.purple, 44); Sound.tone(660, 1320, .25, .05, 'triangle'); Sound.tone(990, 1980, .25, .035, 'triangle', .1); } else Sound.coin();
     return pts;
   },
-  miss(x, y, msg) { this.combo = 0; this.shakeT = .18; Sound.play('wrong', .4); if (msg) this.float(msg, x, y, COL.red, 24); },
+  miss(x, y, msg) { this.combo = 0; this.shakeT = .18; Sound.soft(); if (msg) this.float(msg, x, y, COL.red, 24); },
   end() {
     this.running = false; const m = this.mini, score = this.score, mode = this.mode;
     const stars = m.stars.filter(s => score >= s).length;
@@ -100,7 +100,7 @@ const Arcade = {
     S.coins += coins; S.plays++; store.save();
     const card = CREW.find(c => c.game === m.id); const newCard = stars >= 1 && card && unlockCard(card.id);
     const dadLine = S.parent.dept && m.depts.includes(S.parent.dept) ? `<div class="fact" style="background:#fbf0d6;color:#7a560c">${L(`هذا قريب من شغل ${esc(whoLabel(S.parent.who))} في ${esc(deptLabel(S.parent.dept))}! اسأله كيف يسوونه في المطار الحقيقي.`, `This is close to what ${esc(whoLabel(S.parent.who))} does in ${esc(deptLabel(S.parent.dept))}! Ask how it's done at the real airport.`)}</div>` : '';
-    Sound.play(stars ? 'end' : 'wing', .6);
+    Sound.play(stars ? 'end' : 'wing', .4);
     openSheet(`<h3>${stars === 3 ? L('أسطوري!', 'Legendary!') : stars === 2 ? L('رهيب!', 'Awesome!') : stars === 1 ? L('حلو!', 'Nice!') : L('قربت!', 'So close!')}</h3>
       <div class="stars">${[0, 1, 2].map(k => `<span>${ico('star').replace('<svg', `<svg class="${k < stars ? 'on' : 'off'}" style="animation-delay:${k * .18}s"`)}</span>`).join('')}</div>
       <div class="score">${score}</div>${isBest && best ? `<p style="margin:4px 0 0;color:#c98a00">${L('رقم قياسي جديد!', 'New best score!')}</p>` : ''}
@@ -114,7 +114,7 @@ const Arcade = {
 };
 
 function gameIntro(m) {
-  Sound.play('open', .5);
+  Sound.ui();
   openSheet(`<div class="big" style="background:${m.color}">${ico(m.icon)}</div><h3>${tx(m.title)}</h3>
     <div class="how">${ico('hand')}<span>${tx(m.how)}</span></div>
     <div class="modes"><button class="mode" id="mSolo">${ico('one')}${L('لحالي', 'Solo')}<small>${L('تحدّى رقمك', 'Beat your score')}</small></button><button class="mode" id="mDuo" style="box-shadow:0 0 0 3px ${m.color},inset 0 -5px 0 rgba(0,0,0,.05)">${ico('two')}${L('نلعب سوا', 'Play together')}<small>${tx(m.duoHint)}</small></button></div>`);

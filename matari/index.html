@@ -154,9 +154,56 @@ html[lang=en] .optRow .sw:not([style]){width:auto;min-width:42px;padding:0 9px;f
 @media (hover:hover) and (pointer:fine){.joy{opacity:.55}}
 .hubTop{z-index:7}
 .langMini{font-weight:800;font-size:15px}
+
+/* v4 */
+#world{position:fixed;inset:0;z-index:0;touch-action:none;background:#cfe6f5}
+.screen{z-index:1}
+#title,#setup{background:radial-gradient(120% 90% at 50% 0%,#fbf8f3 0%,#f1e9dd 55%,#e9dccb 100%)}
+#hub{background:transparent!important;pointer-events:none}
+#hub>*{pointer-events:auto}
+#game{background:transparent!important}
+.hubTop .me img{width:40px;height:40px;border-radius:12px;background:#f3ede4;display:block}
+.hubTop .pill{padding:8px 11px 6px}
+#mapBtn svg{width:22px;height:22px}
+.setupCard{width:min(760px,100%)}
+.avWrap{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
+@media (min-width:700px){.avWrap{grid-template-columns:260px 1fr}}
+.avStage{position:relative;height:250px;border-radius:22px;background:radial-gradient(80% 70% at 50% 40%,#fffdf8,#f1e8da);box-shadow:inset 0 0 0 2px var(--line);overflow:hidden;cursor:grab}
+@media (min-width:700px){.avStage{height:330px}}
+.avStage canvas{display:block}
+.avStage .hint{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:12px;font-weight:700;color:#a99f90;pointer-events:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;justify-content:center}
+.tab{padding:9px 13px 7px;border-radius:14px;font-weight:800;font-size:15px;background:#f4efe7;color:var(--muted)}
+.tab.on{background:var(--ink);color:#fff}
+.tab.dice{padding:6px 10px;background:var(--gold);color:#3b2a06}.tab.dice svg{width:22px;height:22px;display:block}
+.opts{display:flex;flex-direction:column;gap:10px;min-height:150px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.chip{padding:9px 13px 7px;border-radius:13px;font-weight:800;font-size:14px;background:#fff;box-shadow:0 0 0 2px var(--line),inset 0 -3px 0 rgba(0,0,0,.05);display:inline-flex;align-items:center;gap:6px}
+.chip.on{box-shadow:0 0 0 3px var(--ink);background:#fffaf0}
+.chip .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.swRow{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;align-items:center}
+.swRow span{font-weight:800;font-size:13px;color:var(--muted);margin-inline-end:4px}
+.swRow .sw{width:34px;height:34px;border-radius:11px}
+.sub{font-weight:800;font-size:13px;color:var(--muted);text-align:center;margin-top:2px}
+.stamps{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:6px 0 14px;text-align:start}
+.stp{background:#fff;border-radius:16px;padding:10px;box-shadow:0 0 0 2px var(--line);display:flex;gap:10px;align-items:center}
+.stp i,.stampPop i{flex:none;width:64px;height:64px;border-radius:50%;border:4px solid;display:grid;place-items:center;align-content:center;font-style:normal;font-weight:800;font-size:11px;line-height:1.15;text-align:center;background:#fffaf0;padding:4px}
+.stp i small,.stampPop i small{font-size:10px;opacity:.8}
+.stp p{margin:0!important;font-size:12.5px!important;line-height:1.45!important}
+.stp.off i{border-style:dashed;color:#c9bfae!important;border-color:#d8cfc0!important;font-size:22px}
+.mapSvg{width:100%;height:auto;margin-bottom:10px}
+.mapSvg .mz{cursor:pointer}
+.zones{margin-bottom:6px}
+.stampPop{position:absolute;left:50%;bottom:max(150px,calc(env(safe-area-inset-bottom) + 150px));transform:translate(-50%,20px);opacity:0;transition:.35s;z-index:8;width:min(460px,92vw);background:rgba(255,253,248,.97);border-radius:22px;padding:12px;display:flex;gap:12px;align-items:center;box-shadow:0 16px 40px rgba(30,20,10,.25),0 0 0 2px var(--line);pointer-events:none!important}
+.stampPop.show{opacity:1;transform:translate(-50%,0)}
+.stampPop b{font-size:16px;font-weight:800;display:block}.stampPop b span{color:#b07a12}
+.stampPop p{font-size:13.5px;font-weight:700;color:var(--muted);line-height:1.5;margin-top:2px}
+@media (max-width:420px){.hubTop{gap:5px}.hubTop .me b{display:none}.hubTop .pill{padding:7px 8px 5px;font-size:15px}.round{width:42px;height:42px}}
 </style>
 </head>
 <body>
+
+<div id="world"></div>
 
 <section class="screen show" id="title">
   <div class="sky" id="sky"></div>
@@ -164,33 +211,39 @@ html[lang=en] .optRow .sw:not([style]){width:auto;min-width:42px;padding:0 9px;f
   <div class="tag" data-en="Little Journey Makers">صنّاع الرحلة الصغار</div>
   <button class="btn y" id="playBtn" style="font-size:24px;padding:18px 44px 14px" data-en="Let's play">يلا نلعب</button>
   <button class="langBtn" id="langT" aria-label="Language"></button>
-  <div class="credit">Designed by Mohammed Wagih · v3.0</div>
+  <div class="credit">Designed by Mohammed Wagih · v4.0</div>
 </section>
 
 <section class="screen" id="setup">
-  <div class="card">
-    <h2 data-en="Who runs the airport?">مين بيدير المطار؟</h2>
-    <p class="s" data-en="Design your character">صمّم شخصيتك</p>
-    <div class="avBox" id="avPrev"></div>
-    <div class="opts" id="avOpts"></div>
+  <div class="card setupCard">
+    <h2 data-en="Design your character">صمّم شخصيتك</h2>
+    <div class="avWrap">
+      <div class="avStage" id="avStage"><span class="hint" data-en="Drag to turn">اسحب عشان تلفّه</span></div>
+      <div class="avSide">
+        <div class="tabs" id="avTabs"></div>
+        <div class="opts" id="avOpts"></div>
+      </div>
+    </div>
     <input class="nameIn" id="nameIn" maxlength="14" placeholder="اسمك" data-en-ph="Your name">
     <div class="lbl" data-en="Who works at Jeddah Airports?">مين يشتغل في مطارات جدة؟</div>
-    <div class="optRow" id="whoIn" style="margin-bottom:8px"></div>
+    <div class="chips" id="whoIn" style="margin-bottom:8px;justify-content:center"></div>
     <select class="dept" id="deptIn"></select>
     <button class="btn y" id="setupGo" style="width:100%" data-en="Done, show me my airport">خلّصت، وريني مطاري</button>
   </div>
 </section>
 
 <section class="screen" id="hub">
-  <div id="world"></div>
   <div class="hubTop">
     <button class="me" id="meBtn"></button>
     <button class="round" id="sndBtn" aria-label="الصوت"></button>
     <button class="round langMini" id="langH" aria-label="Language"></button>
     <span class="grow"></span>
+    <button class="pill" id="mapBtn" aria-label="Map"></button>
+    <button class="pill" id="passBtn"></button>
     <button class="pill" id="crewBtn"></button>
     <span class="pill" id="coins"></span>
   </div>
+  <div class="stampPop" id="stampPop"></div>
   <div class="joy" id="joy"><i id="joyKnob"></i></div>
   <button class="jumpBtn" id="jumpBtn" aria-label="Jump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg></button>
 </section>
