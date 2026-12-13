@@ -36,7 +36,7 @@
   $('setupGo').onclick = () => {
     const n = $('nameIn').value.trim().slice(0, 14);
     if (!n) { $('nameIn').focus(); toast(L('اكتب اسمك أول', 'Type your name first')); return; }
-    S.name = n; S.parent.dept = $('deptIn').value; store.save(); Sound.play('door');
+    S.name = n; S.parent.dept = $('deptIn').value; store.save(); Sound.play('door'); if (window.World) World.rebuildPlayer();
     paintHub(); paintDock(); show('hub');
     if (!S.plays) setTimeout(() => toast(L('اختار قسم من تحت، العب، وابنِ مطارك بالعملات', 'Pick a department below, play, and build your airport with coins')), 500);
   };

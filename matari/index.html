@@ -145,6 +145,14 @@ html[lang=en] .logo{direction:ltr}
 html[lang=en] .logo b{width:clamp(44px,12.5vw,84px);height:clamp(52px,14vw,92px);font-size:clamp(30px,8vw,56px)}
 .logo b:nth-child(6){animation-delay:1s}
 html[lang=en] .optRow .sw:not([style]){width:auto;min-width:42px;padding:0 9px;font-size:12px}
+#world{position:absolute;inset:0;touch-action:none}
+#world canvas{display:block;width:100%!important;height:100%!important}
+.joy{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.35);box-shadow:0 0 0 3px rgba(255,255,255,.7);touch-action:none;z-index:6;display:grid;place-items:center;backdrop-filter:blur(4px)}
+.joy i{width:58px;height:58px;border-radius:50%;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.18);pointer-events:none}
+.jumpBtn{position:absolute;right:max(26px,env(safe-area-inset-right));bottom:max(40px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;background:#f2b53a;color:#3b2a06;box-shadow:0 0 0 3px #fff,inset 0 -6px 0 rgba(0,0,0,.15);display:grid;place-items:center;z-index:6;touch-action:none}
+.jumpBtn svg{width:44px;height:44px}
+@media (hover:hover) and (pointer:fine){.joy{opacity:.55}}
+.hubTop{z-index:7}
 .langMini{font-weight:800;font-size:15px}
 </style>
 </head>
@@ -156,7 +164,7 @@ html[lang=en] .optRow .sw:not([style]){width:auto;min-width:42px;padding:0 9px;f
   <div class="tag" data-en="Little Journey Makers">صنّاع الرحلة الصغار</div>
   <button class="btn y" id="playBtn" style="font-size:24px;padding:18px 44px 14px" data-en="Let's play">يلا نلعب</button>
   <button class="langBtn" id="langT" aria-label="Language"></button>
-  <div class="credit">Designed by Mohammed Wagih · v2.1</div>
+  <div class="credit">Designed by Mohammed Wagih · v3.0</div>
 </section>
 
 <section class="screen" id="setup">
@@ -174,7 +182,7 @@ html[lang=en] .optRow .sw:not([style]){width:auto;min-width:42px;padding:0 9px;f
 </section>
 
 <section class="screen" id="hub">
-  <svg id="map" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet"></svg>
+  <div id="world"></div>
   <div class="hubTop">
     <button class="me" id="meBtn"></button>
     <button class="round" id="sndBtn" aria-label="الصوت"></button>
@@ -183,7 +191,8 @@ html[lang=en] .optRow .sw:not([style]){width:auto;min-width:42px;padding:0 9px;f
     <button class="pill" id="crewBtn"></button>
     <span class="pill" id="coins"></span>
   </div>
-  <div class="dock" id="dock"></div>
+  <div class="joy" id="joy"><i id="joyKnob"></i></div>
+  <button class="jumpBtn" id="jumpBtn" aria-label="Jump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg></button>
 </section>
 
 <section class="screen" id="game">
@@ -209,5 +218,6 @@ html[lang=en] .optRow .sw:not([style]){width:auto;min-width:42px;padding:0 9px;f
 <script src="m-safety.js"></script>
 <script src="m-turn.js"></script>
 <script src="boot.js"></script>
+<script src="world.bundle.js"></script>
 </body>
 </html>

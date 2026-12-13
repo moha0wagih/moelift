@@ -1,7 +1,7 @@
 /* مطاري · Little Journey Makers v2 — core. Designed by Mohammed Wagih · v2.0 */
 'use strict';
 const $ = id => document.getElementById(id);
-const VERSION = 'v2.1';
+const VERSION = 'v3.0';
 const MINIS = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -47,7 +47,7 @@ const Sound = {
 };
 
 /* ---------- ui ---------- */
-function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id)); }
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id)); if (window.World) { id === 'hub' ? World.resume() : World.pause(); } }
 let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2400); }
 function openSheet(html, closable = true) { $('sheetBody').innerHTML = html; $('sheetX').classList.toggle('hidden', !closable); $('veil').classList.add('show'); $('sheet').classList.add('show'); $('sheet').scrollTop = 0; }
@@ -201,13 +201,11 @@ function fitMap() {
   const a = m.clientWidth / Math.max(1, m.clientHeight), w = Math.min(1000, Math.max(540, a * 840));
   m.setAttribute('viewBox', `${500 - w / 2} 40 ${w} 840`);
 }
-addEventListener('resize', fitMap);
 function paintHub(justBuilt) {
-  $('map').innerHTML = mapSVG(justBuilt);
+  if (window.World) World.sync(justBuilt);
   $('coins').innerHTML = `${ico('coin')}<i>${S.coins}</i>`;
   $('crewBtn').innerHTML = `${ico('team')}<i style="font-style:normal">${S.cards.length}/${CREW.length}</i>`;
   $('meBtn').innerHTML = `${avatarSVG(S.av)}<b>${esc(S.name || 'أنا')}</b>`;
-  document.querySelectorAll('.plot').forEach(g => g.onclick = () => buildPlot(g.dataset.p));
 }
 function buildPlot(id) {
   const p = PLOTS.find(x => x.id === id); if (S.built.includes(id)) { toast(tx(p.name)); return; }
@@ -230,7 +228,8 @@ function burst() {
     box.appendChild(d); requestAnimationFrame(() => { d.style.transform = `translate(${Math.cos(a) * r}px,${Math.sin(a) * r + 120}px) rotate(${Math.random() * 720}deg)`; d.style.opacity = '0'; }); }
   document.body.appendChild(box); setTimeout(() => box.remove(), 1300);
 }
-function paintDock() {
+function paintDock() { /* v3: the games live as stations in the 3D world */ }
+function paintDockV2() {
   $('dock').innerHTML = MINIS.map((m, k) => `<button class="gbtn" data-k="${k}"><i style="background:${m.color}">${ico(m.icon)}</i><b>${tx(m.title)}</b><small>${S.best[m.id] ? '★ ' + S.best[m.id] : ''}</small></button>`).join('');
   document.querySelectorAll('.gbtn').forEach(b => b.onclick = () => gameIntro(MINIS[+b.dataset.k]));
   requestAnimationFrame(fitMap);
