@@ -50,6 +50,8 @@
     $('pOk').onclick = closeSheet; Sound.ui();
   };
   $('mapBtn').innerHTML = ico('map');
+  $('rideBtn').onclick = () => { const on = World.toggleRide(); $('rideBtn').classList.toggle('on', on); toast(on ? L('ركبت السكوتر! أسرع بكثير', 'Scooter on! Much faster') : L('نزلت من السكوتر', 'Scooter off')); };
+  $('diveExit').innerHTML = ico('x'); $('diveExit').onclick = () => { Sound.ui(); World.exitDive(); paintHub(); };
   $('mapBtn').onclick = () => {
     openSheet(`<h3>${L('خريطة مطاري', 'Map')}</h3><p>${L('اضغط على أي مكان عشان تروح له', 'Tap a place to go there')}</p>${World.mapSVG()}
       <div class="chips zones">${World.zones.map(z => `<button class="chip" data-z="${z.id}"><span class="dot" style="background:${z.c}"></span>${esc(tx(z.name))}</button>`).join('')}</div>`);
