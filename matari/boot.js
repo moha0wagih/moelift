@@ -51,6 +51,7 @@
     $('pOk').onclick = closeSheet; Sound.ui();
   };
   $('mapBtn').innerHTML = ico('map');
+  $('invBtn').onclick = () => World.inventory();
   $('missBtn').innerHTML = ico('brief'); $('missBtn').onclick = () => World.missions();
   $('p2Btn').innerHTML = ico('duo'); $('p2Btn').onclick = () => World.toggleP2();
   $('buildBtn').innerHTML = ico('cube'); $('buildBtn').onclick = () => World.toggleBuild();
