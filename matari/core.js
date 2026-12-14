@@ -1,7 +1,7 @@
 /* مطاري · Little Journey Makers — core. Designed by Mohammed Wagih · v4.0 */
 'use strict';
 const $ = id => document.getElementById(id);
-const VERSION = 'v6.0';
+const VERSION = 'v7.0';
 const MINIS = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -71,6 +71,16 @@ const Sound = {
       }
       this.music.play().catch(() => {});
     } catch (e) {}
+  },
+  anthemOn: false,
+  anthem() {
+    if (!S.sound || this.anthemOn) return;
+    try {
+      this.anthemOn = true; const wasMusic = this.music && !this.music.paused; if (wasMusic) this.music.pause();
+      const a = this._anthem || (this._anthem = new Audio('audio/anthem.mp3')); a.currentTime = 0; a.volume = .7;
+      a.onended = () => { this.anthemOn = false; if (wasMusic) this.music.play().catch(() => {}); };
+      a.play().catch(() => { this.anthemOn = false; });
+    } catch (e) { this.anthemOn = false; }
   },
   stopMusic() { try { this.music && this.music.pause(); } catch (e) {} },
 };
