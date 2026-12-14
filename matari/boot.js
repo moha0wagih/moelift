@@ -51,6 +51,8 @@
     $('pOk').onclick = closeSheet; Sound.ui();
   };
   $('mapBtn').innerHTML = ico('map');
+  $('missBtn').innerHTML = ico('brief'); $('missBtn').onclick = () => World.missions();
+  $('p2Btn').innerHTML = ico('duo'); $('p2Btn').onclick = () => World.toggleP2();
   $('buildBtn').innerHTML = ico('cube'); $('buildBtn').onclick = () => World.toggleBuild();
   $('cpBtn').textContent = L('ارجع لنقطة الحفظ', 'Back to checkpoint'); $('cpBtn').onclick = () => World.toCheckpoint();
   $('rideBtn').onclick = () => { const on = World.toggleRide(); $('rideBtn').classList.toggle('on', on); toast(on ? L('ركبت السكوتر! أسرع بكثير', 'Scooter on! Much faster') : L('نزلت من السكوتر', 'Scooter off')); };

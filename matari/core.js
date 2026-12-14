@@ -1,7 +1,7 @@
 /* مطاري · Little Journey Makers — core. Designed by Mohammed Wagih · v4.0 */
 'use strict';
 const $ = id => document.getElementById(id);
-const VERSION = 'v7.0';
+const VERSION = 'v8.0';
 const MINIS = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -29,6 +29,8 @@ const ICON = {
   bag: `<svg viewBox="0 0 24 24" ${P}><rect x="5" y="7" width="14" height="13" rx="2.5"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M9 11v5M15 11v5"/></svg>`,
   hammer: `<svg viewBox="0 0 24 24" ${P}><path d="M14 4l6 6-3 3-6-6z"/><path d="M12 9l-8 8 3 3 8-8"/></svg>`,
   cube: `<svg viewBox="0 0 24 24" ${P}><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>`,
+  brief: `<svg viewBox="0 0 24 24" ${P}><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5h6v2M3 12h18"/></svg>`,
+  duo: `<svg viewBox="0 0 24 24" ${P}><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3 2.4-5 5-5s5 2 5 5M13.5 20c.2-2.4 1.6-4 3.5-4 2 0 3.5 1.6 3.5 4"/></svg>`,
   mute: `<svg viewBox="0 0 24 24" ${P}><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`,
 };
 const ico = n => ICON[n] || '';

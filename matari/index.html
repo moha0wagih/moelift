@@ -247,6 +247,39 @@ body.faint #world{filter:brightness(.25) blur(2px);transition:filter .6s}
 .mItem.ate{animation:ate .5s}@keyframes ate{30%{transform:scale(.95);background:#e8f6ee}}
 .barsMini{display:flex;flex-direction:column;gap:5px;align-items:center}.barsMini .bar{width:220px}
 @media (max-width:420px){.bar{width:118px}}
+
+#p2Btn{bottom:calc(max(40px,env(safe-area-inset-bottom)) + 268px)}
+body.coop #p2Btn{background:#9b6ad6;color:#fff}
+.joy2,.jump2{display:none!important}
+body.coop .joy2{display:block!important;left:auto;right:max(24px,env(safe-area-inset-right))}
+body.coop .jump2{display:grid!important;right:max(36px,env(safe-area-inset-right));bottom:calc(max(40px,env(safe-area-inset-bottom)) + 150px)}
+body.coop #jumpBtn{right:auto;left:max(36px,env(safe-area-inset-left));bottom:calc(max(40px,env(safe-area-inset-bottom)) + 150px)}
+body.coop #rideBtn,body.coop #buildBtn{display:none!important}
+body.coop #p2Btn{bottom:calc(max(40px,env(safe-area-inset-bottom)) + 240px)}
+.missionHud{display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 58px);background:rgba(255,253,248,.95);border-radius:16px;padding:8px 14px 6px;z-index:6;box-shadow:0 6px 16px rgba(0,0,0,.12),inset 0 -4px 0 var(--mc,#4a8fe7);text-align:center;max-width:min(420px,58vw)}
+body.missioning .missionHud{display:block}
+.missionHud b{display:block;font-size:13px;font-weight:800;color:var(--mc,#4a8fe7)}
+.missionHud span{display:block;font-size:15px;font-weight:800;line-height:1.35}
+.guideArrow{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 122px);z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none!important}
+.guideArrow i{width:48px;height:48px;border-radius:50%;background:#f2b53a;color:#fff;display:grid;place-items:center;box-shadow:0 6px 14px rgba(0,0,0,.2);transition:transform .15s linear}
+.guideArrow i svg{width:28px;height:28px}
+.guideArrow span{font-weight:800;font-size:13px;background:rgba(255,255,255,.85);padding:2px 8px 0;border-radius:8px}
+body.building .guideArrow{top:calc(max(12px,env(safe-area-inset-top)) + 170px)}
+body.photoFlash #world{filter:brightness(2.2)}
+.mGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:52vh;overflow:auto;padding:2px}
+.mCard{position:relative;text-align:start;padding:10px 12px 8px;border-radius:16px;background:#fff;box-shadow:0 0 0 2px var(--line),inset 0 -4px 0 var(--mc)}
+.mCard i{display:block;width:22px;height:6px;border-radius:4px;background:var(--mc);margin-bottom:6px}
+.mCard b{display:block;font-weight:800;font-size:15px}.mCard span{display:block;font-size:12.5px;color:var(--muted);font-weight:700}
+.mCard em{position:absolute;top:8px;inset-inline-end:10px;font-style:normal;font-weight:800;color:#43b883}
+.mCard em.st{color:#f2b53a;inset-inline-end:28px}
+.mCard.mine{box-shadow:0 0 0 3px #f2b53a,inset 0 -4px 0 var(--mc);background:#fffaf0}
+.mCard.done{opacity:.8}
+.jobCard{border-radius:20px;padding:14px;background:#fffaf0;box-shadow:inset 0 0 0 3px var(--mc);margin-bottom:10px;text-align:start}
+.jobCard small{display:block;font-weight:800;color:var(--mc);font-size:13px}
+.jobCard h3{margin:4px 0!important}
+.jobCard .askP{margin-top:10px;background:#fff;border-radius:14px;padding:10px 12px;font-weight:700;font-size:14.5px;line-height:1.5;box-shadow:0 0 0 2px var(--line)}
+.jobCard .askP b{color:var(--mc)}
+@media (max-width:420px){.missionHud{max-width:64vw}.missionHud span{font-size:13.5px}}
 </style>
 </head>
 <body>
@@ -259,7 +292,7 @@ body.faint #world{filter:brightness(.25) blur(2px);transition:filter .6s}
   <div class="tag" data-en="Little Journey Makers">صنّاع الرحلة الصغار</div>
   <button class="btn y" id="playBtn" style="font-size:24px;padding:18px 44px 14px" data-en="Let's play">يلا نلعب</button>
   <button class="langBtn" id="langT" aria-label="Language"></button>
-  <div class="credit">Designed by Mohammed Wagih · v7.0</div>
+  <div class="credit">Designed by Mohammed Wagih · v8.0</div>
 </section>
 
 <section class="screen" id="setup">
@@ -286,6 +319,7 @@ body.faint #world{filter:brightness(.25) blur(2px);transition:filter .6s}
     <button class="round" id="sndBtn" aria-label="الصوت"></button>
     <button class="round langMini" id="langH" aria-label="Language"></button>
     <span class="grow"></span>
+    <button class="pill" id="missBtn" aria-label="Missions"></button>
     <button class="pill" id="mapBtn" aria-label="Map"></button>
     <button class="pill" id="passBtn"></button>
     <button class="pill" id="crewBtn"></button>
@@ -297,6 +331,11 @@ body.faint #world{filter:brightness(.25) blur(2px);transition:filter .6s}
   <div class="palette" id="palette"></div>
   <button class="cpBtn" id="cpBtn"></button>
   <button class="sideBtn" id="buildBtn" aria-label="Build"></button>
+  <button class="sideBtn" id="p2Btn" aria-label="Play together"></button>
+  <div class="missionHud" id="missionHud"><b></b><span></span></div>
+  <div class="guideArrow" id="guideArrow" style="display:none"><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l7 14h-5v6h-4v-6H5z"/></svg></i><span></span></div>
+  <div class="joy joy2" id="joy2"><i id="joy2Knob"></i></div>
+  <button class="jumpBtn jump2" id="jump2Btn" aria-label="Jump 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg></button>
   <div class="joy" id="joy"><i id="joyKnob"></i></div>
   <button class="sideBtn" id="rideBtn" aria-label="Scooter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="18" r="2.5"/><circle cx="18.5" cy="18" r="2.5"/><path d="M8 18h8l2-11h3M18 7l-1-3"/></svg></button>
   <div class="diveHud" id="diveHud"><button class="round" id="diveExit" aria-label="خروج"></button><div class="diveStats" id="diveStats"></div></div>
@@ -321,13 +360,13 @@ body.faint #world{filter:brightness(.25) blur(2px);transition:filter .6s}
 <div class="sheet" id="sheet"><button class="round x" id="sheetX" aria-label="إغلاق"></button><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="core.js?v=7.0"></script>
-<script src="arcade.js?v=7.0"></script>
-<script src="m-tower.js?v=7.0"></script>
-<script src="m-bags.js?v=7.0"></script>
-<script src="m-safety.js?v=7.0"></script>
-<script src="m-turn.js?v=7.0"></script>
-<script src="boot.js?v=7.0"></script>
-<script src="world.v7.js"></script>
+<script src="core.js?v=8.0"></script>
+<script src="arcade.js?v=8.0"></script>
+<script src="m-tower.js?v=8.0"></script>
+<script src="m-bags.js?v=8.0"></script>
+<script src="m-safety.js?v=8.0"></script>
+<script src="m-turn.js?v=8.0"></script>
+<script src="boot.js?v=8.0"></script>
+<script src="world.v8.js"></script>
 </body>
 </html>
