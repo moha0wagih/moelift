@@ -217,6 +217,36 @@ body.diving .hubTop,body.diving #rideBtn,body.diving .stampPop{display:none!impo
 body.diving #jumpBtn{bottom:calc(max(40px,env(safe-area-inset-bottom)) + 100px);width:80px;height:80px;right:max(36px,env(safe-area-inset-right))}
 #foodBtn{right:calc(max(36px,env(safe-area-inset-right)) + 104px);bottom:max(52px,env(safe-area-inset-bottom));background:#e8a33d;color:#fff;width:76px;height:76px}
 #foodBtn svg{width:40px;height:40px}
+
+.bars{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 58px);inset-inline-start:12px;display:flex;flex-direction:column;gap:5px;z-index:5;pointer-events:none!important}
+.bar{display:flex;align-items:center;gap:6px;width:150px;height:16px;background:rgba(255,255,255,.75);border-radius:10px;padding:2px 6px 2px 3px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.bar i{width:12px;height:12px;border-radius:50%;flex:none}
+.bar.hp i{background:#e05a5a}.bar.food i{background:#ef8a4c}.bar.water i{background:#4a8fe7}
+.bar span{display:block;height:8px;border-radius:6px;transition:width .4s}
+.pills2{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 58px);inset-inline-end:12px;display:flex;gap:6px;z-index:5}
+.racePill{display:none}body.racing .racePill{display:inline-flex;gap:8px;background:#e05a5a;color:#fff}
+.racePill i{font-style:normal;font-weight:800}
+.palette{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 112px);display:none;gap:6px;padding:8px;background:rgba(255,255,255,.88);border-radius:18px;z-index:6;max-width:94vw;overflow-x:auto;box-shadow:0 8px 20px rgba(0,0,0,.12)}
+body.building .palette{display:flex}
+.blk{flex:none;width:38px;height:38px;border-radius:10px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 0 0 2px rgba(0,0,0,.06)}
+.blk.on{box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 0 0 3px #23262b;transform:translateY(-3px)}
+.blk.tool{background:#fff;display:grid;place-items:center}.blk.tool svg{width:24px;height:24px}
+#buildBtn{bottom:calc(max(40px,env(safe-area-inset-bottom)) + 188px)}
+body.building #buildBtn{background:#43b883;color:#fff}
+body.diving #buildBtn,body.diving .bars,body.diving .pills2,body.diving .palette{display:none!important}
+.cpBtn{position:absolute;left:50%;bottom:max(150px,calc(env(safe-area-inset-bottom) + 150px));transform:translateX(-50%) scale(.9);opacity:0;pointer-events:none;background:#43b883;color:#fff;font-weight:800;font-size:16px;padding:12px 18px 10px;border-radius:16px;z-index:7;transition:.25s;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+.cpBtn.show{opacity:1;pointer-events:auto;transform:translateX(-50%) scale(1)}
+body.faint #world{filter:brightness(.25) blur(2px);transition:filter .6s}
+#world{transition:filter .6s}
+.sheet p svg,.card p svg{width:18px;height:18px;vertical-align:-3px}
+.menu{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px}
+.mItem{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;border-radius:16px;background:#fff;box-shadow:0 0 0 2px var(--line),inset 0 -3px 0 rgba(0,0,0,.05);text-align:start}
+.mItem b{flex:1;font-weight:800;font-size:16px}.mItem span{display:flex;gap:6px}
+.mItem em{font-style:normal;font-weight:800;font-size:13px;padding:3px 8px 1px;border-radius:9px;color:#fff}.mItem em.f{background:#ef8a4c}.mItem em.w{background:#4a8fe7}
+.mItem i{font-style:normal;font-weight:800;display:flex;align-items:center;gap:4px;color:#b07a12}.mItem i svg{width:18px;height:18px}
+.mItem.ate{animation:ate .5s}@keyframes ate{30%{transform:scale(.95);background:#e8f6ee}}
+.barsMini{display:flex;flex-direction:column;gap:5px;align-items:center}.barsMini .bar{width:220px}
+@media (max-width:420px){.bar{width:118px}}
 </style>
 </head>
 <body>
@@ -229,7 +259,7 @@ body.diving #jumpBtn{bottom:calc(max(40px,env(safe-area-inset-bottom)) + 100px);
   <div class="tag" data-en="Little Journey Makers">صنّاع الرحلة الصغار</div>
   <button class="btn y" id="playBtn" style="font-size:24px;padding:18px 44px 14px" data-en="Let's play">يلا نلعب</button>
   <button class="langBtn" id="langT" aria-label="Language"></button>
-  <div class="credit">Designed by Mohammed Wagih · v5.0</div>
+  <div class="credit">Designed by Mohammed Wagih · v6.0</div>
 </section>
 
 <section class="screen" id="setup">
@@ -262,6 +292,11 @@ body.diving #jumpBtn{bottom:calc(max(40px,env(safe-area-inset-bottom)) + 100px);
     <span class="pill" id="coins"></span>
   </div>
   <div class="stampPop" id="stampPop"></div>
+  <div class="bars" id="bars"></div>
+  <div class="pills2"><span class="pill racePill" id="racePill"></span><span class="pill" id="questPill" style="display:none"></span></div>
+  <div class="palette" id="palette"></div>
+  <button class="cpBtn" id="cpBtn"></button>
+  <button class="sideBtn" id="buildBtn" aria-label="Build"></button>
   <div class="joy" id="joy"><i id="joyKnob"></i></div>
   <button class="sideBtn" id="rideBtn" aria-label="Scooter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="18" r="2.5"/><circle cx="18.5" cy="18" r="2.5"/><path d="M8 18h8l2-11h3M18 7l-1-3"/></svg></button>
   <div class="diveHud" id="diveHud"><button class="round" id="diveExit" aria-label="خروج"></button><div class="diveStats" id="diveStats"></div></div>
@@ -286,13 +321,13 @@ body.diving #jumpBtn{bottom:calc(max(40px,env(safe-area-inset-bottom)) + 100px);
 <div class="sheet" id="sheet"><button class="round x" id="sheetX" aria-label="إغلاق"></button><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="core.js?v=5.0"></script>
-<script src="arcade.js?v=5.0"></script>
-<script src="m-tower.js?v=5.0"></script>
-<script src="m-bags.js?v=5.0"></script>
-<script src="m-safety.js?v=5.0"></script>
-<script src="m-turn.js?v=5.0"></script>
-<script src="boot.js?v=5.0"></script>
-<script src="world.v5.js"></script>
+<script src="core.js?v=6.0"></script>
+<script src="arcade.js?v=6.0"></script>
+<script src="m-tower.js?v=6.0"></script>
+<script src="m-bags.js?v=6.0"></script>
+<script src="m-safety.js?v=6.0"></script>
+<script src="m-turn.js?v=6.0"></script>
+<script src="boot.js?v=6.0"></script>
+<script src="world.v6.js"></script>
 </body>
 </html>

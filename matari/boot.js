@@ -32,6 +32,7 @@
   const paintDepts = () => { const v = $('deptIn').value; $('deptIn').innerHTML = `<option value="">${L('اختار القسم', 'Choose the department')}</option>` + DEPTS.map(d => `<option value="${d.ar}">${tx(d)}</option>`).join(''); $('deptIn').value = v; };
   const paintWho = () => { $('whoIn').innerHTML = ['بابا', 'ماما'].map(w => `<button class="chip${S.parent.who === w ? ' on' : ''}" data-w="${w}">${whoLabel(w)}</button>`).join('');
     document.querySelectorAll('#whoIn .chip').forEach(b => b.onclick = () => { S.parent.who = b.dataset.w; Sound.ui(); paintWho(); }); };
+  window.openSetup = (...a) => openSetup(...a);
   function openSetup() { paintSetup(); paintWho(); $('nameIn').value = S.name; $('deptIn').value = S.parent.dept; show('setup'); requestAnimationFrame(() => { if (window.World) World.preview.mount($('avStage')); }); }
   $('setupGo').onclick = () => {
     const n = $('nameIn').value.trim().slice(0, 14);
@@ -50,6 +51,8 @@
     $('pOk').onclick = closeSheet; Sound.ui();
   };
   $('mapBtn').innerHTML = ico('map');
+  $('buildBtn').innerHTML = ico('cube'); $('buildBtn').onclick = () => World.toggleBuild();
+  $('cpBtn').textContent = L('ارجع لنقطة الحفظ', 'Back to checkpoint'); $('cpBtn').onclick = () => World.toCheckpoint();
   $('rideBtn').onclick = () => { const on = World.toggleRide(); $('rideBtn').classList.toggle('on', on); toast(on ? L('ركبت السكوتر! أسرع بكثير', 'Scooter on! Much faster') : L('نزلت من السكوتر', 'Scooter off')); };
   $('diveExit').innerHTML = ico('x'); $('diveExit').onclick = () => { Sound.ui(); World.exitDive(); paintHub(); };
   $('mapBtn').onclick = () => {

@@ -1,7 +1,7 @@
 /* مطاري · Little Journey Makers — core. Designed by Mohammed Wagih · v4.0 */
 'use strict';
 const $ = id => document.getElementById(id);
-const VERSION = 'v5.0';
+const VERSION = 'v6.0';
 const MINIS = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -25,6 +25,10 @@ const ICON = {
   pass: `<svg viewBox="0 0 24 24" ${P}><rect x="5" y="3" width="14" height="18" rx="2.5"/><circle cx="12" cy="10" r="3"/><path d="M9 16h6"/></svg>`,
   map: `<svg viewBox="0 0 24 24" ${P}><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>`,
   dice: `<svg viewBox="0 0 24 24" ${P}><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/></svg>`,
+  flag: `<svg viewBox="0 0 24 24" ${P}><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>`,
+  bag: `<svg viewBox="0 0 24 24" ${P}><rect x="5" y="7" width="14" height="13" rx="2.5"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M9 11v5M15 11v5"/></svg>`,
+  hammer: `<svg viewBox="0 0 24 24" ${P}><path d="M14 4l6 6-3 3-6-6z"/><path d="M12 9l-8 8 3 3 8-8"/></svg>`,
+  cube: `<svg viewBox="0 0 24 24" ${P}><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>`,
   mute: `<svg viewBox="0 0 24 24" ${P}><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`,
 };
 const ico = n => ICON[n] || '';
