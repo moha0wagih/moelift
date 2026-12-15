@@ -30,12 +30,17 @@
   $('langT').onclick = toggleLang; $('langH').onclick = toggleLang;
   // setup
   const paintDepts = () => { const v = $('deptIn').value; $('deptIn').innerHTML = `<option value="">${L('اختار القسم', 'Choose the department')}</option>` + DEPTS.map(d => `<option value="${d.ar}">${tx(d)}</option>`).join(''); $('deptIn').value = v; };
+  const GEN_PRESET = { boy: { skin: 1, face: 0, hair: 0, hairCol: 0, head: 1, outfit: 0, outCol: 9, shoes: 1 }, girl: { skin: 6, face: 0, hair: 7, hairCol: 1, head: 0, outfit: 6, outCol: 7, shoes: 6 } };
+  const paintGen = () => { $('genIn').innerHTML = [['boy', L('ولد', 'Boy')], ['girl', L('بنت', 'Girl')]].map(([g, t]) => `<button class="chip gen${S.gender === g ? ' on' : ''}" data-g="${g}">${t}</button>`).join('');
+    document.querySelectorAll('#genIn .chip').forEach(bt => bt.onclick = () => { const g = bt.dataset.g; if (S.gender !== g) { S.gender = g; Object.assign(S.av, GEN_PRESET[g]); } Sound.ui(); paintGen(); paintSetup(); if (window.World) World.preview.update(S.av); }); };
+  window.paintGen = paintGen;
   const paintWho = () => { $('whoIn').innerHTML = ['بابا', 'ماما'].map(w => `<button class="chip${S.parent.who === w ? ' on' : ''}" data-w="${w}">${whoLabel(w)}</button>`).join('');
     document.querySelectorAll('#whoIn .chip').forEach(b => b.onclick = () => { S.parent.who = b.dataset.w; Sound.ui(); paintWho(); }); };
   window.openSetup = (...a) => openSetup(...a);
-  function openSetup() { paintSetup(); paintWho(); $('nameIn').value = S.name; $('deptIn').value = S.parent.dept; show('setup'); requestAnimationFrame(() => { if (window.World) World.preview.mount($('avStage')); }); }
+  function openSetup() { paintGen(); paintSetup(); paintWho(); $('nameIn').value = S.name; $('deptIn').value = S.parent.dept; show('setup'); requestAnimationFrame(() => { if (window.World) World.preview.mount($('avStage')); }); }
   $('setupGo').onclick = () => {
     const n = $('nameIn').value.trim().slice(0, 14);
+    if (!S.gender) { toast(L('اختار: ولد أو بنت', 'Choose: boy or girl')); return; }
     if (!n) { $('nameIn').focus(); toast(L('اكتب اسمك أول', 'Type your name first')); return; }
     S.name = n; S.parent.dept = $('deptIn').value; store.save(); Sound.ui(); if (window.World) { World.preview.unmount(); World.rebuildPlayer(); }
     paintHub(); paintDock(); show('hub');

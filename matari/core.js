@@ -1,7 +1,7 @@
 /* مطاري · Little Journey Makers — core. Designed by Mohammed Wagih · v4.0 */
 'use strict';
 const $ = id => document.getElementById(id);
-const VERSION = 'v10.0';
+const VERSION = 'v11.0';
 const MINIS = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -289,10 +289,12 @@ function paintSetup() {
   const chips = (key, list) => `<div class="chips">${list.map((t, k) => `<button class="chip${S.av[key] === k ? ' on' : ''}" data-k="${key}" data-v="${k}">${esc(tx(t))}</button>`).join('')}</div>`;
   const sw = (key, cols, lbl) => `<div class="swRow">${lbl ? `<span>${lbl}</span>` : ''}${cols.map((c, k) => `<button class="sw${S.av[key] === k ? ' on' : ''}" data-k="${key}" data-v="${k}" style="background:${c}" aria-label="${k + 1}"></button>`).join('')}</div>`;
   let body = '';
+  const B = A.BASIC, cut = (key, list) => list.slice(0, B[key]);
   if (setupTab === 'look') body = sw('skin', A.SKINS, L('البشرة', 'Skin')) + chips('face', A.OPT.face);
-  if (setupTab === 'hair') body = chips('hair', A.OPT.hair) + sw('hairCol', A.HAIRC, L('اللون', 'Colour'));
+  if (setupTab === 'hair') body = chips('hair', cut('hair', A.OPT.hair)) + sw('hairCol', cut('hairCol', A.HAIRC), L('اللون', 'Colour'));
   if (setupTab === 'head') body = chips('head', A.OPT.head) + ([4, 5, 7].includes(S.av.head) ? sw('headCol', A.PAL, L('اللون', 'Colour')) : '');
-  if (setupTab === 'outfit') body = chips('outfit', A.OPT.outfit) + ([3].includes(S.av.outfit) ? '' : sw('outCol', A.PAL, L('اللون', 'Colour'))) + sw('shoes', A.SHOES, L('الجزمة', 'Shoes'));
+  if (setupTab === 'outfit') body = chips('outfit', cut('outfit', A.OPT.outfit)) + ([3].includes(S.av.outfit) ? '' : sw('outCol', A.PAL, L('اللون', 'Colour'))) + sw('shoes', cut('shoes', A.SHOES), L('الجزمة', 'Shoes'));
+  if (S.av.hair >= B.hair || S.av.outfit >= B.outfit || S.av.lip >= 0 || S.av.crown >= 0 || S.av.watch >= 0) body += `<div class="sub" style="margin-top:8px">${L('عندك أشياء من الصالون أو الحلاق، تقدر تغيّرها هناك', 'You have items from the salon or barber; change them there')}</div>`;
   if (setupTab === 'extra') body = `<div class="sub">${L('على الوجه', 'On the face')}</div>` + chips('acc', A.OPT.acc) + `<div class="sub">${L('معي', 'Carrying')}</div>` + chips('back', A.OPT.back) + (S.av.back ? sw('backCol', A.PAL, L('اللون', 'Colour')) : '');
   $('avTabs').innerHTML = SETUP_TABS.map(t => `<button class="tab${t.id === setupTab ? ' on' : ''}" data-t="${t.id}">${tx(t.t)}</button>`).join('') + `<button class="tab dice" id="avDice" aria-label="${L('عشوائي', 'Random')}">${ico('dice')}</button>`;
   $('avOpts').innerHTML = body;
@@ -300,7 +302,7 @@ function paintSetup() {
   document.querySelectorAll('#avOpts [data-k]').forEach(b => b.onclick = () => { S.av[b.dataset.k] = +b.dataset.v; Sound.ui(); paintSetup(); if (window.World) World.preview.update(S.av); });
   $('avDice').onclick = () => {
     const r = n => Math.floor(Math.random() * n);
-    Object.assign(S.av, { skin: r(A.SKINS.length), face: r(A.OPT.face.length), hair: r(A.OPT.hair.length - 1), hairCol: r(A.HAIRC.length), head: r(A.OPT.head.length), headCol: r(A.PAL.length), outfit: r(A.OPT.outfit.length), outCol: r(A.PAL.length), acc: Math.random() < .5 ? 0 : r(A.OPT.acc.length), back: Math.random() < .4 ? 0 : r(A.OPT.back.length), backCol: r(A.PAL.length), shoes: r(A.SHOES.length) });
+    Object.assign(S.av, { skin: r(A.SKINS.length), face: r(A.OPT.face.length), hair: r(A.BASIC.hair - 1), hairCol: r(A.BASIC.hairCol), head: r(A.OPT.head.length), headCol: r(A.PAL.length), outfit: r(A.BASIC.outfit), outCol: r(A.PAL.length), acc: Math.random() < .5 ? 0 : r(A.OPT.acc.length), back: Math.random() < .4 ? 0 : r(A.OPT.back.length), backCol: r(A.PAL.length), shoes: r(A.BASIC.shoes) });
     Sound.tone(500, 900, .12, .04); Sound.tone(700, 1300, .12, .04, 'sine', .08); paintSetup(); if (window.World) World.preview.update(S.av);
   };
 }
