@@ -57,6 +57,8 @@
   };
   $('mapBtn').innerHTML = ico('map');
   $('invBtn').onclick = () => World.inventory();
+  $('carBtn').onclick = () => World.drive(); $('useBtn').onclick = () => World.useItem(0); $('use2Btn').onclick = () => World.useItem(1);
+  $('swapBtn').onclick = () => World.swapSides(); $('coopX').onclick = () => World.toggleP2(); $('ride2Btn').innerHTML = $('rideBtn').innerHTML; $('ride2Btn').onclick = () => { const on = World.toggleRide2(); $('ride2Btn').classList.toggle('on', !!on); }; $('raceQuit').onclick = () => World._RC.quit();
   $('missBtn').innerHTML = ico('brief'); $('missBtn').onclick = () => World.missions();
   $('p2Btn').innerHTML = ico('duo'); $('p2Btn').onclick = () => World.toggleP2();
   $('buildBtn').innerHTML = ico('cube'); $('buildBtn').onclick = () => World.toggleBuild();

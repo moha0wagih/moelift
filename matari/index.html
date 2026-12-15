@@ -6,6 +6,13 @@
 <title>مطاري · صنّاع الرحلة الصغار</title>
 <meta name="claude:search" content="لعبة عربية للأطفال يبني فيها الطفل مطاره ويديره: ألعاب أركيد قصيرة لهبوط الطائرات وفرز الشنط وتنظيف الساحة وتجهيز الطائرة، عملات تبني أجزاء المطار، شخصيات فريق تُجمع، ووضع لعب ثنائي مع الوالد على نفس الشاشة. My Airport tycoon-style kids game, Little Journey Makers.">
 <meta name="theme-color" content="#f3ede4">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مطاري">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 @font-face{font-family:Tajawal;font-weight:500;font-display:swap;src:url(fonts/tajawal-arabic-500-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
 @font-face{font-family:Tajawal;font-weight:700;font-display:swap;src:url(fonts/tajawal-arabic-700-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
@@ -254,7 +261,9 @@ body.coop #p2Btn{background:#9b6ad6;color:#fff}
 body.coop .joy2{display:block!important;left:auto;right:max(24px,env(safe-area-inset-right))}
 body.coop .jump2{display:grid!important;right:max(36px,env(safe-area-inset-right));bottom:calc(max(40px,env(safe-area-inset-bottom)) + 150px)}
 body.coop #jumpBtn{right:auto;left:max(36px,env(safe-area-inset-left));bottom:calc(max(40px,env(safe-area-inset-bottom)) + 150px)}
-body.coop #rideBtn,body.coop #buildBtn{display:none!important}
+body.coop #buildBtn{display:none!important}
+body.coop #rideBtn{right:auto;left:max(36px,env(safe-area-inset-left));bottom:calc(max(40px,env(safe-area-inset-bottom)) + 240px)}
+body.coop.swap #rideBtn{left:auto;right:max(36px,env(safe-area-inset-right))}
 body.coop #p2Btn{bottom:calc(max(40px,env(safe-area-inset-bottom)) + 240px)}
 .missionHud{display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 58px);background:rgba(255,253,248,.95);border-radius:16px;padding:8px 14px 6px;z-index:6;box-shadow:0 6px 16px rgba(0,0,0,.12),inset 0 -4px 0 var(--mc,#4a8fe7);text-align:center;max-width:min(420px,58vw)}
 body.missioning .missionHud{display:block}
@@ -341,6 +350,62 @@ body.studioOn #hub>*:not(#world){visibility:hidden}
 .spk{position:absolute;width:14px;height:14px;pointer-events:none;background:radial-gradient(circle,#fff 0,#fff 20%,rgba(255,214,120,.9) 35%,transparent 70%);border-radius:50%;animation:spk .8s ease-out forwards}
 @keyframes spk{0%{transform:scale(.2);opacity:0}30%{opacity:1}100%{transform:scale(1.8) translateY(-18px);opacity:0}}
 @media (max-width:700px){.stBody{flex-direction:column}.stStage{flex:none;height:38vh}.stCard{height:94vh;border-radius:22px}.stLogo b{font-size:23px}.stBar .btn{padding:10px 12px 8px;font-size:14px}}
+
+#splitLine,#splitBar,#ride2Btn,.raceHud{display:none}
+body.coop #splitLine{display:block;position:absolute;top:0;bottom:0;left:50%;width:4px;margin-left:-2px;background:#fffdf8;z-index:4;pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+body.coop #splitBar{display:flex;position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:7;gap:8px}
+#splitBar button{display:flex;align-items:center;gap:6px;background:#fffdf8;border-radius:16px;padding:9px 14px 7px;font-weight:800;font-size:14px;box-shadow:0 6px 14px rgba(0,0,0,.18)}#splitBar svg{width:20px;height:20px}
+#coopX{color:#c0392b}
+body.coop .missionHud{left:25%}body.coop.swap .missionHud{left:75%}
+body.coop #ride2Btn{display:grid!important;position:absolute;right:max(36px,env(safe-area-inset-right));bottom:calc(max(40px,env(safe-area-inset-bottom)) + 240px)}
+body.coop.swap .joy:not(.joy2){left:auto!important;right:max(24px,env(safe-area-inset-right))!important}
+body.coop.swap .joy2{right:auto!important;left:max(24px,env(safe-area-inset-left))!important}
+body.coop.swap #jumpBtn{left:auto!important;right:max(36px,env(safe-area-inset-right))!important}
+body.coop.swap .jump2{right:auto!important;left:max(36px,env(safe-area-inset-left))!important}
+body.coop.swap #ride2Btn{right:auto;left:max(36px,env(safe-area-inset-left))}
+body.coop.swap #p2Btn{right:auto;left:max(36px,env(safe-area-inset-left))}
+#banner{position:absolute;top:30%;left:0;right:0;text-align:center;font-size:clamp(40px,8vw,92px);font-weight:800;color:#fff;text-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;z-index:8;opacity:0}
+#banner.show{animation:bnr 1.6s ease forwards}@keyframes bnr{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+body.racing2 .raceHud{display:flex;position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:7;gap:10px;align-items:center;background:rgba(35,38,43,.78);color:#fff;border-radius:18px;padding:9px 16px 7px;font-weight:800;font-size:15px}
+body.racing2 .raceHud.r2{display:none}
+body.racing2.coop .raceHud{left:25%}body.racing2.coop .raceHud.r2{display:flex;left:75%}
+body.racing2.coop.swap .raceHud{left:75%}body.racing2.coop.swap .raceHud.r2{left:25%}
+#raceQuit{background:#c0392b;color:#fff;border-radius:12px;padding:5px 10px 3px;font-weight:800;font-size:13px}
+body.racing2 .hubTop,body.racing2 #bars,body.racing2 .pills2,body.racing2 .sideBtn,body.racing2 #jumpBtn,body.racing2 .jump2,body.racing2 #splitBar,body.racing2 #foodBtn,body.racing2 #downBtn,body.racing2 #missionHud,body.racing2 #guideArrow{display:none!important}
+#ayla{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(35,38,43,.5);backdrop-filter:blur(3px)}#ayla.show{display:flex}
+.ayCard{width:min(1100px,97vw);height:min(700px,95vh);border-radius:28px;background:linear-gradient(180deg,#faf6ef,#fffdf8);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#ayla .stLogo b{font-family:Georgia,'Times New Roman',serif;font-size:30px;color:#b08850;letter-spacing:0}#ayla .stLogo span{color:#23262b;font-weight:800;font-size:12px}
+.ayBody{flex:1;display:flex;gap:12px;padding:0 16px;min-height:0}
+.ayPaper{position:relative;flex:none;height:100%;aspect-ratio:1;max-width:46%;border-radius:20px;overflow:hidden;box-shadow:0 0 0 2px #e6dcc9,0 8px 20px rgba(0,0,0,.06);background:#fff;align-self:center;max-height:100%}
+.ayPaper canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#ayG{cursor:crosshair}
+.ayTools{flex:1;overflow:auto;display:flex;flex-direction:column;gap:9px;min-width:0}
+.ayRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ayRow>span{font-weight:800;font-size:13px;color:#6b6458;margin-inline-end:4px}
+.ayCols .sw{width:30px;height:30px}
+.ayStage{flex:.75;min-width:180px}
+.ayBar{gap:8px;flex-wrap:wrap}.ayBar input{flex:1;min-width:140px;border-radius:14px;border:2px solid var(--line);padding:9px 12px;font:inherit;font-weight:700;background:#fff}
+.ayBases{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}.ayBases .chip{font-size:16px;padding:9px 16px 7px}
+.ayCloset{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;max-height:56vh;overflow:auto;padding:2px}
+@media (max-width:520px){.ayCloset{grid-template-columns:repeat(2,1fr)}}
+.ayItem{background:#fff;border-radius:16px;padding:8px;box-shadow:0 0 0 2px var(--line);display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center}
+.ayItem img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;box-shadow:0 0 0 1px var(--line)}.ayItem b{font-size:14px}.ayItem small{font-size:11.5px;color:var(--muted);font-weight:700}
+.ayBtns{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}.ayBtns .btn{padding:5px 9px 3px;font-size:12.5px}
+.ayTiers{display:grid;gap:8px}.ayTiers .btn{display:flex;flex-direction:column;align-items:center;padding:10px}.ayTiers .btn b{display:inline-flex;align-items:center;gap:5px;font-size:18px}.ayTiers svg{width:18px;height:18px}.ayTiers small{font-size:12.5px;font-weight:700}
+.aySales{display:grid;gap:8px}.aySlot{display:flex;gap:10px;align-items:center;background:#fff;border-radius:16px;padding:8px;box-shadow:0 0 0 2px var(--line);text-align:start}.aySlot img{width:56px;height:56px;border-radius:10px;object-fit:cover}.aySlot>div{flex:1}.aySlot small{display:block;font-size:12px;color:var(--muted);font-weight:700}
+.aySlot.empty{justify-content:center;color:var(--muted);font-weight:700;padding:16px}
+.ayPr{display:block;height:8px;border-radius:5px;background:#efe6d6;margin-top:6px;overflow:hidden}.ayPr u{display:block;height:100%;background:#43b883;border-radius:5px}
+.cpGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:760px){.ayBody{flex-direction:column;overflow:auto}.ayPaper{max-width:none;width:min(100%,46vh);height:auto}.ayStage{flex:none;height:30vh}.ayCard{height:96vh}}
+
+#carBtn{bottom:calc(max(40px,env(safe-area-inset-bottom)) + 380px)}#carBtn.on{background:#1f5fbf;color:#fff}
+body.coop #carBtn{display:none!important}
+.useBtn{display:none}
+body.racing2 .useBtn{display:flex;position:absolute;flex-direction:column;align-items:center;gap:2px;right:max(30px,env(safe-area-inset-right));bottom:calc(max(40px,env(safe-area-inset-bottom)) + 10px);width:96px;height:96px;border-radius:50%;justify-content:center;background:rgba(255,253,248,.75);z-index:7;box-shadow:0 6px 14px rgba(0,0,0,.18);font-weight:800;font-size:12px}
+body.racing2 .useBtn b{font-size:28px;filter:grayscale(1);opacity:.5}
+body.racing2 .useBtn.on{background:#9b6ad6;color:#fff;animation:usePulse 1s ease infinite}body.racing2 .useBtn.on b{filter:none;opacity:1}
+@keyframes usePulse{50%{transform:scale(1.08)}}
+body.racing2 .useBtn.u2{display:none}
+body.racing2.coop .useBtn{right:auto;left:calc(50% - 130px)}body.racing2.coop .useBtn.u2{display:flex;left:auto;right:max(30px,env(safe-area-inset-right))}
+body.racing2.coop.swap .useBtn{left:auto;right:max(30px,env(safe-area-inset-right))}body.racing2.coop.swap .useBtn.u2{right:auto;left:calc(50% - 130px)}
 </style>
 </head>
 <body>
@@ -353,7 +418,7 @@ body.studioOn #hub>*:not(#world){visibility:hidden}
   <div class="tag" data-en="Little Journey Makers">صنّاع الرحلة الصغار</div>
   <button class="btn y" id="playBtn" style="font-size:24px;padding:18px 44px 14px" data-en="Let's play">يلا نلعب</button>
   <button class="langBtn" id="langT" aria-label="Language"></button>
-  <div class="credit">Designed by Mohammed Wagih · v11.0</div>
+  <div class="credit">Designed by Mohammed Wagih · v12.0</div>
 </section>
 
 <section class="screen" id="setup">
@@ -396,6 +461,15 @@ body.studioOn #hub>*:not(#world){visibility:hidden}
   <button class="sideBtn" id="buildBtn" aria-label="Build"></button>
   <button class="sideBtn" id="p2Btn" aria-label="Play together"></button>
   <div class="missionHud" id="missionHud"><b></b><span></span></div>
+  <div id="splitLine"></div>
+  <div id="splitBar"><button id="swapBtn" aria-label="Swap sides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg><span data-en="Swap">بدّل</span></button><button id="coopX" aria-label="Stop playing together"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg><span data-en="End">إنهاء</span></button></div>
+  <div id="banner"></div>
+  <div class="raceHud" id="raceHudWrap"><b id="raceHud"></b><button id="raceQuit" data-en="Quit">انسحب</button></div>
+  <div class="raceHud r2"><b id="raceHud2"></b></div>
+  <button class="sideBtn" id="ride2Btn" aria-label="Scooter 2"></button>
+  <button class="sideBtn" id="carBtn" aria-label="My car" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-3l2-5h12l2 5v3z"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/><path d="M6 12h12"/></svg></button>
+  <button class="useBtn" id="useBtn"><b>🎁</b><span></span></button>
+  <button class="useBtn u2" id="use2Btn"><b>🎁</b><span></span></button>
   <div class="guideArrow" id="guideArrow" style="display:none"><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l7 14h-5v6h-4v-6H5z"/></svg></i><span></span></div>
   <div class="joy joy2" id="joy2"><i id="joy2Knob"></i></div>
   <button class="jumpBtn jump2" id="jump2Btn" aria-label="Jump 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg></button>
@@ -423,13 +497,13 @@ body.studioOn #hub>*:not(#world){visibility:hidden}
 <div class="sheet" id="sheet"><button class="round x" id="sheetX" aria-label="إغلاق"></button><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="core.js?v=11.0"></script>
-<script src="arcade.js?v=11.0"></script>
-<script src="m-tower.js?v=11.0"></script>
-<script src="m-bags.js?v=11.0"></script>
-<script src="m-safety.js?v=11.0"></script>
-<script src="m-turn.js?v=11.0"></script>
-<script src="boot.js?v=11.0"></script>
-<script src="world.v11.js"></script>
+<script src="core.js?v=12.0"></script>
+<script src="arcade.js?v=12.0"></script>
+<script src="m-tower.js?v=12.0"></script>
+<script src="m-bags.js?v=12.0"></script>
+<script src="m-safety.js?v=12.0"></script>
+<script src="m-turn.js?v=12.0"></script>
+<script src="boot.js?v=12.0"></script>
+<script src="world.v12.js"></script>
 </body>
 </html>
