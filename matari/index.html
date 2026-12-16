@@ -414,6 +414,9 @@ body.racing2.coop.swap .useBtn{left:auto;right:max(30px,env(safe-area-inset-righ
 .netIn:focus{box-shadow:0 0 0 3px #43b883}
 .netDot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#43b883;animation:netP 1.2s ease-in-out infinite;vertical-align:middle}@keyframes netP{50%{opacity:.25;transform:scale(.7)}}
 body.racing2 .netBtn{display:none}
+.zHot{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0 10px}
+.zHotB{display:flex;align-items:center;gap:8px;border:0;border-radius:16px;padding:10px 12px;background:#fff;box-shadow:0 0 0 2px var(--zc),inset 0 -4px 0 rgba(0,0,0,.06);font:800 15px/1.2 Tajawal,system-ui;color:var(--ink);cursor:pointer;text-align:start}
+.zHotB span{font-size:24px;line-height:1}.zHotB:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -426,7 +429,7 @@ body.racing2 .netBtn{display:none}
   <div class="tag" data-en="Little Journey Makers">صنّاع الرحلة الصغار</div>
   <button class="btn y" id="playBtn" style="font-size:24px;padding:18px 44px 14px" data-en="Let's play">يلا نلعب</button>
   <button class="langBtn" id="langT" aria-label="Language"></button>
-  <div class="credit">Designed by Mohammed Wagih · v13.0</div>
+  <div class="credit">Designed by Mohammed Wagih · v14.0</div>
 </section>
 
 <section class="screen" id="setup">
@@ -506,13 +509,14 @@ body.racing2 .netBtn{display:none}
 <div class="sheet" id="sheet"><button class="round x" id="sheetX" aria-label="إغلاق"></button><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="core.js?v=13.0"></script>
-<script src="arcade.js?v=13.0"></script>
-<script src="m-tower.js?v=13.0"></script>
-<script src="m-bags.js?v=13.0"></script>
-<script src="m-safety.js?v=13.0"></script>
-<script src="m-turn.js?v=13.0"></script>
-<script src="boot.js?v=13.0"></script>
-<script src="world.v13.js"></script>
+<script src="core.js?v=14.0"></script>
+<script src="arcade.js?v=14.0"></script>
+<script src="m-tower.js?v=14.0"></script>
+<script src="m-bags.js?v=14.0"></script>
+<script src="m-safety.js?v=14.0"></script>
+<script src="m-turn.js?v=14.0"></script>
+<script src="boot.js?v=14.0"></script>
+<script src="owners.js?v=14.0"></script>
+<script src="world.v14.js"></script>
 </body>
 </html>

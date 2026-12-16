@@ -67,7 +67,8 @@
   $('diveExit').innerHTML = ico('x'); $('diveExit').onclick = () => { Sound.ui(); World.exitDive(); paintHub(); };
   $('mapBtn').onclick = () => {
     openSheet(`<h3>${L('خريطة مطاري', 'Map')}</h3><p>${L('اضغط على أي مكان عشان تروح له', 'Tap a place to go there')}</p>${World.mapSVG()}
-      <div class="chips zones">${World.zones.map(z => `<button class="chip" data-z="${z.id}"><span class="dot" style="background:${z.c}"></span>${esc(tx(z.name))}</button>`).join('')}</div>`);
+      <div class="zHot">${World.zones.filter(z => z.hot).map(z => `<button class="zHotB" data-z="${z.id}" style="--zc:${z.c}"><span>${z.hot}</span>${esc(tx(z.name))}</button>`).join('')}</div>
+      <div class="chips zones">${World.zones.filter(z => !z.hot).map(z => `<button class="chip" data-z="${z.id}"><span class="dot" style="background:${z.c}"></span>${esc(tx(z.name))}</button>`).join('')}</div>`);
     document.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { World.teleport(b.dataset.z); closeSheet(); Sound.tone(600, 1200, .25, .04); });
     Sound.ui();
   };
