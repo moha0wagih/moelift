@@ -406,6 +406,14 @@ body.racing2 .useBtn.on{background:#9b6ad6;color:#fff;animation:usePulse 1s ease
 body.racing2 .useBtn.u2{display:none}
 body.racing2.coop .useBtn{right:auto;left:calc(50% - 130px)}body.racing2.coop .useBtn.u2{display:flex;left:auto;right:max(30px,env(safe-area-inset-right))}
 body.racing2.coop.swap .useBtn{left:auto;right:max(30px,env(safe-area-inset-right))}body.racing2.coop.swap .useBtn.u2{right:auto;left:calc(50% - 130px)}
+.netBtn svg{width:20px;height:20px}.netBtn.on{background:#43b883;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.7),inset 0 -3px 0 rgba(0,0,0,.12)}.netBtn i{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.netGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.netGrid .btn{width:100%;padding-inline:10px}
+.netCode{display:flex;justify-content:center;gap:12px;margin:16px 0 12px;direction:ltr}.netCode b{width:64px;height:80px;border-radius:18px;background:#fff;box-shadow:0 0 0 2px var(--line),inset 0 -5px 0 rgba(0,0,0,.06);display:grid;place-items:center;font:800 44px/1 Tajawal,system-ui;color:var(--ink)}
+.netCodeSm{letter-spacing:0;font-size:20px}
+.netIn{display:block;width:220px;margin:16px auto 12px;text-align:center;font:800 40px/1 Tajawal,system-ui;padding:12px 10px;border-radius:18px;border:0;background:#fff;box-shadow:0 0 0 2px var(--line),inset 0 -4px 0 rgba(0,0,0,.05);color:var(--ink);outline:none}
+.netIn:focus{box-shadow:0 0 0 3px #43b883}
+.netDot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#43b883;animation:netP 1.2s ease-in-out infinite;vertical-align:middle}@keyframes netP{50%{opacity:.25;transform:scale(.7)}}
+body.racing2 .netBtn{display:none}
 </style>
 </head>
 <body>
@@ -418,7 +426,7 @@ body.racing2.coop.swap .useBtn{left:auto;right:max(30px,env(safe-area-inset-righ
   <div class="tag" data-en="Little Journey Makers">صنّاع الرحلة الصغار</div>
   <button class="btn y" id="playBtn" style="font-size:24px;padding:18px 44px 14px" data-en="Let's play">يلا نلعب</button>
   <button class="langBtn" id="langT" aria-label="Language"></button>
-  <div class="credit">Designed by Mohammed Wagih · v12.0</div>
+  <div class="credit">Designed by Mohammed Wagih · v13.0</div>
 </section>
 
 <section class="screen" id="setup">
@@ -446,6 +454,7 @@ body.racing2.coop.swap .useBtn{left:auto;right:max(30px,env(safe-area-inset-righ
     <button class="round" id="sndBtn" aria-label="الصوت"></button>
     <button class="round langMini" id="langH" aria-label="Language"></button>
     <span class="grow"></span>
+    <button class="pill netBtn" id="netBtn" aria-label="Play with a friend"></button>
     <button class="pill invBtn" id="invBtn" aria-label="My bag"></button>
     <button class="pill" id="missBtn" aria-label="Missions"></button>
     <button class="pill" id="mapBtn" aria-label="Map"></button>
@@ -497,13 +506,13 @@ body.racing2.coop.swap .useBtn{left:auto;right:max(30px,env(safe-area-inset-righ
 <div class="sheet" id="sheet"><button class="round x" id="sheetX" aria-label="إغلاق"></button><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="core.js?v=12.0"></script>
-<script src="arcade.js?v=12.0"></script>
-<script src="m-tower.js?v=12.0"></script>
-<script src="m-bags.js?v=12.0"></script>
-<script src="m-safety.js?v=12.0"></script>
-<script src="m-turn.js?v=12.0"></script>
-<script src="boot.js?v=12.0"></script>
-<script src="world.v12.js"></script>
+<script src="core.js?v=13.0"></script>
+<script src="arcade.js?v=13.0"></script>
+<script src="m-tower.js?v=13.0"></script>
+<script src="m-bags.js?v=13.0"></script>
+<script src="m-safety.js?v=13.0"></script>
+<script src="m-turn.js?v=13.0"></script>
+<script src="boot.js?v=13.0"></script>
+<script src="world.v13.js"></script>
 </body>
 </html>

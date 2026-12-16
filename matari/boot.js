@@ -46,7 +46,7 @@
     paintHub(); paintDock(); show('hub');
   };
   $('meBtn').onclick = openSetup;
-  $('crewBtn').onclick = crewSheet;
+  $('crewBtn').onclick = crewSheet; $('netBtn').onclick = () => World.netSheet();
   // passport & map
   $('passBtn').onclick = () => {
     const list = World.stampsList();
