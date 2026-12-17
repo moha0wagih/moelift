@@ -5,7 +5,7 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   const font=u.host==='fonts.googleapis.com'||u.host==='fonts.gstatic.com';
   if(u.origin!==location.origin&&!font)return;
-  if(u.pathname.includes('/laila-bila-kalam/')||u.pathname.includes('/moeingo/'))return;
+  if(u.pathname.includes('/laila-bila-kalam/')||u.pathname.includes('/moeingo/')||u.pathname.includes('/kashta/'))return;
   e.respondWith(caches.open(C).then(async c=>{
     const key=r.mode==='navigate'?'./index.html':r;
     const hit=await c.match(key,{ignoreSearch:true});
