@@ -14,7 +14,7 @@
 if(!k){b.textContent='هذي الصفحة للقروب بس. افتح الرابط الكامل من قروب الكشتة.';return}
 try{const raw=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);window.KEY=key;
-const r=await fetch('app.bin?v=1797523416');if(!r.ok)throw 0;const d=new Uint8Array(await r.arrayBuffer());
+const r=await fetch('app.bin?v=1797523441');if(!r.ok)throw 0;const d=new Uint8Array(await r.arrayBuffer());
 const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12))));
 const s=document.createElement('style');s.textContent=o.css;document.head.append(s);window.PH=o.ph;window.ROOM=o.room;b.remove();const j=document.createElement('script');j.textContent=o.js;document.body.append(j)}
 catch(e){b.textContent='ما قدرنا نفتح الصفحة. تأكد من النت، وافتح الرابط الكامل من القروب مرة ثانية.'}})()</script></body></html>
