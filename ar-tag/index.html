@@ -142,6 +142,8 @@ body.playing #ui{display:block}
 .ab-lab{position:absolute;bottom:calc(200px + var(--sab));right:calc(100px + var(--sar));width:100px;text-align:center;font-size:11px;font-weight:700;color:#e9e5de;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 #scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 0,transparent 31vh,rgba(0,0,0,.94) 31.5vh)}
 #scope.on{display:block}
+#ui > *:not(#scope){z-index:2}
+#scope{z-index:1}
 #quit{width:44px;height:44px;top:calc(56px + var(--sat));right:calc(14px + var(--sar));border-radius:14px}
 .ctrl svg{width:50%;height:50%}
 #banner{position:absolute;top:38%;left:0;right:0;text-align:center;font-size:56px;font-weight:800;text-shadow:0 4px 30px rgba(0,0,0,.8);opacity:0;transition:opacity .2s}
@@ -244,7 +246,7 @@ body:not(.playing) .fs-btn{top:calc(14px + var(--sat))}
     <button class="btn" id="bSolo">تدريب فردي <small>SOLO</small></button>
   </div>
   <div class="note">مبارزات ١ ضد ١ بالكاميرا، والخسران يطلع. آخر واحد يبقى ياخذ الفكتوري.<br>حتى ٥ لاعبين في الغرفة.</div>
-  <div class="credit">Designed by Mohammed Wagih · v1.3</div>
+  <div class="credit">Designed by Mohammed Wagih · v1.4</div>
 </section>
 
 <!-- LOBBY -->
@@ -282,6 +284,6 @@ addEventListener('error',function(e){var el=document.getElementById('homeErr');i
 addEventListener('unhandledrejection',function(e){var el=document.getElementById('homeErr');if(el)el.textContent='خطأ: '+((e.reason&&e.reason.message)||e.reason||'')});
 </script>
 <script src="vendor/mqtt.min.js"></script>
-<script type="module" src="game.js?v=130"></script>
+<script type="module" src="game.js?v=140"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 // آخر واحد · LAST ONE — AR duels in the browser
-// Designed by Mohammed Wagih · v1.3
+// Designed by Mohammed Wagih · v1.4
 import * as THREE from './vendor/three.module.min.js';
 
-const VERSION = '1.3';
+const VERSION = '1.4';
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const now = () => performance.now();
