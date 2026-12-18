@@ -55,7 +55,7 @@ body.playing #cam,body.playing #gl,body.playing #hud{display:block}
 .btn.primary small{color:rgba(255,255,255,.75)}
 .btn[disabled]{opacity:.35;pointer-events:none}
 .row{display:flex;gap:10px}
-.code-in{flex:1;height:60px;border-radius:18px;background:#12151a;border:1px solid var(--line);color:var(--ink);
+.code-in{flex:1;min-width:0;width:100%;height:60px;border-radius:18px;background:#12151a;border:1px solid var(--line);color:var(--ink);
   text-align:center;font-size:26px;font-weight:800;direction:ltr;outline:none}
 .code-in:focus{border-color:var(--accent)}
 .note{font-size:13px;color:var(--muted);text-align:center;line-height:1.8;margin-top:18px;max-width:340px}
@@ -239,6 +239,10 @@ body.playing #ui{display:block}
   <div class="watch" id="watchBody"></div>
 </section>
 
+<script>
+addEventListener('error',function(e){var el=document.getElementById('homeErr');if(el)el.textContent='خطأ: '+(e.message||e.error||'')});
+addEventListener('unhandledrejection',function(e){var el=document.getElementById('homeErr');if(el)el.textContent='خطأ: '+((e.reason&&e.reason.message)||e.reason||'')});
+</script>
 <script src="vendor/mqtt.min.js"></script>
 <script type="module" src="game.js"></script>
 </body>
