@@ -78,7 +78,7 @@ input.codein{direction:ltr;width:100%;font-family:inherit;font-weight:800;font-s
 #fire.on{transform:scale(.94);filter:brightness(1.15)}
 #banner{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;pointer-events:none}
 #banner.on{display:flex}
-#banner span{font-weight:800;font-size:min(26vw,160px);color:#fff;text-shadow:0 6px 40px rgba(0,0,0,.6)}
+#banner span{font-weight:800;font-size:min(26vw,30vh,150px);color:#fff;text-shadow:0 6px 40px rgba(0,0,0,.6)}
 .toast{position:fixed;top:calc(70px + var(--sat));left:50%;transform:translateX(-50%);z-index:40;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:10px 18px;border-radius:14px;font-weight:700;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
 .result{font-size:clamp(40px,9vw,64px);font-weight:800;margin:0}
@@ -87,6 +87,16 @@ input.codein{direction:ltr;width:100%;font-family:inherit;font-weight:800;font-s
 label.set{display:block;text-align:right;margin:16px 0 6px;font-weight:700}
 input[type=range]{width:100%;accent-color:var(--y)}
 .mini{font-size:13px;color:#8b9bb0}
+.seg{display:flex;gap:4px;margin-top:22px;padding:4px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.seg button{flex:1;background:transparent;color:#9fb0c3;padding:11px 8px;font-size:15px;border-radius:12px}
+.seg button.on{background:#fff;color:#0b0f14}
+.modecard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:right;background:rgba(255,255,255,.06);color:#fff;border:1px solid var(--line);padding:16px 18px;white-space:normal}
+.modecard b{font-size:20px;font-weight:800;color:var(--y)}
+.modecard span{font-size:14px;font-weight:500;color:#9fb0c3;line-height:1.5}
+.modecard.alt b{color:var(--g)}
+#pStage{position:fixed;top:calc(60px + var(--sat));left:50%;transform:translateX(-50%);display:none}
+#pStage.on{display:flex}
+.cnt{direction:ltr;font-weight:800}
 @media (max-height:520px){
   .title{font-size:34px}.sub{font-size:13px;margin-top:6px}.btns{margin-top:14px;gap:8px}
   button,.btn{padding:11px 16px;font-size:16px}.sheet{padding:16px}label.set{margin:8px 0 4px}.en{margin-top:8px}
@@ -107,13 +117,27 @@ input[type=range]{width:100%;accent-color:var(--y)}
   <div class="panel">
     <h1 class="title">حُرّاس <span class="fal">الصقر</span></h1>
     <p class="sub">دبابتك تحمي صقرك، ودبابة خصمك تحاول تدمّره.<br>الساحة تطلع فوق الطاولة قدامكم.</p>
-    <div class="btns">
+    <div class="seg" id="camSeg"><button data-cam="1">على الطاولة بالكاميرا</button><button data-cam="0">بدون كاميرا</button></div>
+    <div class="btns" style="margin-top:14px">
       <button id="bHost">أنشئ غرفة</button>
       <button class="ghost" id="bJoin">ادخل غرفة صديقك</button>
-      <button class="ghost" id="bSolo">تدريب ضد الكمبيوتر</button>
+      <button class="ghost" id="bSolo">العب لوحدك</button>
     </div>
     <span class="en">FALCON GUARDS · AR TABLE BATTLE</span>
-    <div class="credit" id="credit">Designed by Mohammed Wagih · v1.0</div>
+    <div class="credit" id="credit">Designed by Mohammed Wagih · v1.1</div>
+  </div>
+</section>
+
+<!-- MODE -->
+<section class="screen bgdim" id="sMode">
+  <div class="panel">
+    <h2 class="title" style="font-size:32px">اختر الطور</h2>
+    <div class="btns">
+      <button class="modecard" id="mVersus"><b>مواجهة</b><span id="mVersusSub"></span></button>
+      <button class="modecard" id="mStages"><b>المراحل</b><span id="mStagesSub"></span></button>
+      <button class="modecard alt" id="mContinue"><b id="mContTitle"></b><span>تبدأ من آخر مرحلة وصلتها</span></button>
+      <button class="ghost" data-home>رجوع</button>
+    </div>
   </div>
 </section>
 
@@ -200,6 +224,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
       <button class="iconbtn" id="bSet" aria-label="الإعدادات"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </div>
+  <div class="pill" id="pStage"><span id="stageTxt">المرحلة 1</span><span style="opacity:.35">|</span><span>باقي</span><span class="cnt" id="enemyLeft">0</span></div>
   <div id="pad"><span class="ar u"></span><span class="ar d"></span><span class="ar l"></span><span class="ar r"></span></div>
   <button id="fire">FIRE</button>
 </div>
