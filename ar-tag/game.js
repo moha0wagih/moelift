@@ -178,7 +178,12 @@ window.addEventListener('pointerup', () => { dragging = null; });
    THREE — world scene (drones) + weapon scene
    ========================================================= */
 const glCanvas = $('gl');
-const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+let renderer, HAS_GL = true;
+try { renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+catch (e) { // no WebGL: keep menus + multiplayer working, skip 3D drawing
+  console.warn('WebGL unavailable', e); HAS_GL = false;
+  renderer = { setPixelRatio() {}, setClearColor() {}, setSize() {}, clear() {}, clearDepth() {}, render() {} };
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -187,6 +192,7 @@ renderer.autoClear = false;
 
 // studio-like environment for believable metal reflections
 function makeEnv() {
+  if (!HAS_GL) return null;
   const s = new THREE.Scene();
   const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true }));
   const pos = sky.geometry.attributes.position, col = [];
