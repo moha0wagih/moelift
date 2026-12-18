@@ -90,18 +90,19 @@ body.playing #cam,body.playing #gl,body.playing #hud{display:block}
 .st i b{display:block;height:100%;background:#d9d5ce}
 .pl .wpn{font-size:12px;color:var(--accent2);font-weight:700;margin-inline-start:6px}
 
-@media (orientation:landscape) and (max-height:520px){
-  .weapons{grid-template-columns:repeat(5,1fr);max-width:900px;gap:8px}
-  .wp{padding:10px}.wp .wd{display:none}.wp .wn{font-size:16px}
-  .brand{margin-bottom:18px}.brand .ar{font-size:42px}
-  .screen{padding-top:calc(14px + var(--sat))}
-  .room-code{font-size:44px}.room-label{margin-bottom:4px}
-  .players{flex-direction:row;flex-wrap:wrap;max-width:900px;margin:14px 0 12px;gap:6px}
-  .pl{flex:1 1 150px;height:42px;font-size:15px;padding:0 12px}
-  .pl .tag{font-size:11px}
-  #sLobby .stack{flex-direction:row;max-width:900px}#sLobby .stack .btn{flex:1;height:52px}
-  #sLobby .note{margin-top:10px}
-}
+/* short stage (phone held sideways) */
+body.compact .weapons{grid-template-columns:repeat(5,1fr);max-width:900px;gap:8px}
+body.compact .wp{padding:10px}body.compact .wp .wd{display:none}body.compact .wp .wn{font-size:16px}
+body.compact .brand{margin-bottom:18px}body.compact .brand .ar{font-size:42px}
+body.compact .screen{padding-top:calc(14px + var(--sat))}
+body.compact .room-code{font-size:44px}body.compact .room-label{margin-bottom:4px}
+body.compact .players{flex-direction:row;flex-wrap:wrap;max-width:900px;margin:14px 0 12px;gap:6px}
+body.compact .pl{flex:1 1 150px;height:42px;font-size:15px;padding:0 12px}
+body.compact .pl .tag{font-size:11px}
+body.compact #sLobby .stack{flex-direction:row;max-width:900px}body.compact #sLobby .stack .btn{flex:1;height:52px}
+body.compact #sLobby .note{margin-top:10px}
+body.compact #sHome .note{display:none}
+body.compact .brand .en{margin-top:8px}
 /* bracket / spectator */
 .watch{width:100%;max-width:520px}
 .vs{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:10px 0 24px}
@@ -129,17 +130,20 @@ body.playing #ui{display:block}
 .ammo{position:absolute;bottom:calc(16px + var(--sab));left:calc(130px + var(--sal));font-size:30px;font-weight:800;text-shadow:0 2px 10px rgba(0,0,0,.8)}
 .ammo small{font-size:15px;color:#d7d3cc;font-weight:700}
 .ctrl{position:absolute;pointer-events:auto;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  background:rgba(14,16,20,.42);border:1.5px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.ctrl:active{background:rgba(255,74,61,.5)}
+  background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2);
+  box-shadow:0 0 0 1px rgba(0,0,0,.35),0 2px 14px rgba(0,0,0,.35)}
+.ctrl svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.ctrl:active{background:rgba(255,74,61,.75);transform:scale(.95)}
+#fire,#fire2{background:rgba(255,74,61,.55);border-color:#fff}
 #fire{width:96px;height:96px;bottom:calc(26px + var(--sab));right:calc(28px + var(--sar))}
 #fire2{width:78px;height:78px;bottom:calc(26px + var(--sab));left:calc(26px + var(--sal))}
 #reload{width:52px;height:52px;bottom:calc(132px + var(--sab));right:calc(50px + var(--sar))}
 #ability{width:62px;height:62px;bottom:calc(132px + var(--sab));right:calc(118px + var(--sar));overflow:visible}
-#ability.ready{border-color:var(--accent2);box-shadow:0 0 18px rgba(255,181,71,.45)}
+#ability.ready{border-color:var(--accent2);background:rgba(255,181,71,.35);box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 18px rgba(255,181,71,.55)}
 #ability.active{background:rgba(255,181,71,.45)}
 #ability .cd{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px)}
 #abIcon{direction:ltr;unicode-bidi:isolate;font-size:13px;font-weight:800;line-height:1.1;text-align:center}
-.ab-lab{position:absolute;bottom:calc(200px + var(--sab));right:calc(100px + var(--sar));width:100px;text-align:center;font-size:11px;font-weight:700;color:#e9e5de;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.ab-lab{text-shadow:0 1px 4px #000,0 0 10px rgba(0,0,0,.8);position:absolute;bottom:calc(200px + var(--sab));right:calc(100px + var(--sar));width:100px;text-align:center;font-size:11px;font-weight:700;color:#e9e5de;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 #scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 0,transparent 31vh,rgba(0,0,0,.94) 31.5vh)}
 #scope.on{display:block}
 #ui > *:not(#scope){z-index:2}
@@ -157,7 +161,7 @@ body.playing #ui{display:block}
 #rotate{position:fixed;inset:0;background:#0b0d10;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:50;text-align:center;padding:30px}
 #rotate svg{width:84px;height:84px;animation:rot 2.2s ease-in-out infinite}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-@media (orientation:portrait){body.playing #rotate{display:flex}}
+
 
 #loading{position:fixed;inset:0;background:rgba(11,13,16,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:60}
 #loading.on{display:flex}
@@ -166,12 +170,12 @@ body.playing #ui{display:block}
 
 /* fullscreen button + iPhone guide */
 .fs-btn{position:fixed;z-index:40;width:44px;height:44px;border-radius:14px;display:none;align-items:center;justify-content:center;
-  top:calc(56px + var(--sat));left:calc(14px + var(--sal));background:rgba(14,16,20,.42);border:1.5px solid rgba(255,255,255,.28);
+  top:calc(56px + var(--sat));left:calc(14px + var(--sal));background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.35);
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .fs-btn svg{width:22px;height:22px}
 .fs-btn .ex{display:none}
 .fs-btn.is-fs .en{display:none}.fs-btn.is-fs .ex{display:block}
-@media (orientation:landscape){body:not(.standalone) .fs-btn{display:flex}}
+body:not(.standalone) .fs-btn{display:flex}
 body:not(.playing) .fs-btn{top:calc(14px + var(--sat))}
 #fsGuide{position:fixed;inset:0;z-index:70;background:rgba(8,9,12,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 #fsGuide.on{display:flex}
@@ -180,11 +184,22 @@ body:not(.playing) .fs-btn{top:calc(14px + var(--sat))}
 #fsGuide li{background:#14171c;border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:15px;font-weight:700;display:flex;gap:12px;align-items:center;text-align:right}
 #fsGuide li b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:13px}
 #fsGuide .sub-msg{max-width:420px}
+
+#ask{position:fixed;inset:0;z-index:80;background:rgba(6,7,9,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:24px}
+#ask.on{display:flex}
+#ask .box{width:100%;max-width:360px;background:#15181d;border:1px solid var(--line);border-radius:22px;padding:22px 20px 18px;text-align:center}
+#ask .q{font-size:21px;font-weight:800;margin-bottom:6px}
+#ask .d{font-size:14px;color:var(--muted);margin-bottom:18px;line-height:1.7}
+#ask .row .btn{flex:1;justify-content:center;height:54px}
+
+#stage{position:fixed;left:0;top:0;width:100%;height:100%;transform-origin:0 0;overflow:hidden}
+#stage .screen,#stage #gl,#stage #hud,#stage #ui,#stage #loading,#stage #ask,#stage #fsGuide{position:absolute}
 </style>
 </head>
 <body>
 
 <video id="cam" playsinline muted autoplay></video>
+<div id="stage">
 <canvas id="gl"></canvas>
 <canvas id="hud"></canvas>
 
@@ -228,6 +243,9 @@ body:not(.playing) .fs-btn{top:calc(14px + var(--sat))}
   <div class="stack" style="margin-top:8px"><button class="btn primary" id="fsGuideOk" style="justify-content:center">تمام</button></div>
 </div>
 
+<div id="ask"><div class="box"><div class="q" id="askQ"></div><div class="d" id="askD"></div>
+  <div class="row"><button class="btn" id="askNo">كمّل اللعب</button><button class="btn primary" id="askYes">اطلع</button></div></div></div>
+
 <div id="loading"><div class="spin"></div><div id="loadMsg" style="font-size:15px;color:#cfcbc4">جاري التجهيز…</div></div>
 
 <!-- HOME -->
@@ -246,7 +264,7 @@ body:not(.playing) .fs-btn{top:calc(14px + var(--sat))}
     <button class="btn" id="bSolo">تدريب فردي <small>SOLO</small></button>
   </div>
   <div class="note">مبارزات ١ ضد ١ بالكاميرا، والخسران يطلع. آخر واحد يبقى ياخذ الفكتوري.<br>حتى ٥ لاعبين في الغرفة.</div>
-  <div class="credit">Designed by Mohammed Wagih · v1.4</div>
+  <div class="credit">Designed by Mohammed Wagih · v1.6</div>
 </section>
 
 <!-- LOBBY -->
@@ -279,11 +297,13 @@ body:not(.playing) .fs-btn{top:calc(14px + var(--sat))}
   <div class="watch" id="watchBody"></div>
 </section>
 
+</div><!-- /stage -->
+
 <script>
 addEventListener('error',function(e){var el=document.getElementById('homeErr');if(el)el.textContent='خطأ: '+(e.message||e.error||'')});
 addEventListener('unhandledrejection',function(e){var el=document.getElementById('homeErr');if(el)el.textContent='خطأ: '+((e.reason&&e.reason.message)||e.reason||'')});
 </script>
 <script src="vendor/mqtt.min.js"></script>
-<script type="module" src="game.js?v=140"></script>
+<script type="module" src="game.js?v=160"></script>
 </body>
 </html>

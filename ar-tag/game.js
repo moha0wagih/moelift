@@ -1,8 +1,8 @@
 // آخر واحد · LAST ONE — AR duels in the browser
-// Designed by Mohammed Wagih · v1.4
+// Designed by Mohammed Wagih · v1.6
 import * as THREE from './vendor/three.module.min.js';
 
-const VERSION = '1.4';
+const VERSION = '1.6';
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const now = () => performance.now();
@@ -155,8 +155,15 @@ async function requestMotion() {
 window.addEventListener('deviceorientation', (e) => {
   if (e.alpha == null) return;
   motion.alpha = e.alpha; motion.beta = e.beta; motion.gamma = e.gamma; motion.ok = true;
+  if (LAND.rotated && e.gamma != null && Math.abs(e.gamma) > 55 && Math.abs(e.beta) < 50) {
+    const a = e.gamma < 0 ? 90 : -90; // top of the phone to the left → 90, to the right → -90
+    if (a !== LAND.a) { LAND.a = a; if (typeof resize === 'function') resize(); }
+  }
 });
-const screenAngle = () => (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : (window.orientation || 0));
+const sysAngle = () => (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : (window.orientation || 0));
+// the whole game is landscape-only: when the page is portrait, the stage is rotated ±90° and the sensors use that angle
+const LAND = { rotated: false, a: 90 };
+const screenAngle = () => (LAND.rotated ? LAND.a : sysAngle());
 const _zee = new THREE.Vector3(0, 0, 1), _eul = new THREE.Euler(), _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
 function deviceQuat(q) {
   const D = THREE.MathUtils.DEG2RAD;
@@ -444,6 +451,15 @@ bindHold($('fire'), pressFire, releaseFire);
 bindHold($('fire2'), pressFire, releaseFire);
 bindHold($('reload'), () => startReload(), () => {});
 bindHold($('ability'), () => useAbility(), () => {});
+// styled yes/no dialog (replaces the browser's confirm)
+function ask(q, d, yesLabel = 'اطلع') {
+  return new Promise((res) => {
+    $('askQ').textContent = q; $('askD').textContent = d; $('askYes').textContent = yesLabel; $('ask').classList.add('on');
+    W.triggerHeld = false;
+    const done = (v) => { $('ask').classList.remove('on'); $('askYes').onclick = $('askNo').onclick = null; res(v); };
+    $('askYes').onclick = () => done(true); $('askNo').onclick = () => done(false);
+  });
+}
 $('quit').addEventListener('click', () => mode.quit());
 window.addEventListener('keydown', (e) => {
   if (!document.body.classList.contains('playing')) return;
@@ -461,13 +477,24 @@ document.addEventListener('dblclick', (e) => e.preventDefault());
 const hud = $('hud'), hx = hud.getContext('2d');
 let VW = innerWidth, VH = innerHeight, DPR = Math.min(devicePixelRatio, 2);
 function resize() {
-  VW = innerWidth; VH = innerHeight; DPR = Math.min(devicePixelRatio, 2);
+  const PW = innerWidth, PH = innerHeight, st = document.getElementById('stage');
+  if (PH > PW) { // page is portrait → keep the game landscape by rotating the stage
+    if (!LAND.rotated) { const sa = sysAngle(); if (sa === 90 || sa === -90 || sa === 270) LAND.a = sa === 270 ? -90 : sa; }
+    LAND.rotated = true; VW = PH; VH = PW;
+    st.style.width = VW + 'px'; st.style.height = VH + 'px';
+    st.style.transform = LAND.a === 90 ? `translate(${PW}px,0) rotate(90deg)` : `translate(0,${PH}px) rotate(-90deg)`;
+  } else {
+    const sa = sysAngle(); if (sa === 90 || sa === -90 || sa === 270) LAND.a = sa === 270 ? -90 : sa;
+    LAND.rotated = false; VW = PW; VH = PH; st.style.width = '100%'; st.style.height = '100%'; st.style.transform = '';
+  }
+  document.body.classList.toggle('compact', VH <= 520);
+  DPR = Math.min(devicePixelRatio, 2);
   renderer.setSize(VW, VH, false); hud.width = VW * DPR; hud.height = VH * DPR;
   cam3.aspect = VW / VH; gunCam.aspect = VW / VH;
   // narrow the vertical fov in landscape to match a phone's main camera
   cam3.fov = VW > VH ? 44 : 66; cam3.updateProjectionMatrix(); gunCam.updateProjectionMatrix();
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200)); resize();
 let hitMarker = { t: 0, head: false, kill: false };
 function drawCrosshair(target) {
   const cx = VW / 2, cy = VH / 2, k = W.key;
@@ -650,7 +677,7 @@ const solo = {
     this.drones.push({ obj, hp: 30 + this.wave * 4, yaw, dist, h: obj.position.y, phase: rnd(0, 6), nextShot: now() + rnd(2500, 4200), hit: 0 });
   },
   frame(t, dt) {
-    if (this.over) return;
+    if (this.over || $('ask').classList.contains('on')) return;
     if (this.toSpawn > 0 && t > this.spawnAt) { this.spawn(); this.toSpawn--; this.spawnAt = t + rnd(700, 1500); }
     const me = new THREE.Vector3(0, 0, 0);
     for (const d of this.drones) {
@@ -765,7 +792,7 @@ $('bSoloGo').addEventListener('click', async () => {
   equip(soloPick); setPlaying(true); resize();
   $('hpEn').style.visibility = 'hidden';
   Object.assign(mode, { kind: 'solo', onShot: () => solo.onShot(), onAbility: (id) => solo.onAbility(id), frame: (t, dt) => solo.frame(t, dt), drawHud: () => solo.drawHud(),
-    quit: () => { exitPlay(); show('sSolo'); soloNote(solo.score); } });
+    quit: async () => { if (await ask('تبغى تطلع من التدريب؟', 'نتيجتك في هذي الجولة ما بتنحفظ.') && mode.kind === 'solo') { exitPlay(); show('sSolo'); soloNote(solo.score); } } });
   solo.start();
 });
 document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => show('sHome')));
@@ -794,8 +821,15 @@ const detector = {
     if (!this.od || !video.videoWidth || t - this.lastRun < 75) return;
     this.lastRun = t; const ts = Math.max(this.lastTs + 1, t); this.lastTs = ts;
     try {
-      const r = this.od.detectForVideo(video, ts);
-      const vw = video.videoWidth, vh = video.videoHeight, s = Math.max(VW / vw, VH / vh), ox = (VW - vw * s) / 2, oy = (VH - vh * s) / 2;
+      let src = video, vw = video.videoWidth, vh = video.videoHeight;
+      if (LAND.rotated) { // turn the camera frame so people stand upright in the stage's (landscape) frame
+        const c = this.rc || (this.rc = document.createElement('canvas')), k = Math.min(1, 640 / Math.max(vw, vh));
+        c.width = Math.round(vh * k); c.height = Math.round(vw * k);
+        const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.translate(c.width / 2, c.height / 2); g.rotate(-LAND.a * Math.PI / 180);
+        g.drawImage(video, -vw * k / 2, -vh * k / 2, vw * k, vh * k); src = c; vw = c.width; vh = c.height;
+      }
+      const r = this.od.detectForVideo(src, ts);
+      const s = Math.max(VW / vw, VH / vh), ox = (VW - vw * s) / 2, oy = (VH - vh * s) / 2;
       this.boxes = r.detections.map((d) => ({ x: d.boundingBox.originX * s + ox, y: d.boundingBox.originY * s + oy, w: d.boundingBox.width * s, h: d.boundingBox.height * s, score: d.categories[0].score }));
     } catch (e) { console.warn(e); }
   },
@@ -1084,7 +1118,7 @@ const duel = {
     equip(me ? me.weapon : this.myWeapon);
     startCamera(); setPlaying(true); resize(); $('hpEn').style.visibility = 'visible';
     Object.assign(mode, { kind: 'duel', onShot: () => this.onShot(), onAbility: (id) => this.onAbility(id), frame: (t) => this.frame(t), drawHud: () => this.drawHud(),
-      quit: () => { if (confirm('تبغى تنسحب؟ بتخسر المبارزة.')) this.leave(); } });
+      quit: async () => { if (await ask('تبغى تنسحب؟', 'لو طلعت الحين بتخسر المبارزة وتطلع من البطولة.', 'انسحب')) this.leave(); } });
   },
   exitGame() { if (!this.inGame) return; this.inGame = false; exitPlay(); },
   renderFight(changed) {
