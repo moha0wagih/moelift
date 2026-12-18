@@ -1,11 +1,11 @@
-const C='moelift-v6';
+const C='moelift-v7';
 const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('moelift-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   const font=u.host==='fonts.googleapis.com'||u.host==='fonts.gstatic.com';
   if(u.origin!==location.origin&&!font)return;
-  if(u.pathname.includes('/laila-bila-kalam/')||u.pathname.includes('/moeingo/')||u.pathname.includes('/kashta/')||u.pathname.includes('/ar-tag/')||u.pathname.includes('/alula/'))return;
+  if(u.pathname.includes('/laila-bila-kalam/')||u.pathname.includes('/moeingo/')||u.pathname.includes('/kashta/')||u.pathname.includes('/ar-tag/')||u.pathname.includes('/alula/')||u.pathname.includes('/falcon-guards/'))return;
   e.respondWith(caches.open(C).then(async c=>{
     const key=r.mode==='navigate'?'./index.html':r;
     const hit=await c.match(key,{ignoreSearch:true});

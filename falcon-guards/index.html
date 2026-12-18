@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0f14">
+<title>حُرّاس الصقر · Falcon Guards</title>
+<style>
+@font-face{font-family:Tajawal;font-weight:400;src:url(fonts/tajawal-arabic-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Tajawal;font-weight:500;src:url(fonts/tajawal-arabic-500-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Tajawal;font-weight:700;src:url(fonts/tajawal-arabic-700-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Tajawal;font-weight:800;src:url(fonts/tajawal-arabic-800-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Tajawal;font-weight:400;src:url(fonts/tajawal-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF}
+@font-face{font-family:Tajawal;font-weight:500;src:url(fonts/tajawal-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF}
+@font-face{font-family:Tajawal;font-weight:700;src:url(fonts/tajawal-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF}
+@font-face{font-family:Tajawal;font-weight:800;src:url(fonts/tajawal-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF}
+:root{--y:#FFD23F;--g:#2ED47A;--r:#FF4D4F;--b:#3E8BFF;--ink:#0b0f14;--glass:rgba(14,18,24,.72);--line:rgba(255,255,255,.12);
+--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#05070a;color:#fff;font-family:Tajawal,system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
+#cam,#gl{position:fixed;inset:0;width:100%;height:100%}
+#cam{object-fit:cover;background:#05070a}
+#gl{display:block}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:calc(20px + var(--sat)) calc(20px + var(--sar)) calc(20px + var(--sab)) calc(20px + var(--sal));z-index:20}
+.screen.on{display:flex}
+.bgdim{background:radial-gradient(120% 90% at 50% 0%,#1a2433 0%,#0b0f14 55%,#05070a 100%)}
+.panel{width:min(440px,100%);text-align:center}
+.title{font-weight:800;font-size:clamp(34px,7vw,54px);line-height:1.05;margin:0;letter-spacing:0}
+.title .fal{color:var(--y)}
+.sub{margin:10px 0 0;color:#9fb0c3;font-size:15px;line-height:1.6}
+.en{direction:ltr;text-align:left;display:block;font-weight:700;font-size:13px;color:#6f8297;margin-top:14px;text-align:center}
+.btns{display:flex;flex-direction:column;gap:12px;margin-top:28px}
+.row{display:flex;gap:12px}
+.row>*{flex:1}
+button,.btn{white-space:nowrap;font-family:inherit;font-weight:700;font-size:17px;border:0;border-radius:16px;padding:15px 18px;color:#0b0f14;background:var(--y);cursor:pointer;transition:transform .12s,opacity .2s}
+button:active{transform:scale(.97)}
+button.ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line)}
+button.green{background:var(--g)}
+button[disabled]{opacity:.45}
+.credit{text-align:center;direction:ltr;font-size:11px;color:#56677a;margin-top:6px}
+.code{direction:ltr;font-weight:800;font-size:64px;letter-spacing:10px;color:var(--y);margin:8px 0}
+input.codein{direction:ltr;width:100%;font-family:inherit;font-weight:800;font-size:40px;letter-spacing:12px;text-align:center;padding:12px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;outline:none;-webkit-user-select:text;user-select:text}
+.note{color:#9fb0c3;font-size:14px;margin-top:14px;min-height:20px}
+.err{color:#ff8a8c}
+.spinner{width:22px;height:22px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--y);border-radius:50%;animation:sp 1s linear infinite;display:inline-block;vertical-align:middle;margin-inline-start:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* calibration */
+#cal{position:fixed;inset:0;z-index:15;display:none;pointer-events:none}
+#cal.on{display:block}
+.card{position:fixed;top:calc(14px + var(--sat));right:calc(14px + var(--sar));display:flex;align-items:center;gap:14px;background:rgba(245,243,236,.94);color:#111;border-radius:18px;padding:12px 18px;max-width:min(380px,calc(100% - 28px));box-shadow:0 0 0 1px rgba(0,0,0,.05)}
+.card b{font-size:18px;line-height:1.3;font-weight:800}
+.card svg{flex:0 0 auto}
+#Lguide{position:fixed;width:120px;height:120px;transform:translate(-14px,-106px)}
+#cross{position:fixed;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%)}
+.calbtn{position:fixed;bottom:calc(18px + var(--sab));left:50%;transform:translateX(-50%);pointer-events:auto;min-width:220px;font-size:18px}
+.calbtn:active{transform:translateX(-50%) scale(.97)}
+.calback{position:fixed;bottom:calc(18px + var(--sab));left:calc(16px + var(--sal));pointer-events:auto;font-size:15px;padding:12px 16px}
+/* hud */
+#hud{position:fixed;inset:0;z-index:12;display:none;pointer-events:none}
+#hud.on{display:block}
+.hudtop{position:fixed;top:calc(10px + var(--sat));left:calc(12px + var(--sal));right:calc(12px + var(--sar));display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{display:flex;align-items:center;gap:8px;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%}
+.lives{display:flex;gap:4px;direction:ltr}
+.lives i{width:14px;height:10px;border-radius:3px;background:currentColor;opacity:.25;display:block}
+.lives i.on{opacity:1}
+.iconbtn{pointer-events:auto;width:42px;height:42px;padding:0;border-radius:50%;background:var(--glass);border:1px solid var(--line);color:#fff;display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#pad{position:fixed;left:calc(22px + var(--sal));bottom:calc(22px + var(--sab));width:168px;height:168px;border-radius:50%;pointer-events:auto;touch-action:none;background:radial-gradient(circle,rgba(255,255,255,.10) 0 30%,rgba(14,18,24,.55) 31% 100%);border:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#pad .ar{position:absolute;width:0;height:0;border:13px solid transparent;opacity:.55;transition:opacity .08s}
+#pad .ar.on{opacity:1}
+#pad .u{left:50%;top:14px;transform:translateX(-50%);border-bottom:18px solid #fff;border-top:0}
+#pad .d{left:50%;bottom:14px;transform:translateX(-50%);border-top:18px solid #fff;border-bottom:0}
+#pad .l{top:50%;left:14px;transform:translateY(-50%);border-right:18px solid #fff;border-left:0}
+#pad .r{top:50%;right:14px;transform:translateY(-50%);border-left:18px solid #fff;border-right:0}
+#fire{position:fixed;right:calc(26px + var(--sar));bottom:calc(30px + var(--sab));width:132px;height:132px;border-radius:50%;pointer-events:auto;touch-action:none;background:var(--r);color:#fff;font-weight:800;font-size:22px;letter-spacing:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.2);direction:ltr;font-family:Tajawal,sans-serif}
+#fire.on{transform:scale(.94);filter:brightness(1.15)}
+#banner{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;pointer-events:none}
+#banner.on{display:flex}
+#banner span{font-weight:800;font-size:min(26vw,160px);color:#fff;text-shadow:0 6px 40px rgba(0,0,0,.6)}
+.toast{position:fixed;top:calc(70px + var(--sat));left:50%;transform:translateX(-50%);z-index:40;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:10px 18px;border-radius:14px;font-weight:700;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+.result{font-size:clamp(40px,9vw,64px);font-weight:800;margin:0}
+.result.win{color:var(--y)}
+.sheet{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:24px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+label.set{display:block;text-align:right;margin:16px 0 6px;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--y)}
+.mini{font-size:13px;color:#8b9bb0}
+@media (max-height:520px){
+  .title{font-size:34px}.sub{font-size:13px;margin-top:6px}.btns{margin-top:14px;gap:8px}
+  button,.btn{padding:11px 16px;font-size:16px}.sheet{padding:16px}label.set{margin:8px 0 4px}.en{margin-top:8px}
+  .code{font-size:48px}
+}
+@media (orientation:portrait) and (max-width:700px){
+  #pad{width:150px;height:150px}
+  #fire{width:116px;height:116px}
+}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="gl"></canvas>
+
+<!-- HOME -->
+<section class="screen bgdim on" id="sHome">
+  <div class="panel">
+    <h1 class="title">حُرّاس <span class="fal">الصقر</span></h1>
+    <p class="sub">دبابتك تحمي صقرك، ودبابة خصمك تحاول تدمّره.<br>الساحة تطلع فوق الطاولة قدامكم.</p>
+    <div class="btns">
+      <button id="bHost">أنشئ غرفة</button>
+      <button class="ghost" id="bJoin">ادخل غرفة صديقك</button>
+      <button class="ghost" id="bSolo">تدريب ضد الكمبيوتر</button>
+    </div>
+    <span class="en">FALCON GUARDS · AR TABLE BATTLE</span>
+    <div class="credit" id="credit">Designed by Mohammed Wagih · v1.0</div>
+  </div>
+</section>
+
+<!-- HOST WAIT -->
+<section class="screen bgdim" id="sHostWait">
+  <div class="panel">
+    <p class="sub">رمز الغرفة</p>
+    <div class="code" id="hostCode">····</div>
+    <div class="note" id="hostNote">جاري تجهيز الغرفة<span class="spinner"></span></div>
+    <div class="btns"><button class="ghost" data-home>رجوع</button></div>
+  </div>
+</section>
+
+<!-- JOIN -->
+<section class="screen bgdim" id="sJoin">
+  <div class="panel">
+    <p class="sub">اكتب رمز غرفة صديقك</p>
+    <input class="codein" id="joinCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+    <div class="note" id="joinNote"></div>
+    <div class="btns"><button id="bJoinGo">دخول</button><button class="ghost" data-home>رجوع</button></div>
+  </div>
+</section>
+
+<!-- PERMISSIONS -->
+<section class="screen bgdim" id="sPerm">
+  <div class="panel">
+    <h2 class="title" style="font-size:34px">جاهزين؟</h2>
+    <p class="sub" id="permSub">اجلس قدام الطاولة، وصديقك في الجهة المقابلة.<br>اللعبة تحتاج الكاميرا وحساس الحركة.</p>
+    <div class="btns"><button id="bPerm">افتح الكاميرا</button><button class="ghost" data-home>رجوع</button></div>
+    <div class="note" id="permNote"></div>
+  </div>
+</section>
+
+<!-- WAIT OPPONENT -->
+<section class="screen" id="sWait" style="pointer-events:none;align-items:flex-start">
+  <div class="card" style="position:static;margin-top:0;pointer-events:none"><b id="waitTxt">انتظر خصمك</b><span class="spinner"></span></div>
+</section>
+
+<!-- RESULT -->
+<section class="screen" id="sResult">
+  <div class="panel sheet">
+    <p class="result" id="resTitle">فزت</p>
+    <p class="sub" id="resSub"></p>
+    <div class="btns"><button id="bAgain">جولة ثانية</button><button class="ghost" data-home>القائمة</button></div>
+    <div class="note" id="resNote"></div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section class="screen" id="sSet" style="background:rgba(0,0,0,.45)">
+  <div class="panel sheet">
+    <h2 style="margin:0;font-size:24px">الإعدادات</h2>
+    <label class="set">زاوية العدسة <span class="mini" id="fovVal"></span></label>
+    <input type="range" id="fov" min="50" max="85" step="1">
+    <p class="mini">لو الساحة تتحرك لما تلف الجوال، عدّلها شوي.</p>
+    <label class="set">ارتفاع الجوال عن الطاولة <span class="mini" id="hVal"></span></label>
+    <input type="range" id="camh" min="25" max="80" step="1">
+    <div class="btns">
+      <button id="bRecal">إعادة تحديد الطاولة</button>
+      <div class="row"><button class="ghost" id="bSound">الصوت: شغال</button><button class="ghost" id="bSetClose">تم</button></div>
+      <button class="ghost" id="bQuit" style="color:#ff8a8c">خروج من اللعبة</button>
+    </div>
+  </div>
+</section>
+
+<!-- CALIBRATION -->
+<div id="cal">
+  <div class="card" id="calCard">
+    <svg width="54" height="58" viewBox="0 0 54 58" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 30V9a4 4 0 0 1 8 0v17M22 24V5a4 4 0 0 1 8 0v19M30 24V8a4 4 0 0 1 8 0v20M38 28v-9a4 4 0 0 1 8 0v18c0 10-7 18-17 18h-2c-6 0-10-3-13-8L6 36a4 4 0 0 1 6-5l2 3"/><circle cx="44" cy="40" r="5" stroke="#FF4D4F"/></svg>
+    <b id="calTxt"></b>
+  </div>
+  <svg id="Lguide" viewBox="0 0 120 120"><path d="M14 6 V106 H114" fill="none" stroke="#FFD23F" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter"/></svg>
+  <svg id="cross" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="#FF4D4F" stroke-width="7"/><circle cx="32" cy="32" r="2.5" fill="#FF4D4F"/></svg>
+  <button class="calbtn" id="calBtn">الزاوية القريبة</button>
+  <button class="ghost calback" id="calBack">رجوع</button>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hudtop">
+    <div class="pill" id="pMe"><span class="dot" id="meDot"></span><span>أنت</span><span class="lives" id="meLives"><i></i><i></i><i></i></span></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="pill" id="pOp"><span class="dot" id="opDot"></span><span id="opName">الخصم</span><span class="lives" id="opLives"><i></i><i></i><i></i></span></div>
+      <button class="iconbtn" id="bSet" aria-label="الإعدادات"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </div>
+  <div id="pad"><span class="ar u"></span><span class="ar d"></span><span class="ar l"></span><span class="ar r"></span></div>
+  <button id="fire">FIRE</button>
+</div>
+
+<div id="banner"><span id="bannerTxt">3</span></div>
+<div class="toast" id="toast"></div>
+
+<script src="lib/peerjs.min.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
