@@ -1,8 +1,8 @@
 // آخر واحد · LAST ONE — AR duels in the browser
-// Designed by Mohammed Wagih · v1.0
+// Designed by Mohammed Wagih · v1.1
 import * as THREE from './vendor/three.module.min.js';
 
-const VERSION = '1.0';
+const VERSION = '1.1';
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const now = () => performance.now();
@@ -1170,5 +1170,25 @@ const roomParam = (params.get('room') || '').replace(/\D/g, '');
 if (roomParam.length === 4) $('codeIn').value = roomParam;
 // keep the watch screen timers fresh
 setInterval(() => { if (duel.s && $('sWatch').classList.contains('on') && duel.s.phase !== 'champion') duel.renderWatch(); }, 500);
+/* =========================================================
+   FULLSCREEN — real fullscreen where the browser allows it,
+   otherwise (iPhone Safari) a one-time "Add to Home Screen" guide
+   ========================================================= */
+const isStandalone = () => (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true;
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsAPI = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled);
+function syncFs() { $('fsBtn').classList.toggle('is-fs', !!fsEl()); document.body.classList.toggle('standalone', isStandalone()); setTimeout(resize, 120); }
+$('fsBtn').addEventListener('click', async (e) => {
+  e.stopPropagation(); sfx.init();
+  if (fsEl()) { try { await (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()); } catch {} return; }
+  if (fsAPI) {
+    const el = document.documentElement;
+    try { await (el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen()); } catch { $('fsGuide').classList.add('on'); }
+    try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch {}
+  } else $('fsGuide').classList.add('on');
+});
+$('fsGuideOk').addEventListener('click', () => $('fsGuide').classList.remove('on'));
+document.addEventListener('fullscreenchange', syncFs); document.addEventListener('webkitfullscreenchange', syncFs);
+syncFs();
 // expose for testing
 window.__lastone = { duel, host, net, detector, W, solo, VERSION };

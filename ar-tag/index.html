@@ -161,6 +161,23 @@ body.playing #ui{display:block}
 #loading.on{display:flex}
 .spin{width:38px;height:38px;border-radius:50%;border:3px solid #2a2f37;border-top-color:var(--accent);animation:sp 0.9s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+
+/* fullscreen button + iPhone guide */
+.fs-btn{position:fixed;z-index:40;width:44px;height:44px;border-radius:14px;display:none;align-items:center;justify-content:center;
+  top:calc(56px + var(--sat));left:calc(14px + var(--sal));background:rgba(14,16,20,.42);border:1.5px solid rgba(255,255,255,.28);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.fs-btn svg{width:22px;height:22px}
+.fs-btn .ex{display:none}
+.fs-btn.is-fs .en{display:none}.fs-btn.is-fs .ex{display:block}
+@media (orientation:landscape){body:not(.standalone) .fs-btn{display:flex}}
+body:not(.playing) .fs-btn{top:calc(14px + var(--sat))}
+#fsGuide{position:fixed;inset:0;z-index:70;background:rgba(8,9,12,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#fsGuide.on{display:flex}
+#fsGuide h3{font-size:22px;font-weight:800}
+#fsGuide ol{list-style:none;display:flex;flex-direction:column;gap:10px;max-width:420px;width:100%}
+#fsGuide li{background:#14171c;border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:15px;font-weight:700;display:flex;gap:12px;align-items:center;text-align:right}
+#fsGuide li b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:13px}
+#fsGuide .sub-msg{max-width:420px}
 </style>
 </head>
 <body>
@@ -194,6 +211,21 @@ body.playing #ui{display:block}
   <div style="color:var(--muted);font-size:14px">اللعبة تشتغل والجوال بالعرض</div>
 </div>
 
+<button class="fs-btn" id="fsBtn" aria-label="ملء الشاشة">
+  <svg class="en" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  <svg class="ex" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+</button>
+<div id="fsGuide">
+  <h3>ملء الشاشة على الآيفون</h3>
+  <div class="sub-msg">آبل ما تسمح لسفاري يكبّر الصفحة لوحدها. الحل مرة وحدة بس، وبعدها تفتح اللعبة كأنها تطبيق بدون شريط المتصفح والتابات:</div>
+  <ol>
+    <li><b>١</b>اضغط زر المشاركة في سفاري</li>
+    <li><b>٢</b>اختر «إضافة إلى الشاشة الرئيسية»</li>
+    <li><b>٣</b>افتح «آخر واحد» من أيقونتها في الشاشة الرئيسية</li>
+  </ol>
+  <div class="stack" style="margin-top:8px"><button class="btn primary" id="fsGuideOk" style="justify-content:center">تمام</button></div>
+</div>
+
 <div id="loading"><div class="spin"></div><div id="loadMsg" style="font-size:15px;color:#cfcbc4">جاري التجهيز…</div></div>
 
 <!-- HOME -->
@@ -212,7 +244,7 @@ body.playing #ui{display:block}
     <button class="btn" id="bSolo">تدريب فردي <small>SOLO</small></button>
   </div>
   <div class="note">مبارزات ١ ضد ١ بالكاميرا، والخسران يطلع. آخر واحد يبقى ياخذ الفكتوري.<br>حتى ٥ لاعبين في الغرفة.</div>
-  <div class="credit">Designed by Mohammed Wagih · v1.0</div>
+  <div class="credit">Designed by Mohammed Wagih · v1.1</div>
 </section>
 
 <!-- LOBBY -->
@@ -250,6 +282,6 @@ addEventListener('error',function(e){var el=document.getElementById('homeErr');i
 addEventListener('unhandledrejection',function(e){var el=document.getElementById('homeErr');if(el)el.textContent='خطأ: '+((e.reason&&e.reason.message)||e.reason||'')});
 </script>
 <script src="vendor/mqtt.min.js"></script>
-<script type="module" src="game.js?v=104"></script>
+<script type="module" src="game.js?v=110"></script>
 </body>
 </html>
