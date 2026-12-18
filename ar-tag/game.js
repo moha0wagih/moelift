@@ -809,7 +809,11 @@ const detector = {
 /* =========================================================
    NETWORK — MQTT on two public brokers (messages deduped)
    ========================================================= */
-const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const BROKERS = [
+  { url: 'wss://public.cloud.shiftr.io', opts: { username: 'public', password: 'public' } }, // port 443 — passes strict networks
+  { url: 'wss://broker.emqx.io:8084/mqtt', opts: {} },
+  { url: 'wss://broker.hivemq.com:8884/mqtt', opts: {} },
+];
 const net = {
   clients: [], room: null, seen: new Map(), onHost: null, onAll: null, myId: (params.get('pid') || '').replace(/\W/g, '').slice(0, 12) || store.get('pid', null) || (() => { const id = Math.random().toString(36).slice(2, 10); store.set('pid', id); return id; })(),
   connect(room) {
@@ -817,9 +821,9 @@ const net = {
     const base = `lastone-mw/v1/${room}`;
     return new Promise((resolve) => {
       let resolved = false; const done = (v) => { if (!resolved) { resolved = true; resolve(v); } };
-      BROKERS.forEach((url) => {
+      BROKERS.forEach(({ url, opts }) => {
         try {
-          const c = window.mqtt.connect(url, { clientId: 'lo_' + this.myId + '_' + Math.random().toString(36).slice(2, 6), keepalive: 20, reconnectPeriod: 2000, connectTimeout: 8000, clean: true });
+          const c = window.mqtt.connect(url, { ...opts, clientId: 'lo_' + this.myId + '_' + Math.random().toString(36).slice(2, 6), keepalive: 20, reconnectPeriod: 2000, connectTimeout: 8000, clean: true });
           c.on('connect', () => { c.subscribe([base + '/h', base + '/a'], { qos: 0 }); done(true); });
           c.on('message', (topic, payload) => {
             let m; try { m = JSON.parse(payload.toString()); } catch { return; }
