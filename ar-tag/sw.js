@@ -1,7 +1,7 @@
-// آخر واحد · offline cache — Designed by Mohammed Wagih · v1.7
-const C = 'lastone-v17';
+// آخر واحد · offline cache — Designed by Mohammed Wagih · v1.8
+const C = 'lastone-v18';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
-const CORE = ['./', './index.html', './game.js?v=170', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png',
+const CORE = ['./', './index.html', './game.js?v=180', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png',
   './vendor/three.module.min.js', './vendor/mqtt.min.js', './vendor/qrcode.js', './vendor/jsQR.js',
   './vendor/mediapipe/vision_bundle.mjs', './vendor/mediapipe/vision_wasm_internal.js', './vendor/mediapipe/vision_wasm_internal.wasm',
   './fonts/tajawal-arabic-500-normal.woff2', './fonts/tajawal-arabic-700-normal.woff2', './fonts/tajawal-arabic-800-normal.woff2',

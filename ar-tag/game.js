@@ -1,8 +1,8 @@
 // آخر واحد · LAST ONE — AR duels in the browser
-// Designed by Mohammed Wagih · v1.7
+// Designed by Mohammed Wagih · v1.8
 import * as THREE from './vendor/three.module.min.js';
 
-const VERSION = '1.7';
+const VERSION = '1.8';
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const now = () => performance.now();
@@ -108,6 +108,7 @@ const sfx = (() => {
    ========================================================= */
 function show(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
+  document.body.dataset.screen = id;
   document.body.classList.remove('playing');
 }
 function setPlaying(on) {
@@ -1110,7 +1111,7 @@ const duel = {
     $('bAddLan').disabled = s.players.length >= 5;
     $('bStart').style.display = amHost ? '' : 'none';
     $('bStart').disabled = s.players.length < 2;
-    $('lobbyNote').textContent = amHost ? (s.players.length < 2 ? 'تحتاج لاعب ثاني على الأقل عشان تبدأ.' : 'كل واحد يختار سلاحه، وبعدها ابدأ البطولة.') : 'بانتظار المضيف يبدأ البطولة…';
+    if (!pair.nT || $('lobbyNote').style.color === '') $('lobbyNote').textContent = amHost ? (s.players.length < 2 ? 'تحتاج لاعب ثاني على الأقل عشان تبدأ.' : 'كل واحد يختار سلاحه، وبعدها ابدأ البطولة.') : 'بانتظار المضيف يبدأ البطولة…';
   },
   bracketHtml() {
     const s = this.s; const rows = s.bracket.map((x) => {
@@ -1223,24 +1224,38 @@ const duel = {
    QR codes between the screens, so no server is involved at all.
    ========================================================= */
 const LANCFG = { iceServers: [] };
-const QRTAG = 'LO1';
+const QRTAG = 'LO3';
 const b64 = { enc: (hex) => btoa(hex.match(/../g).map((h) => String.fromCharCode(parseInt(h, 16))).join('')), dec: (b) => Array.from(atob(b), (c) => c.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase()).join(':') };
-function packDesc(desc) { // shrink the SDP so it fits a QR code comfortably
-  const sdp = desc.sdp, get = (k) => (sdp.match(new RegExp('a=' + k + ':(.+)')) || [])[1].trim();
+const lanErr = (code, msg) => Object.assign(new Error(msg || code), { code });
+// compact handshake: only the values that differ between phones go into the QR (small code = quick, reliable scan);
+// the SDP is rebuilt with the same lines Safari/Chrome generate for a data-channel-only connection
+async function packDesc(desc) {
+  const sdp = desc.sdp, get = (k) => ((sdp.match(new RegExp('a=' + k + ':(.+)')) || [])[1] || '').trim();
+  const cands = [...sdp.matchAll(/a=candidate:(\S+) 1 udp (\d+) (\S+) (\d+) typ host/gi)].slice(0, 4).map((m) => `${m[1]},${m[2]},${m[3]},${m[4]}`);
+  if (!cands.length) throw lanErr('nonet');
   const fp = get('fingerprint').split(' ')[1].replace(/:/g, '');
-  const cands = [...sdp.matchAll(/a=candidate:(\S+) (\d) (udp|UDP) (\d+) (\S+) (\d+) typ host/g)].filter((m) => m[2] === '1').slice(0, 4).map((m) => `${m[1]},${m[4]},${m[5]},${m[6]}`);
-  return [QRTAG, desc.type === 'offer' ? 'o' : 'a', get('ice-ufrag'), get('ice-pwd'), b64.enc(fp), cands.join('~')].join('|');
+  const setup = { actpass: 'p', active: 'a', passive: 's' }[get('setup')] || 'p';
+  return [QRTAG, desc.type === 'offer' ? 'o' : 'a', get('ice-ufrag'), get('ice-pwd'), b64.enc(fp), setup, get('mid') || '0', get('sctp-port') || '5000', cands.join('~')].join('|');
 }
-function unpackDesc(str) {
-  const [tag, t, ufrag, pwd, fp, cands] = str.split('|'); if (tag !== QRTAG || !cands) throw new Error('bad code');
-  const type = t === 'o' ? 'offer' : 'answer';
-  const lines = ['v=0', `o=- ${Date.now()} 2 IN IP4 127.0.0.1`, 's=-', 't=0 0', 'a=group:BUNDLE 0', 'a=msid-semantic: WMS',
-    'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0', `a=ice-ufrag:${ufrag}`, `a=ice-pwd:${pwd}`,
-    `a=fingerprint:sha-256 ${b64.dec(fp)}`, `a=setup:${type === 'offer' ? 'actpass' : 'active'}`, 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144'];
-  cands.split('~').forEach((c) => { const [f, pr, ad, po] = c.split(','); lines.push(`a=candidate:${f} 1 udp ${pr} ${ad} ${po} typ host`); });
-  lines.push('a=end-of-candidates');
+async function unpackDesc(str) {
+  const f = str.split('|');
+  if (f[0] !== QRTAG || f.length !== 9 || (f[1] !== 'o' && f[1] !== 'a')) throw lanErr('badcode');
+  const [, t, ufrag, pwd, fp, setup, mid, port, cands] = f, type = t === 'o' ? 'offer' : 'answer';
+  let fph; try { fph = b64.dec(fp); } catch { throw lanErr('badcode'); }
+  const lines = ['v=0', `o=- ${Date.now()} 2 IN IP4 127.0.0.1`, 's=-', 't=0 0', `a=group:BUNDLE ${mid}`, 'a=msid-semantic: WMS',
+    'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0'];
+  cands.split('~').forEach((c) => { const [fo, pr, ad, po] = c.split(','); lines.push(`a=candidate:${fo} 1 udp ${pr} ${ad} ${po} typ host`); });
+  lines.push('a=end-of-candidates', `a=ice-ufrag:${ufrag}`, `a=ice-pwd:${pwd}`, `a=fingerprint:sha-256 ${fph}`,
+    `a=setup:${{ p: 'actpass', a: 'active', s: 'passive' }[setup] || 'actpass'}`, `a=mid:${mid}`, `a=sctp-port:${port}`, 'a=max-message-size:262144');
   return { type, sdp: lines.join('\r\n') + '\r\n' };
 }
+const LAN_MSG = {
+  nonet: 'جوالك مو متصل بأي شبكة. شغّل الواي فاي واتصل على نفس الشبكة اللي عليها أصحابك (حتى لو ما فيها نت).',
+  badcode: 'هذا مو كود «آخر واحد». تأكد إنك تصوّر الكود اللي في شاشة اللعبة.',
+  wrongstep: 'صوّرت الكود الغلط. المضيف يصوّر كود اللاعب، واللاعب يصوّر كود المضيف.',
+  timeout: 'ما قدرنا نربط الجوالين. تأكدوا إنكم متصلين على نفس الواي فاي بالضبط، وجرّبوا مرة ثانية.',
+};
+const lanMsg = (e) => (e && LAN_MSG[e.code]) || `ما ضبط الربط. جرّبوا مرة ثانية. (${(e && (e.name || e.message)) || 'خطأ'})`;
 function gathered(pc) {
   return new Promise((res) => {
     if (pc.iceGatheringState === 'complete') return res();
@@ -1281,7 +1296,7 @@ const pair = {
   },
   stopScan() { this.scanning = false; cancelAnimationFrame(this.raf); },
   stop() { this.stopScan(); if (this.pending) { try { this.pending.pc.close(); } catch {} this.pending = null; } },
-  fail(msg) { this.stop(); if (host.on && net.lan) { show('sLobby'); toast(msg, 3500); } else { show('sOffline'); $('offErr').textContent = msg; setTimeout(() => ($('offErr').textContent = ''), 6000); } },
+  fail(msg) { this.stop(); if (host.on && net.lan) { show('sLobby'); const n = $('lobbyNote'); n.textContent = msg; n.style.color = 'var(--accent)'; clearTimeout(this.nT); this.nT = setTimeout(() => { n.style.color = ''; duel.s && duel.renderLobby(); }, 9000); } else { show('sOffline'); $('offErr').textContent = msg; clearTimeout(this.eT); this.eT = setTimeout(() => ($('offErr').textContent = ''), 9000); } },
   waitOpen(dc, ms = 20000) {
     return new Promise((res) => { if (dc.readyState === 'open') return res(true); const t = setTimeout(() => res(false), ms); dc.addEventListener('open', () => { clearTimeout(t); res(true); }, { once: true }); });
   },
@@ -1292,17 +1307,16 @@ async function lanAddPlayer() {
   const pc = new RTCPeerConnection(LANCFG), dc = pc.createDataChannel('lastone', { ordered: true });
   const peer = { pc, dc, pid: null }; pair.pending = peer;
   pair.view({ step: 'إضافة لاعب', title: 'نجهّز الكود…', mode: 'wait' });
-  try { await pc.setLocalDescription(await pc.createOffer()); await gathered(pc); }
-  catch (e) { pair.fail('ما قدرنا نجهّز الكود. جرّب مرة ثانية.'); return; }
-  drawQR(packDesc(pc.localDescription));
+  try { await pc.setLocalDescription(await pc.createOffer()); await gathered(pc); drawQR(await packDesc(pc.localDescription)); }
+  catch (e) { console.warn(e); pair.fail(lanMsg(e)); return; }
   pair.view({ step: 'الخطوة ١ من ٢', title: 'خل صاحبك يصوّر هذا الكود', sub: 'من جواله: «اللعب بدون إنترنت» ← «أنضم لصاحبي». بعد ما يصوّره بيطلع له كود ثاني.', next: 'صوّرها؟ الحين صوّر كوده', mode: 'qr',
     onNext: () => {
       pair.view({ step: 'الخطوة ٢ من ٢', title: 'صوّر الكود اللي طلع في جوال صاحبك', sub: 'وجّه الكاميرا على شاشته لين يقرأ الكود.', mode: 'scan' });
       pair.scan(async (code) => {
-        try { const d = unpackDesc(code); if (d.type !== 'answer') throw 0; await pc.setRemoteDescription(d); }
-        catch { pair.fail('هذا مو كود الانضمام. خل صاحبك يبدأ من جديد.'); return; }
+        try { const d = await unpackDesc(code); if (d.type !== 'answer') throw lanErr('wrongstep'); await pc.setRemoteDescription(d); }
+        catch (e) { console.warn(e); pair.fail(lanMsg(e)); return; }
         pair.view({ step: 'الخطوة ٢ من ٢', title: 'نربط الجوالين…', sub: 'تأكد إنكم على نفس الواي فاي.', mode: 'wait' });
-        if (!(await pair.waitOpen(dc))) { pair.fail('ما قدرنا نربط. تأكدوا إنكم على نفس الواي فاي وجرّبوا مرة ثانية.'); return; }
+        if (!(await pair.waitOpen(dc))) { pair.fail(LAN_MSG.timeout); return; }
         pair.pending = null; wirePeer(peer); show('sLobby'); toast('انضم لاعب جديد ✓');
       });
     } });
@@ -1320,20 +1334,20 @@ function lanJoin() {
   pair.scan(async (code) => {
     let pc;
     try {
-      const d = unpackDesc(code); if (d.type !== 'offer') throw 0;
+      const d = await unpackDesc(code); if (d.type !== 'offer') throw lanErr('wrongstep');
       pc = new RTCPeerConnection(LANCFG); pair.pending = { pc };
       const dcP = new Promise((res) => (pc.ondatachannel = (e) => res(e.channel)));
       await pc.setRemoteDescription(d); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
-      drawQR(packDesc(pc.localDescription));
+      drawQR(await packDesc(pc.localDescription));
       pair.view({ step: 'الخطوة ٢ من ٢', title: 'خل المضيف يصوّر كودك', sub: 'بعدها تدخل الغرفة على طول.', mode: 'qr' });
       const dc = await Promise.race([dcP, new Promise((r) => setTimeout(() => r(null), 60000))]);
-      if (!dc || !(await pair.waitOpen(dc))) { pair.fail('ما قدرنا نربط. تأكدوا إنكم على نفس الواي فاي وجرّبوا مرة ثانية.'); return; }
+      if (!dc || !(await pair.waitOpen(dc))) { pair.fail(LAN_MSG.timeout); return; }
       pair.pending = null;
       net.close(); net.lan = { host: false, pc, dc, peers: [] };
       dc.onmessage = (e) => { let w; try { w = JSON.parse(e.data); } catch { return; } if (w && w.m) net.receive(w.c, w.m); };
       dc.onclose = () => { if (duel.room) { toastHome('انقطع الاتصال بالمضيف.'); duel.leave(); } };
       duel.enterLan(false);
-    } catch (e) { console.warn(e); pair.fail('هذا مو كود الغرفة. خل المضيف يطلع كود جديد.'); }
+    } catch (e) { console.warn(e); pair.fail(lanMsg(e)); }
   });
 }
 
