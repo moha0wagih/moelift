@@ -95,6 +95,12 @@ body.playing #cam,body.playing #gl,body.playing #hud{display:block}
   .wp{padding:10px}.wp .wd{display:none}.wp .wn{font-size:16px}
   .brand{margin-bottom:18px}.brand .ar{font-size:42px}
   .screen{padding-top:calc(14px + var(--sat))}
+  .room-code{font-size:44px}.room-label{margin-bottom:4px}
+  .players{flex-direction:row;flex-wrap:wrap;max-width:900px;margin:14px 0 12px;gap:6px}
+  .pl{flex:1 1 150px;height:42px;font-size:15px;padding:0 12px}
+  .pl .tag{font-size:11px}
+  #sLobby .stack{flex-direction:row;max-width:900px}#sLobby .stack .btn{flex:1;height:52px}
+  #sLobby .note{margin-top:10px}
 }
 /* bracket / spectator */
 .watch{width:100%;max-width:520px}
@@ -244,6 +250,6 @@ addEventListener('error',function(e){var el=document.getElementById('homeErr');i
 addEventListener('unhandledrejection',function(e){var el=document.getElementById('homeErr');if(el)el.textContent='خطأ: '+((e.reason&&e.reason.message)||e.reason||'')});
 </script>
 <script src="vendor/mqtt.min.js"></script>
-<script type="module" src="game.js?v=102"></script>
+<script type="module" src="game.js?v=103"></script>
 </body>
 </html>

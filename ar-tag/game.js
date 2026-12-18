@@ -1014,7 +1014,7 @@ const duel = {
     const s = this.s, phaseChanged = s.phase !== this.lastPhase || (s.match && s.match.id) !== this.lastMid;
     this.lastPhase = s.phase; this.lastMid = s.match && s.match.id;
     if (s.phase === 'lobby') { this.exitGame(); this.renderLobby(); show('sLobby'); return; }
-    if (s.phase === 'champion') { this.exitGame(); this.renderChampion(); show('sWatch'); if (phaseChanged) (s.champion === net.myId ? sfx.win() : sfx.ui()); return; }
+    if (s.phase === 'champion') { this.exitGame(); if (phaseChanged || !$('sWatch').classList.contains('on')) this.renderChampion(); show('sWatch'); if (phaseChanged) (s.champion === net.myId ? sfx.win() : sfx.ui()); return; }
     const fighter = this.isFighter();
     if (fighter && (s.phase === 'countdown' || s.phase === 'match' || (s.phase === 'result' && this.inGame))) {
       this.enterGame(phaseChanged);
