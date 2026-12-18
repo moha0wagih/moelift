@@ -244,7 +244,7 @@ body:not(.playing) .fs-btn{top:calc(14px + var(--sat))}
     <button class="btn" id="bSolo">تدريب فردي <small>SOLO</small></button>
   </div>
   <div class="note">مبارزات ١ ضد ١ بالكاميرا، والخسران يطلع. آخر واحد يبقى ياخذ الفكتوري.<br>حتى ٥ لاعبين في الغرفة.</div>
-  <div class="credit">Designed by Mohammed Wagih · v1.1</div>
+  <div class="credit">Designed by Mohammed Wagih · v1.2</div>
 </section>
 
 <!-- LOBBY -->
@@ -282,6 +282,6 @@ addEventListener('error',function(e){var el=document.getElementById('homeErr');i
 addEventListener('unhandledrejection',function(e){var el=document.getElementById('homeErr');if(el)el.textContent='خطأ: '+((e.reason&&e.reason.message)||e.reason||'')});
 </script>
 <script src="vendor/mqtt.min.js"></script>
-<script type="module" src="game.js?v=110"></script>
+<script type="module" src="game.js?v=120"></script>
 </body>
 </html>

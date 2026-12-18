@@ -1,8 +1,8 @@
 // آخر واحد · LAST ONE — AR duels in the browser
-// Designed by Mohammed Wagih · v1.1
+// Designed by Mohammed Wagih · v1.2
 import * as THREE from './vendor/three.module.min.js';
 
-const VERSION = '1.1';
+const VERSION = '1.2';
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const now = () => performance.now();
@@ -371,7 +371,7 @@ function setGun(key) {
    WEAPON STATE (shared by solo + duel)
    ========================================================= */
 const W = {
-  key: 'pistol', def: WEAPONS.pistol, ammo: 12, reloading: false, reloadEnd: 0, lastShot: 0, triggerHeld: false,
+  key: 'pistol', def: WEAPONS.pistol, ammo: 12, reloading: false, reloadEnd: 0, reloadStart: 0, lastShot: 0, triggerHeld: false,
   recoil: 0, sway: 0, abReadyAt: 0, abActiveUntil: 0, scoped: false, stunArmed: false, stunnedUntil: 0,
 };
 function equip(key) {
@@ -383,7 +383,7 @@ function updateAmmo() {
 }
 function startReload() {
   if (W.reloading || W.ammo === W.def.mag) return;
-  W.reloading = true; W.reloadEnd = now() + W.def.reload; sfx.reload(); updateAmmo();
+  W.reloading = true; W.reloadStart = now(); W.reloadEnd = W.reloadStart + W.def.reload; sfx.reload(); updateAmmo();
 }
 function fireRate() { return W.def.ab.id === 'rush' && now() < W.abActiveUntil ? W.def.rate / 2 : W.def.rate; }
 function tryFire() {
@@ -565,10 +565,17 @@ function loop() {
     const u = gunModel.userData, p = u.pos;
     W.sway += dt;
     let rd = 0;
-    if (W.reloading) { const k = 1 - (W.reloadEnd - t) / W.def.reload; rd = Math.sin(clamp(k, 0, 1) * Math.PI); }
+    let jolt = 0;
+    if (W.reloading) {
+      // snappy: drop fast, hold low while the reload timer runs, a quick mag-slap, then snap back up
+      const e = t - W.reloadStart, r = W.reloadEnd - t, ease = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+      rd = Math.min(ease(e / 150), ease(r / 170));
+      const slap = (t - (W.reloadStart + W.def.reload * 0.62)) / 110;
+      if (slap > 0 && slap < 1) jolt = Math.sin(slap * Math.PI);
+    }
     const rc = W.recoil;
-    gunRig.position.set(p[0] + Math.sin(W.sway * 1.3) * 0.002, p[1] + Math.sin(W.sway * 2.1) * 0.0018 - rd * 0.06, p[2] + rc * 0.02 + rd * 0.03);
-    gunRig.rotation.set(u.rot[0] + rc * 0.09 + rd * 0.55, u.rot[1] + rd * 0.25, rd * 0.5);
+    gunRig.position.set(p[0] + Math.sin(W.sway * 1.3) * 0.002, p[1] + Math.sin(W.sway * 2.1) * 0.0018 - rd * 0.06 + jolt * 0.012, p[2] + rc * 0.02 + rd * 0.03);
+    gunRig.rotation.set(u.rot[0] + rc * 0.09 + rd * 0.55 - jolt * 0.12, u.rot[1] + rd * 0.25, rd * 0.5 + jolt * 0.06);
     if (u.pump && u.pumpT) { const k = (t - u.pumpT) / 380; u.pump.position.z = -0.22 + (k > 0 && k < 1 ? Math.sin(k * Math.PI) * 0.05 : 0); }
   }
   muzzleFlash.material.opacity = Math.max(0, muzzleFlash.material.opacity - dt * 22);
