@@ -994,12 +994,14 @@ const duel = {
   },
   leave() {
     if (this.room) net.send('h', { t: 'leave' });
+    net.onAll = null;
     clearInterval(this.pingT); clearTimeout(this.joinTimer); host.stop();
     setTimeout(() => net.close(), 200);
     this.room = null; this.s = null; this.inGame = false; exitPlay(); show('sHome');
     history.replaceState(null, '', location.pathname);
   },
   onMsg(m) {
+    if (!this.room) return;
     if (m.t === 'reject' && m.to === net.myId) {
       loading(null); toastHome(m.why === 'full' ? 'الغرفة مليانة (٥ لاعبين).' : 'البطولة بدأت في هذي الغرفة.'); this.leave(); return;
     }
@@ -1039,9 +1041,9 @@ const duel = {
   },
   bracketHtml() {
     const s = this.s; const rows = s.bracket.map((x) => {
-      const A = esc(this.name(x.a)), B = x.b ? esc(this.name(x.b)) : 'يتأهل مباشرة';
+      const A = esc(this.name(x.a)), B = x.b ? esc(this.name(x.b)) : null;
       const st = x.winner ? `الفايز: ${esc(this.name(x.winner))}` : (s.match && ((s.match.a === x.a && s.match.b === x.b) || (s.match.a === x.b && s.match.b === x.a)) ? 'الحين' : 'جاية');
-      return `<div class="pl"><i style="background:${x.winner ? '#3a3e45' : 'var(--accent2)'}"></i>${A} ضد ${B}<span class="tag">${st}</span></div>`;
+      return `<div class="pl"><i style="background:${x.winner ? '#3a3e45' : 'var(--accent2)'}"></i>${B ? `${A} ضد ${B}` : A}<span class="tag">${B ? st : 'يتأهل مباشرة'}</span></div>`;
     }).join('');
     const out = s.players.filter((p) => p.out).map((p) => `<div class="pl out"><i></i>${esc(p.name)}</div>`).join('');
     return `<div class="list-title">الجولة ${toAr(s.round)}</div><div class="players" style="margin:0">${rows}</div>${out ? `<div class="list-title">طلعوا</div><div class="players" style="margin:0">${out}</div>` : ''}`;
@@ -1070,7 +1072,7 @@ const duel = {
   },
   enterGame() {
     if (this.inGame) return;
-    this.inGame = true; this.prevHp = null; this.lastHitN = 0;
+    this.inGame = true; this.prevHp = null; this.lastHitN = 0; W.stunnedUntil = 0; $('toast').classList.remove('on');
     const me = this.s.players.find((p) => p.id === net.myId);
     equip(me ? me.weapon : this.myWeapon);
     startCamera(); setPlaying(true); resize(); $('hpEn').style.visibility = 'visible';
