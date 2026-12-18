@@ -403,7 +403,14 @@ function makeTextures() {
    Renderer / scene
 ============================================================ */
 const canvas = $('#gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+catch (e) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  const d = document.createElement('div'); d.className = 'screen bgdim on';
+  d.innerHTML = '<div class="panel"><h2 class="title" style="font-size:30px">المتصفح ما يدعم الرسم ثلاثي الأبعاد</h2><p class="sub">افتح الرابط في Safari على الآيفون.</p></div>';
+  document.body.appendChild(d); throw e;
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
