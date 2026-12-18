@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>العلا</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0e1938">
+<meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="العلا">
+<link rel="apple-touch-icon" href="img/icon.png"><link rel="icon" href="img/icon.png">
+<meta property="og:title" content="رحلة العلا"><meta property="og:image" content="https://moha0wagih.github.io/moelift/alula/img/og.jpg">
+<link rel="stylesheet" href="leaflet.css">
+<style>html,body{margin:0;background:#0e1938;color:#f6e7cf;font:17px/1.6 Tajawal,sans-serif}#boot{min-height:100dvh;display:grid;place-content:center;text-align:center;padding:24px}
+@font-face{font-family:Tajawal;font-weight:500;src:url(fonts/arabic-500.woff2)format("woff2");font-display:swap}</style></head>
+<body><div id="boot">نجهّز رحلة العلا…</div>
+<script src="leaflet.js"></script><script src="mqtt.min.js"></script>
+<script>(async()=>{const b=document.getElementById('boot');let k=(location.hash.match(/k=([\w-]+)/)||[])[1];try{k?localStorage.setItem('alula.k',k):k=localStorage.getItem('alula.k')}catch(e){}
+if(!k){b.textContent='هذي الصفحة لوجيه وتركي بس. افتح الرابط الكامل اللي وصلك.';return}
+try{const raw=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);window.KEY=key;
+const r=await fetch('app.bin?v=1797600240',{cache:'no-cache'});if(!r.ok)throw 0;const d=new Uint8Array(await r.arrayBuffer());
+const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12))));
+const s=document.createElement('style');s.textContent=o.css;document.head.append(s);window.PH=o.ph;window.ROOM=o.room;b.remove();const j=document.createElement('script');j.textContent=o.js;document.body.append(j)}
+catch(e){b.textContent='ما قدرنا نفتح الصفحة. تأكد من النت، وافتح الرابط الكامل مرة ثانية.'}})()</script></body></html>
