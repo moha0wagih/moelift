@@ -1,8 +1,8 @@
 // آخر واحد · LAST ONE — AR duels in the browser
-// Designed by Mohammed Wagih · v1.2
+// Designed by Mohammed Wagih · v1.3
 import * as THREE from './vendor/three.module.min.js';
 
-const VERSION = '1.2';
+const VERSION = '1.3';
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const now = () => performance.now();
@@ -655,9 +655,9 @@ const solo = {
     const me = new THREE.Vector3(0, 0, 0);
     for (const d of this.drones) {
       d.phase += dt;
-      d.dist = Math.max(2.6, d.dist - dt * (0.35 + this.wave * 0.04));
-      d.yaw += Math.sin(d.phase * 0.7) * dt * 0.25;
-      const p = d.obj.position; p.set(Math.sin(d.yaw) * d.dist, d.h + Math.sin(d.phase * 1.8) * 0.12, -Math.cos(d.yaw) * d.dist);
+      d.dist = Math.max(2.6, d.dist - dt * (0.5 + this.wave * 0.05));
+      d.yaw += Math.sin(d.phase * 0.9) * dt * 0.38;
+      const p = d.obj.position; p.set(Math.sin(d.yaw) * d.dist, d.h + Math.sin(d.phase * 2.3) * 0.14, -Math.cos(d.yaw) * d.dist);
       d.obj.lookAt(me); d.obj.rotation.z += Math.sin(d.phase * 1.3) * 0.08;
       d.obj.userData.rotors.forEach((r, i) => (r.rotation.y += dt * (40 + i)));
       const hitFlash = t - d.hit < 90; d.obj.userData.glow.material.opacity = hitFlash ? 0.2 : 0.75 + Math.sin(t * 0.012) * 0.2;
