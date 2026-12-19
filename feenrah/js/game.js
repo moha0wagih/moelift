@@ -10,7 +10,7 @@ import { mat } from './materials.js';
 import { Life, dayState } from './life.js';
 import { tickBots, botName } from './bots.js';
 
-export const VERSION = 'v1.3';
+export const VERSION = 'v1.3.1';
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const NET_KIND = qs.get('net') === 'local' ? 'local' : 'peer';
@@ -32,7 +32,12 @@ function saveSettings() { try { localStorage.setItem('feenrah.settings', JSON.st
 
 // ---------------- renderer / scene ----------------
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let renderer, NO_GL = false;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) {
+  NO_GL = true; // keep menus and rooms working; show a clear message instead of a blank page
+  renderer = { outputColorSpace: '', toneMapping: 0, toneMappingExposure: 1, shadowMap: {}, setPixelRatio() {}, setSize() {}, render() {}, info: { render: { calls: 0, triangles: 0 } } };
+}
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -1113,6 +1118,7 @@ function frame(now) {
 addEventListener('pagehide', () => { if (net) net.close(); });
 // ---------------- boot ----------------
 (async function boot() {
+  if (NO_GL) setTimeout(() => { $('menuMsg').textContent = 'هذا الجهاز أو المتصفح ما يدعم الرسوم ثلاثية الأبعاد، جرّب من جوال أو متصفح ثاني'; }, 200);
   $('fps').classList.toggle('hidden', !settings.fps);
   A.setVolume(settings.vol);
   await loadTextureManifest(); await A.loadMusic(); A.setMusicVolume(settings.music ?? 0.5);
