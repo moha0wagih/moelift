@@ -1,9 +1,9 @@
 // Disguise props. Every map has its own set; no prop is shared between maps.
 // Each prop is built from simple low-poly primitives, merged per material.
 import * as THREE from 'three';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
-import { mat, boxGeo, scaleUV } from './materials.js';
-import { metersPerRepeat } from './textures.js';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=14';
+import { mat, boxGeo, scaleUV } from './materials.js?v=14';
+import { metersPerRepeat } from './textures.js?v=14';
 
 const PI = Math.PI;
 const W = 0xffffff;

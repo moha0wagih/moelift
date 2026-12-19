@@ -1,14 +1,14 @@
 // فين راح؟ — Where'd He Go?  ·  Designed by Mohammed Wagih
 import * as THREE from 'three';
-import { MAPS, buildMap } from './maps.js';
-import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js';
-import { moveBody, rayWorld, bodyFree } from './physics.js';
-import { Net } from './net.js';
-import * as A from './audio.js';
-import { loadTextureManifest } from './textures.js';
-import { mat } from './materials.js';
-import { Life, dayState } from './life.js';
-import { tickBots, botName } from './bots.js';
+import { MAPS, buildMap } from './maps.js?v=14';
+import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=14';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=14';
+import { Net } from './net.js?v=14';
+import * as A from './audio.js?v=14';
+import { loadTextureManifest } from './textures.js?v=14';
+import { mat } from './materials.js?v=14';
+import { Life, dayState } from './life.js?v=14';
+import { tickBots, botName } from './bots.js?v=14';
 
 export const VERSION = 'v1.4';
 const $ = id => document.getElementById(id);
