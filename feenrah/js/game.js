@@ -10,13 +10,13 @@ import { mat } from './materials.js';
 import { Life, dayState } from './life.js';
 import { tickBots, botName } from './bots.js';
 
-export const VERSION = 'v1.3.1';
+export const VERSION = 'v1.4';
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
-const NET_KIND = qs.get('net') === 'local' ? 'local' : 'peer';
+const NET_KIND = qs.get('net') === 'local' ? 'local' : qs.get('net') === 'peer' ? 'peer' : 'mqtt';
 // inside a sandboxed preview frame WebRTC is blocked, so online rooms can't work there
 const IN_FRAME = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
-const ONLINE_OK = NET_KIND === 'local' || (!IN_FRAME && typeof window.Peer === 'function' && typeof RTCPeerConnection === 'function');
+const ONLINE_OK = NET_KIND === 'local' || (!IN_FRAME && (NET_KIND === 'mqtt' ? !!window.mqtt : typeof window.Peer === 'function'));
 const NO_ONLINE_MSG = 'اللعب مع أصحابك يشتغل من رابط اللعبة الأساسي. هنا تقدر تجرب لحالك';
 const DEFAULT_PROP = { balad: 'box_m', camp: 'cooler_red', majlis: 'gift_box' };
 const HUNTER_HP = 100, DMG = 25, PENALTY = 5, FIRE_CD = 0.24, DECOYS = 3, TAUNT_CD = 6;
@@ -365,7 +365,7 @@ $('setFps').onchange = e => { settings.fps = e.target.checked; saveSettings(); $
 
 // room
 $('btnCopy').onclick = async () => {
-  const url = location.origin + location.pathname + '?room=' + net.code + (NET_KIND === 'local' ? '&net=local' : '');
+  const url = location.origin + location.pathname + '?room=' + net.code + (NET_KIND === 'local' ? '&net=local' : NET_KIND === 'peer' ? '&net=peer' : '');
   try { await navigator.clipboard.writeText(url); toast('تم نسخ رابط الغرفة، أرسله لأصحابك'); } catch (e) { toast(url, 5000); }
 };
 $('btnLeave').onclick = () => leaveToMenu();
@@ -532,7 +532,7 @@ function hostTick(dt) {
   }
   H.snapT -= dt;
   if (H.snapT <= 0) {
-    H.snapT = 1 / 15;
+    H.snapT = NET_KIND === 'mqtt' ? 1 / 10 : 1 / 15;
     const s = {};
     for (const id in H.states) { const st = H.states[id]; s[id] = [st.p, st.y, st.pi, st.pr, st.q, st.mv]; }
     net.broadcast({ t: 'snap', s, hp: H.hp, mh: H.maxHp, al: H.alive, ph: H.phase, tl: H.tl });
@@ -1002,7 +1002,7 @@ function updateMe(dt) {
   // send state
   sendT -= dt;
   if (sendT <= 0 && net) {
-    sendT = 1 / 15;
+    sendT = NET_KIND === 'mqtt' ? 1 / 10 : 1 / 15;
     const q = me.mesh ? me.mesh.quaternion : new THREE.Quaternion();
     const p = me.team === 'hider' && me.mesh ? me.mesh.position : b.pos;
     const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
@@ -1011,7 +1011,7 @@ function updateMe(dt) {
 }
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 function updateRemotes(dt) {
-  const rt = performance.now() - 110;
+  const rt = performance.now() - (NET_KIND === 'mqtt' ? 170 : 110);
   for (const r of R.remotes.values()) {
     if (r.alive && R.alive && R.alive[r.id] === false) { r.alive = false; r.group.visible = false; }
     if (!r.alive || r.buf.length === 0) continue;

@@ -15,6 +15,7 @@ export class Net {
     this.isHost = true; this.code = code;
     if (this.kind === 'solo') { this.id = 'me'; return Promise.resolve(); }
     if (this.kind === 'local') return this._localHost(code);
+    if (this.kind === 'mqtt') return this._mqttHost(code);
     return new Promise((res, rej) => {
       const peer = new window.Peer(NS + code, { debug: 0 });
       this.peer = peer;
@@ -34,6 +35,7 @@ export class Net {
   join(code) {
     this.isHost = false; this.code = code;
     if (this.kind === 'local') return this._localJoin(code);
+    if (this.kind === 'mqtt') return this._mqttJoin(code);
     return new Promise((res, rej) => {
       const peer = new window.Peer({ debug: 0 });
       this.peer = peer;
@@ -53,17 +55,20 @@ export class Net {
   sendToHost(m) {
     if (this.isHost) { this.onHostMsg(m, this.id); return; }
     if (this.kind === 'local') return this._lpost({ to: 'host', from: this.id, m });
+    if (this.kind === 'mqtt') return this._mpub('h', { from: this.id, m });
     if (this.hostConn && this.hostConn.open) this.hostConn.send(m);
   }
   broadcast(m) { // host only
     this.onMsg(m);
     if (this.kind === 'solo') return;
     if (this.kind === 'local') return this._lpost({ to: '*', from: this.id, m });
+    if (this.kind === 'mqtt') return this._mpub('c', { m });
     for (const c of this.conns.values()) if (c.open) c.send(m);
   }
   sendTo(id, m) {
     if (id === this.id) { this.onMsg(m); return; }
     if (this.kind === 'local') return this._lpost({ to: id, from: this.id, m });
+    if (this.kind === 'mqtt') return this._mpub('c/' + id, { m });
     const c = this.conns.get(id); if (c && c.open) c.send(m);
   }
   kick(id) { const c = this.conns.get(id); if (c) c.close(); }
@@ -71,6 +76,59 @@ export class Net {
     this.closed = true;
     try { if (this.kind === 'local' && this.bc) { this._lpost({ to: this.isHost ? '*' : 'host', from: this.id, bye: true }); this.bc.close(); } } catch (e) {}
     try { this.peer && this.peer.destroy(); } catch (e) {}
+    try { if (this.mq) { this._mpub(this.isHost ? 'c' : 'h', this.isHost ? { bye: true } : { from: this.id, bye: true }); setTimeout(() => this.mq.end(true), 300); } } catch (e) {}
+  }
+
+  // ---------- MQTT relay transport (works on any network: plain secure websockets) ----------
+  _mqttConnect(will) {
+    const brokers = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081'];
+    const base = NS + this.code + '/';
+    this.mbase = base;
+    const tryOne = i => new Promise((res, rej) => {
+      if (i >= brokers.length) return rej(new Error('offline'));
+      const c = window.mqtt.connect(brokers[i], { clientId: 'fr_' + Math.random().toString(36).slice(2, 12), clean: true, connectTimeout: 6000, reconnectPeriod: 2000, keepalive: 20,
+        will: will ? { topic: base + will.topic, payload: JSON.stringify(will.payload), qos: 0, retain: false } : undefined });
+      let done = false;
+      const t = setTimeout(() => { if (!done) { done = true; try { c.end(true); } catch (e) {} tryOne(i + 1).then(res, rej); } }, 7000);
+      c.on('connect', () => { if (done) return; done = true; clearTimeout(t); res(c); });
+      c.on('error', () => {});
+    });
+    return tryOne(0);
+  }
+  _mpub(sub, obj) { if (this.mq) this.mq.publish(this.mbase + sub, JSON.stringify(obj), { qos: 0 }); }
+  async _mqttHost(code) {
+    this.id = 'h' + Math.random().toString(36).slice(2, 8);
+    this.mq = await this._mqttConnect({ topic: 'c', payload: { bye: true } });
+    this.mq.subscribe(this.mbase + 'h');
+    this.mq.on('message', (topic, buf) => {
+      let o; try { o = JSON.parse(buf.toString()); } catch (e) { return; }
+      if (!o.from || o.from === this.id) return;
+      if (o.probe) { this._mpub('c/' + o.from, { pong: true, host: this.id }); return; }
+      if (o.bye) { if (this.conns.has(o.from)) { this.conns.delete(o.from); this.onLeave(o.from); } return; }
+      if (!this.conns.has(o.from)) { this.conns.set(o.from, true); this.onJoin(o.from); }
+      this.conns.set(o.from, performance.now());
+      this.onHostMsg(o.m, o.from);
+    });
+    // drop players that went silent (closed the app without saying bye)
+    this.watch = setInterval(() => { const now = performance.now(); for (const [id, t] of this.conns) if (typeof t === 'number' && now - t > 20000) { this.conns.delete(id); this.onLeave(id); } }, 4000);
+  }
+  async _mqttJoin(code) {
+    this.id = 'p' + Math.random().toString(36).slice(2, 8);
+    this.mq = await this._mqttConnect({ topic: 'h', payload: { from: this.id, bye: true } });
+    return new Promise((res, rej) => {
+      let ok = false;
+      const t = setTimeout(() => { if (!ok) rej(new Error('notfound')); }, 6000);
+      this.mq.subscribe([this.mbase + 'c', this.mbase + 'c/' + this.id], () => {
+        this._mpub('h', { from: this.id, probe: true });
+        const again = setInterval(() => { if (ok) clearInterval(again); else this._mpub('h', { from: this.id, probe: true }); }, 1500);
+      });
+      this.mq.on('message', (topic, buf) => {
+        let o; try { o = JSON.parse(buf.toString()); } catch (e) { return; }
+        if (o.pong) { if (!ok) { ok = true; clearTimeout(t); res(); } return; }
+        if (o.bye) { if (!this.closed) this.onLeave('host'); return; }
+        if (o.m) this.onMsg(o.m);
+      });
+    });
   }
 
   // ---------- BroadcastChannel transport ----------
