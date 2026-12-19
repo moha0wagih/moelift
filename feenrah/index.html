@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a130f">
+<title>فين راح؟ — Where'd He Go?</title>
+<meta name="claude:search" content="A browser 3D prop hunt game for up to six friends. Hiders turn into everyday objects and hide across three maps (an old Hijazi alley, a desert camp and a traditional majlis house) while hunters search and shoot. Low-poly PS1-style textures with smooth modern lighting, Arabic interface.">
+<link rel="artifact-thumbnail" href="img/map_balad.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="lib/peerjs.min.js"></script>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+
+<!-- ============ MAIN MENU ============ -->
+<section id="menu" class="screen show">
+  <div class="card menu-card">
+    <div class="brand">
+      <h1>فين راح؟</h1>
+      <div class="en">WHERE'D HE GO?</div>
+      <p class="tag">اختبي كأي شي في المكان… أو اصطاد اللي متخبّين</p>
+    </div>
+    <label class="field"><span>اسمك</span><input id="nameIn" maxlength="14" placeholder="مثلاً: وجيه"></label>
+    <button id="btnCreate" class="btn gold big">سوّ غرفة جديدة</button>
+    <div class="join-row">
+      <input id="codeIn" maxlength="4" placeholder="كود الغرفة" dir="ltr">
+      <button id="btnJoin" class="btn">ادخل</button>
+    </div>
+    <div class="row2">
+      <button id="btnPractice" class="btn ghost">تجربة لحالك</button>
+      <button id="btnHelp" class="btn ghost">طريقة اللعب</button>
+      <button id="btnSettings" class="btn ghost">الإعدادات</button>
+    </div>
+    <div id="menuMsg" class="msg"></div>
+  </div>
+  <div class="credit">Designed by Mohammed Wagih · <span class="ver"></span></div>
+</section>
+
+<!-- ============ ROOM / LOBBY ============ -->
+<section id="room" class="screen">
+  <div class="card room-card">
+    <div class="room-head">
+      <div>
+        <div class="lbl">كود الغرفة</div>
+        <div class="code-row"><div id="roomCode" class="code" dir="ltr">----</div><button id="btnCopy" class="btn small">نسخ الرابط</button></div>
+      </div>
+      <button id="btnLeave" class="btn small ghost">طلوع</button>
+    </div>
+    <div class="room-body">
+      <div class="col">
+        <div class="lbl">اللاعبين <span id="pCount" class="num"></span></div>
+        <ul id="players"></ul>
+        <div class="bot-row host-only"><button id="addBotHunter" class="btn small">+ صياد بوت</button><button id="addBotHider" class="btn small">+ متخفّي بوت</button></div>
+        <div class="lbl">اختر دورك</div>
+        <div class="team-pick">
+          <button id="pickHider" class="tbtn hider"><b>متخفّي</b><small>تتحول لأغراض وتختبي</small></button>
+          <button id="pickHunter" class="tbtn hunter"><b>صياد</b><small>تدوّر وتطلق</small></button>
+        </div>
+      </div>
+      <div class="col">
+        <div class="lbl">الخريطة</div>
+        <div id="mapCards" class="maps"></div>
+        <div class="host-only">
+          <div class="lbl">إعدادات الجولة</div>
+          <div class="opts">
+            <label>وقت الاختباء <select id="optHide"><option value="30">30 ثانية</option><option value="45">45 ثانية</option><option value="60">60 ثانية</option></select></label>
+            <label>وقت الجولة <select id="optRound"><option value="180">3 دقايق</option><option value="240" selected>4 دقايق</option><option value="300">5 دقايق</option></select></label>
+          </div>
+        </div>
+        <button id="btnStart" class="btn gold big host-only">ابدأ الجولة</button>
+        <div id="waitHost" class="msg guest-only">ننتظر صاحب الغرفة يبدأ…</div>
+        <div id="roomMsg" class="msg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="credit">Designed by Mohammed Wagih · <span class="ver"></span></div>
+</section>
+
+<!-- ============ PRACTICE PICK ============ -->
+<section id="practice" class="screen">
+  <div class="card">
+    <h2>تجربة لحالك</h2>
+    <p class="sub">تلعب ضد بوتات: لو اخترت متخفّي يدوّرون عليك صيادين بوت، ولو اخترت صياد يتخبّى لك متخفّين بوت.</p>
+    <div class="lbl">الخريطة</div>
+    <div id="pMapCards" class="maps"></div>
+    <div class="team-pick">
+      <button id="pHider" class="tbtn hider"><b>متخفّي</b></button>
+      <button id="pHunter" class="tbtn hunter"><b>صياد</b></button>
+    </div>
+    <button id="pBack" class="btn ghost">رجوع</button>
+  </div>
+</section>
+
+<!-- ============ HELP ============ -->
+<section id="help" class="screen">
+  <div class="card help-card">
+    <h2>طريقة اللعب</h2>
+    <div class="help-grid">
+      <div>
+        <h3 class="hider-c">المتخفّي</h3>
+        <ul class="keys">
+          <li><kbd>E</kbd> تتحول للغرض اللي قدامك</li>
+          <li><kbd>Q</kbd> تثبّت اتجاه الغرض</li>
+          <li><kbd>R</kbd> / عجلة الماوس — تلف الغرض</li>
+          <li><kbd>Z</kbd> / <kbd>X</kbd> — تقلب الغرض على جنبه</li>
+          <li><kbd>C</kbd> ترجع الغرض لوضعه الأصلي</li>
+          <li><kbd>G</kbd> تحط نسخة وهمية منك (3 نسخ)</li>
+          <li><kbd>T</kbd> تستفز الصيادين بصوت (نقاط زيادة)</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="hunter-c">الصياد</h3>
+        <ul class="keys">
+          <li><kbd>زر الماوس</kbd> تطلق</li>
+          <li>أول 30 ثانية عيونك مغمّضة لين يختبون</li>
+          <li>إذا طلقت على غرض حقيقي تنقص صحتك</li>
+          <li>تفوز إذا صدت كل المتخفّين قبل الوقت</li>
+        </ul>
+        <h3>بالجوال</h3>
+        <ul class="keys">
+          <li>المشي: اسحب بإصبعك في يسار الشاشة (لآخرها = جري)</li>
+          <li>الكاميرا: اسحب في باقي الشاشة</li>
+          <li>الأزرار على اليمين: تحوّل · نط · نسخة · استفزاز · تثبيت · لف · اقلب · رجّع · طلّق</li>
+        </ul>
+        <h3>بالكيبورد</h3>
+        <ul class="keys">
+          <li><kbd>W A S D</kbd> المشي · <kbd>Shift</kbd> الجري · <kbd>Space</kbd> نط</li>
+          <li><kbd>Tab</kbd> النتائج · <kbd>Esc</kbd> القائمة</li>
+        </ul>
+      </div>
+    </div>
+    <button class="btn back">رجوع</button>
+  </div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section id="settings" class="screen">
+  <div class="card">
+    <h2>الإعدادات</h2>
+    <label class="slider">حساسية الماوس <input id="setSens" type="range" min="0.3" max="3" step="0.1"><span id="setSensV" class="num"></span></label>
+    <label class="slider">الأصوات <input id="setVol" type="range" min="0" max="1" step="0.05"><span id="setVolV" class="num"></span></label>
+    <label class="slider">الموسيقى <input id="setMus" type="range" min="0" max="1" step="0.05"><span id="setMusV" class="num"></span></label>
+    <label class="slider">جودة الرسوم
+      <select id="setQ"><option value="high">عالية (ظلال كاملة)</option><option value="mid">متوسطة</option><option value="low">خفيفة (للأجهزة الضعيفة)</option></select>
+    </label>
+    <label class="check"><input id="setFps" type="checkbox"> إظهار الفريمات</label>
+    <button class="btn back">رجوع</button>
+  </div>
+</section>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <div class="tb-side tb-hiders"><span class="dot hider"></span><span id="hidersAlive" class="num">0</span><small>متخفّي</small></div>
+    <div class="tb-mid"><div id="phaseLbl">وقت الاختباء</div><div id="timer" class="num">0:00</div></div>
+    <div class="tb-side tb-hunters"><small>صياد</small><span id="huntersAlive" class="num">0</span><span class="dot hunter"></span></div>
+  </div>
+  <div id="killfeed"></div>
+  <div id="crosshair"></div>
+  <div id="tauntDirs"></div>
+  <div id="hitmark"></div>
+  <div id="aimHint"></div>
+  <div id="centerMsg"></div>
+  <div id="hpBox"><div class="hp-lbl">الصحة</div><div id="hpNum" class="num">100</div><div class="hp-bar"><i id="hpFill"></i></div></div>
+  <div id="propBox">
+    <div id="propName"></div>
+    <div class="pb-row"><span id="lockTag" class="tag">الاتجاه حر</span><span class="tag">نسخ وهمية <b id="decoyN" class="num">3</b></span><span id="tauntTag" class="tag">استفزاز جاهز</span></div>
+  </div>
+  <div id="fps" class="num"></div>
+  <div id="scoreboard" class="hidden"><table><thead><tr><th>اللاعب</th><th>الدور</th><th>النقاط</th><th></th></tr></thead><tbody id="sbBody"></tbody></table></div>
+</div>
+<!-- ============ TOUCH CONTROLS ============ -->
+<div id="touch" class="hidden">
+  <div id="stick"><div id="stickKnob"></div></div>
+  <button id="tbMenu" class="tb tb-menu" aria-label="القائمة">☰</button>
+  <button id="tbScore" class="tb tb-score" aria-label="النتائج">النتائج</button>
+  <div id="tHider" class="tcluster">
+    <button id="tbE" class="tb big">تحوّل</button>
+    <button id="tbJump" class="tb">نط</button>
+    <button id="tbG" class="tb">نسخة</button>
+    <button id="tbT" class="tb">استفزاز</button>
+    <button id="tbQ" class="tb sm">تثبيت</button>
+    <button id="tbR" class="tb sm">لف</button>
+    <button id="tbZ" class="tb sm">اقلب</button>
+    <button id="tbC" class="tb sm">رجّع</button>
+  </div>
+  <div id="tHunter" class="tcluster">
+    <button id="tbFire" class="tb big fire">طلّق</button>
+    <button id="tbJump2" class="tb">نط</button>
+  </div>
+</div>
+<div id="rotateHint" class="hidden"><div>لف الجوال بالعرض عشان تلعب</div></div>
+<div id="blind" class="hidden"><div><div class="big">الصيادين مغمّضين عيونهم</div><div id="blindT" class="num">30</div><small>المتخفّين يدوّرون مكان…</small></div></div>
+<div id="clickToPlay" class="hidden"><div>اضغط في الشاشة عشان تلعب</div></div>
+
+<section id="pause" class="screen">
+  <div class="card">
+    <h2>القائمة</h2>
+    <button id="btnResume" class="btn gold big">كمّل</button>
+    <button id="btnPSettings" class="btn">الإعدادات</button>
+    <button id="btnPHelp" class="btn">طريقة اللعب</button>
+    <button id="btnQuit" class="btn ghost">اطلع من الجولة</button>
+  </div>
+</section>
+
+<section id="endscreen" class="screen">
+  <div class="card end-card">
+    <div id="endTitle" class="end-title"></div>
+    <div id="endSub" class="sub"></div>
+    <table class="end-table"><tbody id="endBody"></tbody></table>
+    <div class="msg">نرجع للغرفة بعد لحظات…</div>
+  </div>
+</section>
+
+<div id="loading" class="hidden"><div class="spinner"></div><div id="loadingTxt">نجهّز الخريطة…</div></div>
+<div id="toast"></div>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

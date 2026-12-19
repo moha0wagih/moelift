@@ -1,0 +1,106 @@
+// Star-topology networking: one player hosts, everyone else talks to the host.
+// Transports: PeerJS (WebRTC, online) and BroadcastChannel (same browser, for testing).
+const NS = 'feenrah-v1-';
+
+export class Net {
+  constructor(kind = 'peer') {
+    this.kind = kind; this.isHost = false; this.id = null; this.code = null;
+    this.onHostMsg = () => {}; this.onMsg = () => {}; this.onLeave = () => {}; this.onError = () => {}; this.onJoin = () => {};
+    this.conns = new Map(); this.closed = false;
+  }
+  static makeCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+
+  // ---------- host ----------
+  host(code) {
+    this.isHost = true; this.code = code;
+    if (this.kind === 'solo') { this.id = 'me'; return Promise.resolve(); }
+    if (this.kind === 'local') return this._localHost(code);
+    return new Promise((res, rej) => {
+      const peer = new window.Peer(NS + code, { debug: 0 });
+      this.peer = peer;
+      const t = setTimeout(() => rej(new Error('timeout')), 15000);
+      peer.on('open', id => { clearTimeout(t); this.id = id; res(); });
+      peer.on('error', e => { clearTimeout(t); if (!this.id) rej(e); else this.onError(e); });
+      peer.on('disconnected', () => { if (!this.closed) try { peer.reconnect(); } catch (e) {} });
+      peer.on('connection', conn => {
+        conn.on('open', () => { this.conns.set(conn.peer, conn); this.onJoin(conn.peer); });
+        conn.on('data', d => this.onHostMsg(d, conn.peer));
+        conn.on('close', () => { this.conns.delete(conn.peer); this.onLeave(conn.peer); });
+        conn.on('error', () => {});
+      });
+    });
+  }
+  // ---------- client ----------
+  join(code) {
+    this.isHost = false; this.code = code;
+    if (this.kind === 'local') return this._localJoin(code);
+    return new Promise((res, rej) => {
+      const peer = new window.Peer({ debug: 0 });
+      this.peer = peer;
+      const t = setTimeout(() => rej(new Error('notfound')), 15000);
+      peer.on('open', id => {
+        this.id = id;
+        const conn = peer.connect(NS + code, { reliable: true, serialization: 'json' });
+        this.hostConn = conn;
+        conn.on('open', () => { clearTimeout(t); res(); });
+        conn.on('data', d => this.onMsg(d));
+        conn.on('close', () => { if (!this.closed) this.onLeave('host'); });
+        conn.on('error', () => {});
+      });
+      peer.on('error', e => { clearTimeout(t); if (e.type === 'peer-unavailable') rej(new Error('notfound')); else if (!this.hostConn || !this.hostConn.open) rej(e); else this.onError(e); });
+    });
+  }
+  sendToHost(m) {
+    if (this.isHost) { this.onHostMsg(m, this.id); return; }
+    if (this.kind === 'local') return this._lpost({ to: 'host', from: this.id, m });
+    if (this.hostConn && this.hostConn.open) this.hostConn.send(m);
+  }
+  broadcast(m) { // host only
+    this.onMsg(m);
+    if (this.kind === 'solo') return;
+    if (this.kind === 'local') return this._lpost({ to: '*', from: this.id, m });
+    for (const c of this.conns.values()) if (c.open) c.send(m);
+  }
+  sendTo(id, m) {
+    if (id === this.id) { this.onMsg(m); return; }
+    if (this.kind === 'local') return this._lpost({ to: id, from: this.id, m });
+    const c = this.conns.get(id); if (c && c.open) c.send(m);
+  }
+  kick(id) { const c = this.conns.get(id); if (c) c.close(); }
+  close() {
+    this.closed = true;
+    try { if (this.kind === 'local' && this.bc) { this._lpost({ to: this.isHost ? '*' : 'host', from: this.id, bye: true }); this.bc.close(); } } catch (e) {}
+    try { this.peer && this.peer.destroy(); } catch (e) {}
+  }
+
+  // ---------- BroadcastChannel transport ----------
+  _lpost(o) { try { this.bc.postMessage(o); } catch (e) {} }
+  _localHost(code) {
+    this.id = 'host';
+    this.bc = new BroadcastChannel(NS + code);
+    this.bc.onmessage = e => {
+      const o = e.data;
+      if (o.probe) return this._lpost({ to: o.from, from: 'host', pong: true });
+      if (o.to !== 'host') return;
+      if (o.bye) { this.conns.delete(o.from); this.onLeave(o.from); return; }
+      if (!this.conns.has(o.from)) { this.conns.set(o.from, true); this.onJoin(o.from); }
+      this.onHostMsg(o.m, o.from);
+    };
+    return Promise.resolve();
+  }
+  _localJoin(code) {
+    this.id = 'p' + Math.random().toString(36).slice(2, 8);
+    this.bc = new BroadcastChannel(NS + code);
+    return new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('notfound')), 2500);
+      this.bc.onmessage = e => {
+        const o = e.data;
+        if (o.to !== this.id && o.to !== '*') return;
+        if (o.pong) { clearTimeout(t); res(); return; }
+        if (o.bye) { this.onLeave('host'); return; }
+        if (o.m) this.onMsg(o.m);
+      };
+      this._lpost({ probe: true, from: this.id });
+    });
+  }
+}
