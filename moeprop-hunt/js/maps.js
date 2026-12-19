@@ -1,8 +1,8 @@
 // The three maps. Each returns a World with geometry, colliders, prop spots and spawns.
 import * as THREE from 'three';
-import { World } from './world.js?v=141';
-import { mat } from './materials.js?v=141';
-import { scaleUV } from './materials.js?v=141';
+import { World } from './world.js?v=15';
+import { mat } from './materials.js?v=15';
+import { scaleUV } from './materials.js?v=15';
 
 const FH = 3.4, T = 0.3, DH = 2.4;
 const ST = { n: 12, rise: FH / 12, run: 0.32, w: 1.4 };

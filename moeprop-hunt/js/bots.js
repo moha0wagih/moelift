@@ -1,7 +1,7 @@
 // Host-side bots. They live inside the host's game state exactly like remote players:
 // the host writes their state into H.states, so every client just sees them as players.
 import * as THREE from 'three';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=141';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=15';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const BOT_NAMES = ['بوت سعد', 'بوت نايف', 'بوت ماجد', 'بوت تركي', 'بوت راكان', 'بوت مشعل'];

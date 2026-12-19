@@ -1,16 +1,16 @@
-// فين راح؟ — Where'd He Go?  ·  Designed by Mohammed Wagih
+// MoeProp Hunt  ·  Designed by Mohammed Wagih
 import * as THREE from 'three';
-import { MAPS, buildMap } from './maps.js?v=141';
-import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=141';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=141';
-import { Net } from './net.js?v=141';
-import * as A from './audio.js?v=141';
-import { loadTextureManifest } from './textures.js?v=141';
-import { mat } from './materials.js?v=141';
-import { Life, dayState } from './life.js?v=141';
-import { tickBots, botName } from './bots.js?v=141';
+import { MAPS, buildMap } from './maps.js?v=15';
+import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=15';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=15';
+import { Net } from './net.js?v=15';
+import * as A from './audio.js?v=15';
+import { loadTextureManifest } from './textures.js?v=15';
+import { mat } from './materials.js?v=15';
+import { Life, dayState } from './life.js?v=15';
+import { tickBots, botName } from './bots.js?v=15';
 
-export const VERSION = 'v1.4.1';
+export const VERSION = 'v1.5';
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const NET_KIND = qs.get('net') === 'local' ? 'local' : qs.get('net') === 'mqtt' ? 'mqtt' : 'peer';
