@@ -1,19 +1,19 @@
 // فين راح؟ — Where'd He Go?  ·  Designed by Mohammed Wagih
 import * as THREE from 'three';
-import { MAPS, buildMap } from './maps.js?v=14';
-import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=14';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=14';
-import { Net } from './net.js?v=14';
-import * as A from './audio.js?v=14';
-import { loadTextureManifest } from './textures.js?v=14';
-import { mat } from './materials.js?v=14';
-import { Life, dayState } from './life.js?v=14';
-import { tickBots, botName } from './bots.js?v=14';
+import { MAPS, buildMap } from './maps.js?v=141';
+import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=141';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=141';
+import { Net } from './net.js?v=141';
+import * as A from './audio.js?v=141';
+import { loadTextureManifest } from './textures.js?v=141';
+import { mat } from './materials.js?v=141';
+import { Life, dayState } from './life.js?v=141';
+import { tickBots, botName } from './bots.js?v=141';
 
-export const VERSION = 'v1.4';
+export const VERSION = 'v1.4.1';
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
-const NET_KIND = qs.get('net') === 'local' ? 'local' : qs.get('net') === 'peer' ? 'peer' : 'mqtt';
+const NET_KIND = qs.get('net') === 'local' ? 'local' : qs.get('net') === 'mqtt' ? 'mqtt' : 'peer';
 // inside a sandboxed preview frame WebRTC is blocked, so online rooms can't work there
 const IN_FRAME = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 const ONLINE_OK = NET_KIND === 'local' || (!IN_FRAME && (NET_KIND === 'mqtt' ? !!window.mqtt : typeof window.Peer === 'function'));
@@ -365,7 +365,7 @@ $('setFps').onchange = e => { settings.fps = e.target.checked; saveSettings(); $
 
 // room
 $('btnCopy').onclick = async () => {
-  const url = location.origin + location.pathname + '?room=' + net.code + (NET_KIND === 'local' ? '&net=local' : NET_KIND === 'peer' ? '&net=peer' : '');
+  const url = location.origin + location.pathname + '?room=' + net.code + (NET_KIND === 'local' ? '&net=local' : NET_KIND === 'mqtt' ? '&net=mqtt' : '');
   try { await navigator.clipboard.writeText(url); toast('تم نسخ رابط الغرفة، أرسله لأصحابك'); } catch (e) { toast(url, 5000); }
 };
 $('btnLeave').onclick = () => leaveToMenu();

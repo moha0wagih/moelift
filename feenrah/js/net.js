@@ -1,6 +1,13 @@
 // Star-topology networking: one player hosts, everyone else talks to the host.
 // Transports: PeerJS (WebRTC, online) and BroadcastChannel (same browser, for testing).
 const NS = 'feenrah-v1-';
+// STUN finds a direct path; TURN relays when phones sit behind strict mobile-carrier NAT
+const ICE = { iceServers: [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+  { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
+] };
 
 export class Net {
   constructor(kind = 'peer') {
@@ -17,7 +24,7 @@ export class Net {
     if (this.kind === 'local') return this._localHost(code);
     if (this.kind === 'mqtt') return this._mqttHost(code);
     return new Promise((res, rej) => {
-      const peer = new window.Peer(NS + code, { debug: 0 });
+      const peer = new window.Peer(NS + code, { debug: 0, config: ICE });
       this.peer = peer;
       const t = setTimeout(() => rej(new Error('timeout')), 15000);
       peer.on('open', id => { clearTimeout(t); this.id = id; res(); });
@@ -37,7 +44,7 @@ export class Net {
     if (this.kind === 'local') return this._localJoin(code);
     if (this.kind === 'mqtt') return this._mqttJoin(code);
     return new Promise((res, rej) => {
-      const peer = new window.Peer({ debug: 0 });
+      const peer = new window.Peer({ debug: 0, config: ICE });
       this.peer = peer;
       const t = setTimeout(() => rej(new Error('notfound')), 15000);
       peer.on('open', id => {

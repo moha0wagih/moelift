@@ -2,7 +2,7 @@
 // Everything is a pure function of the round clock, so every player sees the same thing
 // without sending anything over the network.
 import * as THREE from 'three';
-import { mat } from './materials.js?v=14';
+import { mat } from './materials.js?v=141';
 
 // ---------- day cycle ----------
 // t: 0 = dawn … 1 = night
