@@ -1,9 +1,10 @@
 // The three maps. Each returns a World with geometry, colliders, prop spots and spawns.
 import * as THREE from 'three';
-import { World } from './world.js?v=21';
-import { mat } from './materials.js?v=21';
-import { scaleUV } from './materials.js?v=21';
-import { palm, sedan } from './organic.js?v=21';
+import { World } from './world.js?v=22';
+import { mat } from './materials.js?v=22';
+import { scaleUV } from './materials.js?v=22';
+import { palm, sedan } from './organic.js?v=22';
+import { hasModel, modelParts } from './models.js?v=22';
 
 // HD scenery helper: drop a list of organic parts into the world at (x,y,z) rotated by ry
 function scenery(W, parts, x, y, z, ry = 0) {
@@ -20,7 +21,8 @@ function rockGeo(r, rnd) {
   }
   g.computeVertexNormals(); return g;
 }
-function palmTree(W, x, z, h, seed) { scenery(W, palm(h, seed), x, 0, z, seed); W.addCollider(x - 0.25, 0, z - 0.25, x + 0.25, h, z + 0.25); }
+function realParts(name, opts) { return modelParts(name, opts).map(p => ({ geo: p.geo, tex: 'mdl', col: 0xffffff, opts: { material: p.material, collide: false } })); }
+function palmTree(W, x, z, h, seed) { scenery(W, hasModel('tallpalm') ? realParts('tallpalm', { height: h + 1.6 }) : palm(h, seed), x, 0, z, seed); W.addCollider(x - 0.25, 0, z - 0.25, x + 0.25, h, z + 0.25); }
 
 const FH = 3.4, T = 0.3, DH = 2.4;
 const ST = { n: 12, rise: FH / 12, run: 0.32, w: 1.4 };
@@ -352,6 +354,7 @@ function buildCamp() {
   }
   // ---- props ----
   const P = (id, x, z, r = 0, y = null) => W.prop(id, x, z, r, y);
+  P('camel', -18, 26, 0.5); P('camel', 14, 28, 2.5);
   // big tent interior
   for (let i = 0; i < 6; i++) { P('cushion_sadu', -6 + i * 2.2, 7.3, 0); P('masnad_red', -6 + i * 2.2, 7.9, 0); }
   P('cushion_green', -7.2, 2, 1.57); P('cushion_green', -7.2, 4.2, 1.57); P('masnad_black', 7.3, 3, 1.57); P('cushion_sadu', 7.2, 5, 1.57);
@@ -445,7 +448,7 @@ function buildMajlis() {
   building(W, { x0: 22, z0: -10, x1: 33.7, z1: 4, floors: 1, tex: 'plaster', col: 0xe8d6bc, floorTex: 'concrete', parapet: 0.6,
     doors: { 0: [{ s: 'e', a: -4, b: 0, h: 2.8 }, { s: 'w', a: -2, b: -0.6 }] } });
   // car (scenery)
-  scenery(W, sedan(0x6a7a8a), 28, 0, -6, 0); W.addCollider(27.1, 0, -8.5, 28.9, 1.5, -3.5);
+  scenery(W, hasModel('sedan') ? realParts('sedan') : sedan(0x6a7a8a), 28, 0, -6, 0); W.addCollider(27.1, 0, -8.5, 28.9, 1.5, -3.5);
   // ---- servants/storage annex (west) with roof terrace stairs outside ----
   building(W, { x0: -33.7, z0: -10, x1: -25, z1: 6, floors: 1, tex: 'plaster', col: 0xe8d6bc, floorTex: 'concrete', parapet: false,
     doors: { 0: [{ s: 'e', a: -3, b: -1.6 }, { s: 'e', a: 2, b: 3.4 }] }, parts: [{ z: -1, a: -33.4, b: -25.3, gaps: [[-30, -28.6]] }] });

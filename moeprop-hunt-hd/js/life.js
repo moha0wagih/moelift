@@ -2,7 +2,7 @@
 // Everything is a pure function of the round clock, so every player sees the same thing
 // without sending anything over the network.
 import * as THREE from 'three';
-import { mat } from './materials.js?v=21';
+import { mat } from './materials.js?v=22';
 
 // ---------- day cycle ----------
 // t: 0 = dawn … 1 = night
@@ -33,7 +33,9 @@ export function dayState(t) {
 }
 
 // ---------- small models (HD: see characters.js) ----------
-import { makeTownsman, makeBird, makeOwl, walkPose } from './characters.js?v=21';
+import { makeTownsman as makeTownsmanLow, makeBird, makeOwl, walkPose as walkPoseLow, hasHuman, makeRealPerson, realWalk } from './characters.js?v=22';
+const makeTownsman = k => hasHuman() ? makeRealPerson(k === 'abaya' || k === 'brown' ? 'white' : k) : makeTownsmanLow(k);
+const walkPose = (m, t, a) => m.userData.real ? realWalk(m, t, a) : walkPoseLow(m, t, a);
 function bx(w, h, d, tex, col, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(tex, col)); m.position.set(x, y, z); m.castShadow = true; return m; }
 // per-map ambient definitions
 const LIFE = {
@@ -106,7 +108,7 @@ export class Life {
     this.stars.material.opacity = ds.stars;
     for (const n of this.npcs) {
       const m = n.m;
-      if (n.stand) { walkPose(m, 0, 0); m.position.y = this.world.heightAt(m.position.x, m.position.z) + Math.abs(Math.sin(clock * 0.8 + n.ph)) * 0.02; m.rotation.y += Math.sin(clock * 0.3 + n.ph) * 0.002; continue; }
+      if (n.stand) { if (!m.userData.posed) { walkPose(m, 0, 0); m.userData.posed = true; } m.position.y = this.world.heightAt(m.position.x, m.position.z) + Math.abs(Math.sin(clock * 0.8 + n.ph)) * 0.02; m.rotation.y += Math.sin(clock * 0.3 + n.ph) * 0.002; continue; }
       const P = n.path; let d = ((n.off + clock * n.sp) * n.dir) % P.len; if (d < 0) d += P.len;
       let s = P.segs[0]; for (const g of P.segs) if (d >= g.s && d < g.s + g.l) { s = g; break; }
       const k = (d - s.s) / s.l, x = s.a[0] + (s.b[0] - s.a[0]) * k, z = s.a[1] + (s.b[1] - s.a[1]) * k;

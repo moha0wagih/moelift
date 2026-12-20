@@ -1,8 +1,8 @@
 // HD character models: townspeople (thobe / abaya), hunters, pigeons, bats, owls.
 // Smooth low-poly shapes (lathe / capsule / sphere) instead of boxes. Same userData API as the classic models.
 import * as THREE from 'three';
-import { mat } from './materials.js?v=21';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=21';
+import { mat } from './materials.js?v=22';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=22';
 
 // merge every mesh that does not sit under an animated group into ONE mesh: per-part colours are baked
 // into vertex colours so a whole person / bird costs a single draw call. Glowing parts stay separate.
@@ -244,4 +244,105 @@ export function makeOwl() {
   for (const s of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.03, 0.02, 0.06), 'brass', 0x6a5a40, s * 0.05, 0.01, 0.04));
   flatten(g, [head]); flatten(head, []);
   return g;
+}
+
+// ================= REAL HUMAN MODEL (Sketchfab "3d model Saudi man :)" by mohmmad.mwolld, CC-BY) =================
+// Rigged CC/UE4 skeleton, procedural walk cycle on the bones, shemagh + igal attached to the head bone.
+import { GLTFLoader } from '../lib/loaders/GLTFLoader.js?v=22';
+import { clone as skClone } from '../lib/utils/SkeletonUtils.js?v=22';
+let HUMAN = null;
+export async function loadHumans() {
+  try {
+    const g = await new GLTFLoader().loadAsync('models/man.glb');
+    g.scene.traverse(o => {
+      if (o.isMesh) {
+        if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+        const m = o.material; const lm = new THREE.MeshLambertMaterial({ map: m.map, side: THREE.FrontSide });
+        if (lm.map) lm.map.colorSpace = THREE.SRGBColorSpace;
+        o.material = lm; o.castShadow = true;
+      }
+    });
+    g.scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(g.scene);
+    HUMAN = { scene: g.scene, height: box.max.y - box.min.y, minY: box.min.y };
+  } catch (e) { console.warn('human model not loaded', e); HUMAN = null; }
+}
+export const hasHuman = () => !!HUMAN;
+
+const BONES = { pelvis: 'pelvis', spine: 'spine_02', neck: 'neck_01', head: 'head', thighL: 'thigh_l', thighR: 'thigh_r', calfL: 'calf_l', calfR: 'calf_r', footL: 'foot_l', footR: 'foot_r', uarmL: 'upperarm_l', uarmR: 'upperarm_r', larmL: 'lowerarm_l', larmR: 'lowerarm_r', handL: 'hand_l', handR: 'hand_r' };
+function findBone(root, base) { let f = null; root.traverse(o => { if (!f && o.isBone && (o.name === base || o.name.startsWith(base + '_0') || o.name.replace(/_\d+$/, '') === base)) f = o; }); return f; }
+
+export function makeRealPerson(kind) {
+  const inner = skClone(HUMAN.scene);
+  const s = 1.76 / HUMAN.height;
+  inner.scale.setScalar(s); inner.position.y = -HUMAN.minY * s;
+  const g = new THREE.Group(); g.add(inner);
+  g.updateMatrixWorld(true);
+  const b = {}; for (const k in BONES) b[k] = findBone(inner, BONES[k]);
+  // per-bone rest data: rest rotation, parent orientation (model space) and the rest direction towards the child bone
+  const CHILD = { thighL: 'calfL', thighR: 'calfR', calfL: 'footL', calfR: 'footR', uarmL: 'larmL', uarmR: 'larmR', larmL: 'handL', larmR: 'handR' };
+  const rig = {}, gq = new THREE.Quaternion(), pq = new THREE.Quaternion(), tv = new THREE.Vector3();
+  g.getWorldQuaternion(gq); gq.invert();
+  for (const k in b) {
+    const bone = b[k]; if (!bone) continue;
+    bone.parent.getWorldQuaternion(pq); const parentModel = gq.clone().multiply(pq);       // parent orientation in model space
+    const r = { bone, rest: bone.quaternion.clone(), pInv: parentModel.clone().invert(), ax: new THREE.Vector3(1, 0, 0).applyQuaternion(parentModel.clone().invert()).normalize(), az: new THREE.Vector3(0, 0, 1).applyQuaternion(parentModel.clone().invert()).normalize(), ay: new THREE.Vector3(0, 1, 0).applyQuaternion(parentModel.clone().invert()).normalize() };
+    const ch = CHILD[k] && b[CHILD[k]];
+    if (ch) { const w0 = new THREE.Vector3(), w1 = new THREE.Vector3(); bone.getWorldPosition(w0); ch.getWorldPosition(w1); r.d0 = w1.sub(w0).applyQuaternion(gq).applyQuaternion(r.pInv).normalize(); }
+    rig[k] = r;
+  }
+  // (no shemagh/ghutra: removed at Moe's request)
+  g.userData.rig = rig; g.userData.kind = 'npc'; g.userData.real = true;
+  g.traverse(o => { o.userData.root = g; if (o.isMesh) o.castShadow = true; });
+  realWalk(g, 0, 0);
+  return g;
+}
+
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), av = new THREE.Vector3();
+function setRot(r, ax, a, az, b2, ay, c) {
+  if (!r) return;
+  qa.setFromAxisAngle(r.ax, ax ? a : 0); qb.setFromAxisAngle(r.az, az ? b2 : 0); qa.multiply(qb);
+  if (ay) { qb.setFromAxisAngle(r.ay, c); qa.multiply(qb); }
+  r.bone.quaternion.copy(qa).multiply(r.rest);
+}
+// point a bone along a direction given in MODEL space (x = character's left, y = up, z = forward)
+// (directions of child bones are expressed relative to the model too; parents are assumed near their rest pose)
+function aim(r, x, y, z) {
+  if (!r || !r.d0) return;
+  av.set(x, y, z).normalize().applyQuaternion(r.pInv);
+  qa.setFromUnitVectors(r.d0, av);
+  r.bone.quaternion.copy(qa).multiply(r.rest);
+}
+// t: phase (radians), amt: 0 idle .. 1 walking
+export function realWalk(g, t, amt, armsFree = true) {
+  const R = g.userData.rig; if (!R) return;
+  const s = Math.sin(t), c = Math.cos(t);
+  aim(R.thighL, 0.04, -1, s * 0.42 * amt); aim(R.thighR, -0.04, -1, -s * 0.42 * amt);
+  // knees bend while the leg swings forward
+  aim(R.calfL, 0.0, -1, s * 0.42 * amt - Math.max(0, c) * 0.55 * amt - 0.03); aim(R.calfR, 0.0, -1, -s * 0.42 * amt - Math.max(0, -c) * 0.55 * amt - 0.03);
+  if (armsFree) {
+    const idle = Math.sin(performance.now() / 900) * 0.02 * (1 - amt);
+    aim(R.uarmL, 0.16, -1, -s * 0.3 * amt + idle); aim(R.uarmR, -0.16, -1, s * 0.3 * amt - idle);
+    aim(R.larmL, 0.1, -1, 0.25 + Math.max(0, -s) * 0.35 * amt); aim(R.larmR, -0.1, -1, 0.25 + Math.max(0, s) * 0.35 * amt);
+  }
+  setRot(R.spine, 0, 0, 0, 0, 1, s * 0.05 * amt);
+}
+// Hunter: the real model with a red shemagh, a dark vest and the rifle held at the chest.
+export function makeRealHunter(makeGun) {
+  const g = makeRealPerson('red');
+  const vest = new THREE.LatheGeometry([[0.2, 1.0], [0.215, 1.05], [0.225, 1.25], [0.215, 1.4], [0.15, 1.46]].map(q => new THREE.Vector2(q[0], q[1])), 20);
+  vest.scale(1, 1, 0.68);
+  const vm = new THREE.Mesh(vest, mat('fabric', 0x3e4230, { side: 2 })); vm.castShadow = true; g.add(vm);
+  for (const x of [-0.09, 0, 0.09]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.1, 0.05), mat('fabric', 0x34382a)); p.position.set(x, 1.12, 0.16); g.add(p); }
+  if (makeGun) { const gun = makeGun(); gun.scale.setScalar(0.85); gun.position.set(0.1, 1.22, 0.32); gun.rotation.y = -0.12; g.add(gun); }
+  g.userData.hunter = true;
+  realHunterPose(g, 0, 0);
+  return g;
+}
+export function realHunterPose(g, t, amt) {
+  realWalk(g, t, amt, false);
+  const R = g.userData.rig; if (!R) return;
+  // rifle at the chest: right hand on the grip, left hand under the handguard
+  aim(R.uarmR, -0.35, -0.75, 0.45); aim(R.larmR, 0.75, 0.05, 0.65);
+  aim(R.uarmL, 0.3, -0.65, 0.65); aim(R.larmL, -0.45, 0.12, 0.9);
 }

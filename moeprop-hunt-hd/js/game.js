@@ -1,20 +1,21 @@
 // MoeProp Hunt  ·  Designed by Mohammed Wagih
 import * as THREE from 'three';
-import { MAPS, buildMap } from './maps.js?v=21';
-import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=21';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=21';
-import { Net } from './net.js?v=21';
-import * as A from './audio.js?v=21';
-import { loadTextureManifest } from './textures.js?v=21';
-import { mat } from './materials.js?v=21';
-import { Life, dayState } from './life.js?v=21';
-import { tickBots, botName } from './bots.js?v=21';
-import { FX } from './fx.js?v=21';
-import { rifle } from './organic.js?v=21';
-import { makeHunterBody } from './characters.js?v=21';
-import { SWAY } from './materials.js?v=21';
+import { MAPS, buildMap } from './maps.js?v=22';
+import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=22';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=22';
+import { Net } from './net.js?v=22';
+import * as A from './audio.js?v=22';
+import { loadTextureManifest } from './textures.js?v=22';
+import { mat } from './materials.js?v=22';
+import { Life, dayState } from './life.js?v=22';
+import { tickBots, botName } from './bots.js?v=22';
+import { FX } from './fx.js?v=22';
+import { rifle } from './organic.js?v=22';
+import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=22';
+import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=22';
+import { SWAY } from './materials.js?v=22';
 
-export const VERSION = 'v2.0 HD';
+export const VERSION = 'v2.1 HD';
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const NET_KIND = qs.get('net') === 'local' ? 'local' : qs.get('net') === 'mqtt' ? 'mqtt' : 'peer';
@@ -220,18 +221,20 @@ function removeProp(rec) {
 // ---------------- models ----------------
 function boxMesh(w, h, d, tex, col, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(tex, col)); m.position.set(x, y, z); m.castShadow = true; return m; }
 function makeHunterModel() {
-  const g = makeHunterBody(makeGun);
+  const g = hasHuman() ? makeRealHunter(makeGun) : makeHunterBody(makeGun);
 
   if (hd) { const b = hd.makeBlob(0.9, 0.9); b.position.y = 0.03; g.add(b); }
   return g;
 }
 function makeGun() {
+  if (hasModel('ak')) { const g = new THREE.Group(), m = modelGroup('ak'); m.position.set(0, -0.06, 0.12); g.add(m); return g; }
   const g = new THREE.Group();
   for (const p of rifle()) { const m = new THREE.Mesh(p.geo, mat(p.tex, p.col, p.opts || {})); m.castShadow = true; g.add(m); }
   return g;
 }
-const viewGun = makeGun(); viewGun.scale.setScalar(0.7); viewGun.position.set(0.13, -0.16, -0.34); viewGun.rotation.x = 0.04; viewGun.rotation.y = Math.PI; camera.add(viewGun); viewGun.visible = false;
-{ // first-person hands and sleeves holding the rifle
+const viewGun = new THREE.Group(); viewGun.scale.setScalar(0.7); viewGun.position.set(0.13, -0.16, -0.34); viewGun.rotation.x = 0.04; viewGun.rotation.y = Math.PI; camera.add(viewGun); viewGun.visible = false;
+function buildViewGun() { // first-person rifle + hands and sleeves holding it
+  viewGun.clear(); viewGun.add(makeGun());
   const arm = (hx, hy, hz, ex, ey, ez) => {
     const a = new THREE.Vector3(hx, hy, hz), b = new THREE.Vector3(ex, ey, ez), len = a.distanceTo(b);
     const sl = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, len, 3, 8), mat('fabric', 0x6b6a4a)); sl.position.copy(a).add(b).multiplyScalar(0.5);
@@ -240,8 +243,9 @@ const viewGun = makeGun(); viewGun.scale.setScalar(0.7); viewGun.position.set(0.
   };
   arm(0, -0.09, -0.01, 0.06, -0.32, -0.32);
   arm(0, -0.025, 0.36, -0.14, -0.3, 0.05);
+  viewGun.traverse(o => { o.castShadow = false; o.receiveShadow = false; if (o.material && o.material.isMeshLambertMaterial) { o.material = o.material.clone(); o.material.emissive = o.material.color.clone().multiplyScalar(0.45); if (o.material.map) o.material.emissiveMap = o.material.map; } });
 }
-viewGun.traverse(o => { o.castShadow = false; o.receiveShadow = false; if (o.material && o.material.isMeshLambertMaterial) { o.material = o.material.clone(); o.material.emissive = o.material.color.clone().multiplyScalar(0.45); } });
+buildViewGun();
 const flash = new THREE.PointLight(0x88e8ff, 0, 6); camera.add(flash); flash.position.set(0.24, -0.2, -0.9);
 
 function nameSprite(text, color) {
@@ -1034,8 +1038,9 @@ function updateRemotes(dt) {
     } else if (r.model) {
       let dy = b.y - a.y; if (dy > Math.PI) dy -= Math.PI * 2; if (dy < -Math.PI) dy += Math.PI * 2;
       r.model.rotation.y = a.y + dy * k + Math.PI;
+      if (r.model.userData.rig) { r.walkT = (r.walkT || 0) + (b.mv ? 0.1 : 0); realHunterPose(r.model, r.walkT, b.mv ? 1 : 0); }
       const legs = r.model.userData.legs, sw = b.mv ? Math.sin(performance.now() / 120) * 0.6 : 0;
-      legs[0].rotation.x = sw; legs[1].rotation.x = -sw;
+      if (legs) { legs[0].rotation.x = sw; legs[1].rotation.x = -sw; }
       const arms = r.model.userData.arms; if (arms) { arms[0].rotation.x = -1.2 - sw * 0.25; arms[1].rotation.x = -1.3 + sw * 0.15; }
     }
   }
@@ -1135,9 +1140,9 @@ addEventListener('pagehide', () => { if (net) net.close(); });
   if (NO_GL) setTimeout(() => { $('menuMsg').textContent = 'هذا الجهاز أو المتصفح ما يدعم الرسوم ثلاثية الأبعاد، جرّب من جوال أو متصفح ثاني'; }, 200);
   $('fps').classList.toggle('hidden', !settings.fps);
   A.setVolume(settings.vol);
-  await loadTextureManifest(); await A.loadMusic(); A.setMusicVolume(settings.music ?? 0.5);
+  await loadTextureManifest(); await Promise.all([loadHumans(), loadModels()]); buildViewGun(); { const c = document.getElementById('credits'); if (c) c.innerHTML = '3D models from Sketchfab (CC BY 4.0): ' + CREDITS.map(([n, a]) => `${n} by ${a}`).join(' · ') + '<br>Textures: generated with ChatGPT · Music & ambience: Pixabay / Freesound'; } await A.loadMusic(); A.setMusicVolume(settings.music ?? 0.5);
   applyQuality();
   loadWorld('balad');
   requestAnimationFrame(frame);
-  window.__game = { scene, camera, renderer, me, R, get world() { return world; }, get H() { return H; }, get net() { return net; }, propObjs, PROP_COUNT, VERSION, keys, loadWorld, setProp, fire, tryTransform, placeDecoy, startPractice, hostStart, show, setLocked(v) { locked = v; }, updateMe, findAimProp };
+  window.__game = { makeHunterModel, realHunterPose, scene, camera, renderer, me, R, get world() { return world; }, get H() { return H; }, get net() { return net; }, propObjs, PROP_COUNT, VERSION, keys, loadWorld, setProp, fire, tryTransform, placeDecoy, startPractice, hostStart, show, setLocked(v) { locked = v; }, updateMe, findAimProp };
 })();

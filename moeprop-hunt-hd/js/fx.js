@@ -2,12 +2,12 @@
 // clouds, floating dust / fireflies and night lamp lights. All of it scales with the
 // quality setting so phones stay smooth.
 import * as THREE from 'three';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=21';
-import { EffectComposer } from '../lib/postprocessing/EffectComposer.js?v=21';
-import { RenderPass } from '../lib/postprocessing/RenderPass.js?v=21';
-import { ShaderPass } from '../lib/postprocessing/ShaderPass.js?v=21';
-import { UnrealBloomPass } from '../lib/postprocessing/UnrealBloomPass.js?v=21';
-import { OutputPass } from '../lib/postprocessing/OutputPass.js?v=21';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=22';
+import { EffectComposer } from '../lib/postprocessing/EffectComposer.js?v=22';
+import { RenderPass } from '../lib/postprocessing/RenderPass.js?v=22';
+import { ShaderPass } from '../lib/postprocessing/ShaderPass.js?v=22';
+import { UnrealBloomPass } from '../lib/postprocessing/UnrealBloomPass.js?v=22';
+import { OutputPass } from '../lib/postprocessing/OutputPass.js?v=22';
 
 // ---------- colour grade ----------
 const GradeShader = {
@@ -64,7 +64,7 @@ export class FX {
       for (let j = 0; j < n; j++) {
         const rad = 6 + r() * 9, g = new THREE.IcosahedronGeometry(rad, 2);
         g.scale(1.35, 0.6 + r() * 0.2, 1); g.translate(j * 8 - n * 4 + r() * 4, r() * 5 + (j % 2) * 3, r() * 10 - 5);
-        geos.push(g.toNonIndexed());
+        geos.push(g.index ? g.toNonIndexed() : g);
       }
       const geo = mergeGeometries(geos.map(g => { g.deleteAttribute('uv'); return g; }), false), p = geo.attributes.position, col = new Float32Array(p.count * 3);
       geo.computeBoundingBox(); const y0 = geo.boundingBox.min.y, y1 = geo.boundingBox.max.y;

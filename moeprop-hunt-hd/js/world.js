@@ -1,7 +1,7 @@
 // World building helpers: merged static geometry + AABB colliders + spatial grid.
 import * as THREE from 'three';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=21';
-import { mat, boxGeo, unifyGeos } from './materials.js?v=21';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=22';
+import { mat, boxGeo, unifyGeos } from './materials.js?v=22';
 
 export class World {
   constructor() {
@@ -35,7 +35,7 @@ export class World {
   }
   geo(g, tex, col = 0xffffff, o = {}) { this._push(g, tex, col, o); }
   _push(g, tex, col, o) {
-    const k = tex + '|' + col + '|' + (o.emissive || 0) + '|' + (o.noShadow ? 1 : 0) + '|' + (o.alpha || 0) + '|' + (o.sway || 0);
+    const k = tex + '|' + col + '|' + (o.emissive || 0) + '|' + (o.noShadow ? 1 : 0) + '|' + (o.alpha || 0) + '|' + (o.sway || 0) + '|' + (o.material ? o.material.uuid : '');
     if (!this.buckets.has(k)) this.buckets.set(k, { tex, col, o, geos: [] });
     this.buckets.get(k).geos.push(g.index ? g.toNonIndexed() : g);
   }
@@ -131,6 +131,7 @@ export class World {
     const FH = 3.4;
     for (const b of this.buckets.values()) {
       const geo = mergeGeometries(unifyGeos(b.geos), false);
+      if (b.o.material) { const me = new THREE.Mesh(geo, b.o.material); me.castShadow = !b.o.noShadow; me.receiveShadow = true; this.group.add(me); continue; }
       // baked ambient occlusion: walls darken towards the floor they stand on, undersides are shaded
       const pos = geo.attributes.position, nor = geo.attributes.normal, cols = new Float32Array(pos.count * 3);
       for (let i = 0; i < pos.count; i++) {

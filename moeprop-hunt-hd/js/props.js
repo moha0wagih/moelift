@@ -1,10 +1,12 @@
 // Disguise props. Every map has its own set; no prop is shared between maps.
 // Each prop is built from simple low-poly primitives, merged per material.
 import * as THREE from 'three';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=21';
-import { mat, boxGeo, scaleUV, unifyGeos } from './materials.js?v=21';
-import { metersPerRepeat } from './textures.js?v=21';
-import { palm, pottedPalm, acacia, bush, pickupTruck, toyCar, frondGeo } from './organic.js?v=21';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=22';
+import { mat, boxGeo, scaleUV, unifyGeos } from './materials.js?v=22';
+import { metersPerRepeat } from './textures.js?v=22';
+import { palm, pottedPalm, acacia, bush, pickupTruck, toyCar, frondGeo } from './organic.js?v=22';
+import { hasModel, modelParts } from './models.js?v=22';
+const M = (name, fb, fn) => B => hasModel(name) ? fn(B) : fb(B);
 const shift = (parts, x, y, z, s = 1) => parts.map(p => ({ ...p, geo: p.geo.clone().scale(s, s, s).translate(x, y, z) }));
 
 const PI = Math.PI;
@@ -48,6 +50,17 @@ class Builder {
     return this._add(g, tex, col, x, y, z, 0, 0, 0, opts);
   }
   raw(geo, tex, col = W, opts) { return this._add(geo, tex, col, 0, 0, 0, 0, 0, 0, opts); }
+  // real model parts (keep their own materials); tint multiplies the colour
+  model(parts, x = 0, y = 0, z = 0, ry = 0, tint) {
+    for (const p of parts) {
+      const geo = p.geo.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(1, 1, 1)));
+      let material = p.material; if (tint) { material = material.clone(); material.color.multiply(new THREE.Color(tint)); material.onBeforeCompile = p.material.onBeforeCompile; material.customProgramCacheKey = p.material.customProgramCacheKey; }
+      const k = 'm:' + material.uuid;
+      if (!this.parts.has(k)) this.parts.set(k, { material, geos: [] });
+      this.parts.get(k).geos.push(geo);
+    }
+    return this;
+  }
   parts_(list) { for (const p of list) this.raw(p.geo, p.tex, p.col, p.opts); return this; }
   // emissive glowing part (lantern glass)
   glow(geoFn, col) { return geoFn(this, col); }
@@ -55,7 +68,7 @@ class Builder {
     const group = new THREE.Group();
     for (const p of this.parts.values()) {
       const geo = p.geos.length === 1 ? p.geos[0] : mergeGeometries(unifyGeos(p.geos), false);
-      const material = mat(p.tex, p.col, p.opts || {});
+      const material = p.material || mat(p.tex, p.col, p.opts || {});
       const mesh = new THREE.Mesh(geo, material);
       mesh.castShadow = true; mesh.receiveShadow = true;
       group.add(mesh);
@@ -114,9 +127,9 @@ const pickup = (col) => B => {
 };
 
 // ================= AL-BALAD ALLEY =================
-reg('gas_blue', 'أسطوانة غاز زرقا', 'Gas cylinder (blue)', 'balad', gasCyl(0x3c5f8a));
-reg('gas_orange', 'أسطوانة غاز برتقالية', 'Gas cylinder (orange)', 'balad', gasCyl(0xc8602a));
-reg('gas_rust', 'أسطوانة غاز مصدّية', 'Rusty gas cylinder', 'balad', gasCyl(0x8a4a30));
+reg('gas_blue', 'أسطوانة غاز زرقا', 'Gas cylinder (blue)', 'balad', M('gas', gasCyl(0x3c5f8a), B => B.model(modelParts('gas', { select: n => /clean/.test(n), height: 0.95 }))));
+reg('gas_orange', 'أسطوانة غاز برتقالية', 'Gas cylinder (orange)', 'balad', M('gas', gasCyl(0xc8602a), B => B.model(modelParts('gas', { select: n => /fire/.test(n), height: 0.95 }))));
+reg('gas_rust', 'أسطوانة غاز مصدّية', 'Rusty gas cylinder', 'balad', M('gas', gasCyl(0x8a4a30), B => B.model(modelParts('gas', { select: n => /dirt/.test(n), height: 0.95, upright: true }))));
 reg('gas_small', 'أسطوانة غاز صغيرة', 'Small gas cylinder', 'balad', B => B.cyl(0.13, 0.13, 0.45, 'metal', 0x9aa0a6, 0, 0.27, 0, 12).sph(0.13, 'metal', 0x9aa0a6, 0, 0.5, 0, 1, 0.5, 1).cyl(0.04, 0.04, 0.08, 'brass', W, 0, 0.6, 0));
 const tank = col => B => B.cyl(0.6, 0.6, 1.2, 'plastic', col, 0, 0.7, 0, 16).cyl(0.62, 0.62, 0.06, 'plastic', col, 0, 0.35, 0, 16).cyl(0.62, 0.62, 0.06, 'plastic', col, 0, 0.75, 0, 16).cyl(0.62, 0.62, 0.06, 'plastic', col, 0, 1.15, 0, 16).cyl(0.2, 0.2, 0.12, 'plastic', col, 0, 1.36, 0, 12).box(1.1, 0.1, 1.1, 'metal', 0x555555, 0, 0.05, 0);
 reg('tank_white', 'خزان موية أبيض', 'Water tank (white)', 'balad', tank(0xe8e8e2));
@@ -140,7 +153,7 @@ reg('tire_stack', 'كفرات فوق بعض', 'Tire stack', 'balad', B => { for 
 reg('bin_green', 'برميل زبالة أخضر', 'Wheelie bin', 'balad', B => B.box(0.6, 0.95, 0.7, 'plastic', 0x2f6a3a, 0, 0.55, 0).box(0.64, 0.06, 0.76, 'plastic', 0x245530, 0, 1.05, 0).tor(0.09, 0.04, 'rubber', W, 0.26, 0.09, -0.3, 0, PI / 2).tor(0.09, 0.04, 'rubber', W, -0.26, 0.09, -0.3, 0, PI / 2));
 reg('barrel_blue', 'برميل بلاستيك أزرق', 'Blue plastic barrel', 'balad', B => B.cyl(0.3, 0.3, 0.9, 'plastic', 0x2d5d9a, 0, 0.45, 0, 14).tor(0.3, 0.025, 'plastic', 0x2d5d9a, 0, 0.3, 0, PI / 2).tor(0.3, 0.025, 'plastic', 0x2d5d9a, 0, 0.6, 0, PI / 2));
 reg('drum_rust', 'برميل حديد', 'Oil drum', 'balad', B => B.cyl(0.3, 0.3, 0.88, 'metal', 0x7a3a22, 0, 0.44, 0, 14).tor(0.3, 0.02, 'metal', 0x5a2a18, 0, 0.3, 0, PI / 2).tor(0.3, 0.02, 'metal', 0x5a2a18, 0, 0.6, 0, PI / 2));
-reg('palm_pot', 'نخلة في قصرية', 'Potted palm', 'balad', B => { B.lathe([[0, 0], [0.2, 0], [0.24, 0.05], [0.28, 0.4], [0.3, 0.42], [0, 0.42]], 'clay'); B.cyl(0.25, 0.25, 0.02, 'sand', 0x8a6a4a, 0, 0.4, 0, 12); B.parts_(shift(pottedPalm(7), 0, 0.4, 0)); });
+reg('palm_pot', 'نخلة في قصرية', 'Potted palm', 'balad', M('youngpalm', B => { B.lathe([[0, 0], [0.2, 0], [0.24, 0.05], [0.28, 0.4], [0.3, 0.42], [0, 0.42]], 'clay'); B.cyl(0.25, 0.25, 0.02, 'sand', 0x8a6a4a, 0, 0.4, 0, 12); B.parts_(shift(pottedPalm(7), 0, 0.4, 0)); }, B => { B.lathe([[0, 0], [0.2, 0], [0.24, 0.05], [0.28, 0.4], [0.3, 0.42], [0, 0.42]], 'clay'); B.cyl(0.25, 0.25, 0.02, 'sand', 0x8a6a4a, 0, 0.4, 0, 12); B.model(modelParts('youngpalm'), 0, 0.38, 0); }));
 reg('flower_pot', 'قصرية ورد', 'Flower pot', 'balad', B => B.lathe([[0, 0], [0.12, 0], [0.16, 0.25], [0, 0.25]], 'clay').sph(0.2, 'leaves', 0x8aa050, 0, 0.35, 0, 1, 0.7, 1).sph(0.05, 'fabric', 0xd03050, 0.08, 0.48, 0.05).sph(0.05, 'fabric', 0xe060a0, -0.07, 0.45, -0.06));
 reg('ac_unit', 'مكيف خارجي', 'AC outdoor unit', 'balad', B => B.box(0.85, 0.6, 0.32, 'plastic', 0xdcdcd4, 0, 0.36, 0).cyl(0.22, 0.22, 0.02, 'metal', 0x444444, 0.12, 0.36, 0.165, 16, PI / 2).box(0.85, 0.06, 0.4, 'metal', 0x666666, 0, 0.03, 0));
 reg('meter_box', 'صندوق عداد كهربا', 'Electricity meter box', 'balad', B => B.box(0.4, 0.55, 0.22, 'metal', 0xb8b8a8, 0, 0.275, 0).box(0.14, 0.14, 0.02, 'glass', 0x99ccaa, 0, 0.36, 0.115));
@@ -149,7 +162,7 @@ reg('bench_wood', 'كرسي خشب طويل', 'Wooden bench', 'balad', B => B.bo
 reg('stool', 'كرسي صغير', 'Stool', 'balad', B => { B.cyl(0.18, 0.18, 0.05, 'wood', W, 0, 0.45, 0, 10); for (let i = 0; i < 3; i++) B.cyl(0.02, 0.025, 0.45, 'wood', 0x7a4a2a, Math.cos(i * 2.1) * 0.13, 0.22, Math.sin(i * 2.1) * 0.13, 5); });
 reg('carpet_roll', 'سجادة ملفوفة', 'Rolled carpet', 'balad', B => B.cyl(0.18, 0.18, 1.8, 'carpet', W, 0, 0.18, 0, 12, 0, 0, PI / 2));
 reg('bucket', 'سطل', 'Bucket', 'balad', B => B.cyl(0.16, 0.12, 0.3, 'plastic', 0xd04030, 0, 0.15, 0, 12).tor(0.15, 0.01, 'metal', 0x888888, 0, 0.3, 0, 0, 0, 0));
-reg('jerrycan_grn', 'جالون أخضر', 'Green jerry can', 'balad', B => B.box(0.35, 0.45, 0.16, 'metal', 0x3f5a2a, 0, 0.225, 0).box(0.06, 0.08, 0.04, 'metal', 0x2a3a1a, 0.12, 0.49, 0).box(0.16, 0.04, 0.04, 'metal', 0x2a3a1a, -0.05, 0.47, 0));
+reg('jerrycan_grn', 'جالون أخضر', 'Green jerry can', 'balad', M('jerry', B => B.box(0.35, 0.45, 0.16, 'metal', 0x3f5a2a, 0, 0.225, 0).box(0.06, 0.08, 0.04, 'metal', 0x2a3a1a, 0.12, 0.49, 0).box(0.16, 0.04, 0.04, 'metal', 0x2a3a1a, -0.05, 0.47, 0), B => B.model(modelParts('jerry', { select: n => n === 'Object_10', height: 0.47 }))));
 reg('orange_crate', 'صندوق برتقال', 'Orange crate', 'balad', B => { B.box(0.55, 0.3, 0.38, 'wood', 0xe0c090, 0, 0.15, 0); for (let i = 0; i < 6; i++) B.sph(0.07, 'orange', W, -0.18 + (i % 3) * 0.18, 0.3, (i < 3 ? -0.08 : 0.08)); });
 reg('watermelon', 'حبحبة', 'Watermelon', 'balad', B => B.sph(0.22, 'watermelon', W, 0, 0.18, 0, 1.25, 0.85, 1));
 reg('watermelon_pile', 'كومة حبحب', 'Watermelon pile', 'balad', B => { for (const [x, z, y] of [[-0.3, 0, 0.18], [0.25, 0.05, 0.18], [0, -0.3, 0.18], [0, 0.3, 0.18], [0, 0, 0.5]]) B.sph(0.22, 'watermelon', W, x, y, z, 1.2, 0.85, 1); });
@@ -163,7 +176,7 @@ reg('box_l', 'كرتون كبير', 'Large cardboard box', 'balad', cardBox(0.85
 reg('cone', 'قمع مرور', 'Traffic cone', 'balad', B => B.box(0.42, 0.04, 0.42, 'rubber', 0x333333, 0, 0.02, 0).cyl(0.03, 0.15, 0.62, 'plastic', 0xe8601a, 0, 0.35, 0, 10).cyl(0.1, 0.12, 0.1, 'plastic', W, 0, 0.32, 0, 10));
 reg('extinguisher', 'طفاية حريق', 'Fire extinguisher', 'balad', B => B.cyl(0.09, 0.09, 0.5, 'metal', 0xc02020, 0, 0.25, 0, 12).sph(0.09, 'metal', 0xc02020, 0, 0.5, 0, 1, 0.5, 1).box(0.04, 0.1, 0.12, 'metal', 0x222222, 0, 0.6, 0.02).cyl(0.015, 0.015, 0.3, 'rubber', W, 0.1, 0.4, 0, 4, 0, 0, 0.3));
 reg('bicycle', 'سيكل', 'Bicycle', 'balad', B => { B.tor(0.32, 0.03, 'rubber', W, 0.5, 0.34, 0, 0, 0, 0, 16).tor(0.32, 0.03, 'rubber', W, -0.5, 0.34, 0, 0, 0, 0, 16); B.cyl(0.02, 0.02, 0.9, 'metal', 0x2a6aa0, 0, 0.62, 0, 5, 0, 0, PI / 2).cyl(0.02, 0.02, 0.6, 'metal', 0x2a6aa0, -0.2, 0.5, 0, 5, 0, 0, -0.9).cyl(0.02, 0.02, 0.55, 'metal', 0x2a6aa0, 0.3, 0.5, 0, 5, 0, 0, 0.7).box(0.22, 0.05, 0.1, 'fabric', 0x222222, -0.25, 0.85, 0).box(0.04, 0.04, 0.45, 'metal', 0x333333, 0.45, 0.95, 0); });
-reg('date_palm', 'نخلة', 'Date palm', 'balad', B => B.parts_(palm(4.2, 21)));
+reg('date_palm', 'نخلة', 'Date palm', 'balad', M('tallpalm', B => B.parts_(palm(4.2, 21)), B => B.model(modelParts('tallpalm'))));
 reg('food_cart', 'عربية بليلة', 'Street food cart', 'balad', B => { B.box(1.2, 0.5, 0.7, 'metal', 0xb8b8b0, 0, 0.75, 0); B.cyl(0.22, 0.22, 0.25, 'metal', 0x999999, 0.25, 1.12, 0, 12); B.box(1.3, 0.04, 0.8, 'fabric', 0xb03028, 0, 1.75, 0); for (const x of [-0.6, 0.6]) B.cyl(0.015, 0.015, 0.75, 'metal', 0x666666, x, 1.38, 0.35, 4); tire(B, 0.4, 0.25, 0.38); tire(B, -0.4, 0.25, 0.38); });
 reg('sabeel', 'برادة موية سبيل', 'Street water cooler', 'balad', B => B.box(0.7, 1.1, 0.5, 'metal', 0xd8d8d2, 0, 0.55, 0).box(0.72, 0.1, 0.52, 'metal', 0x2a6a9a, 0, 1.12, 0).box(0.05, 0.05, 0.08, 'metal', 0x888888, 0.15, 0.9, 0.28).box(0.05, 0.05, 0.08, 'metal', 0x888888, -0.15, 0.9, 0.28).box(0.5, 0.04, 0.15, 'metal', 0x777777, 0, 0.6, 0.3));
 reg('shoe_rack_balad', 'رف جزم خشب', 'Wooden shoe shelf', 'balad', B => { B.box(0.8, 0.04, 0.3, 'wood', W, 0, 0.02, 0).box(0.8, 0.04, 0.3, 'wood', W, 0, 0.3, 0).box(0.8, 0.04, 0.3, 'wood', W, 0, 0.58, 0).box(0.04, 0.6, 0.3, 'wood', W, 0.38, 0.3, 0).box(0.04, 0.6, 0.3, 'wood', W, -0.38, 0.3, 0).box(0.25, 0.1, 0.12, 'fabric', 0x3a2a1a, -0.15, 0.36, 0).box(0.25, 0.1, 0.12, 'fabric', 0x222244, 0.15, 0.08, 0); });
@@ -195,11 +208,12 @@ reg('rock_s', 'صخرة صغيرة', 'Small rock', 'camp', B => B.sph(0.3, 'rock
 reg('rock_l', 'صخرة كبيرة', 'Big rock', 'camp', B => B.sph(0.8, 'rock', W, 0, 0.6, 0, 1.4, 0.9, 1.1, 6).sph(0.5, 'rock', W, 0.6, 0.4, 0.3, 1, 0.8, 1, 6));
 reg('rock_flat', 'صخرة مسطحة', 'Flat rock', 'camp', B => B.sph(0.6, 'rock', W, 0, 0.1, 0, 1.3, 0.3, 1, 6));
 reg('bush', 'شجيرة يابسة', 'Dry bush', 'camp', B => B.parts_(bush(9).map(p => ({ ...p, col: 0xc8b078, opts: { sway: 0.3 } }))));
-reg('acacia', 'شجرة سمر', 'Acacia tree', 'camp', B => B.parts_(acacia(5)));
+reg('acacia', 'شجرة سمر', 'Acacia tree', 'camp', M('acacia', B => B.parts_(acacia(5)), B => B.model(modelParts('acacia'))));
+reg('camel', 'ناقة', 'Camel', 'camp', M('camel', B => B.box(0.6, 1.2, 2.2, 'fabric', 0xc09060, 0, 1.0, 0), B => B.model(modelParts('camel'))));
 reg('sandbag', 'كيس رمل', 'Sandbag', 'camp', B => B.box(0.7, 0.22, 0.4, 'burlap', 0xd8c090, 0, 0.11, 0).sph(0.22, 'burlap', 0xd8c090, 0, 0.18, 0, 1.6, 0.3, 0.9));
 reg('spare_tire', 'سبير', 'Spare tire', 'camp', B => { tire(B, 0, 0.42, 0); }), PROPS.spare_tire.rot = [PI / 2, 0, 0];
 reg('generator', 'ماطور كهربا', 'Generator', 'camp', B => B.box(0.7, 0.5, 0.5, 'metal', 0xe0b020, 0, 0.35, 0).box(0.75, 0.04, 0.04, 'metal', 0x222222, 0, 0.62, 0.25).box(0.75, 0.04, 0.04, 'metal', 0x222222, 0, 0.62, -0.25).box(0.04, 0.6, 0.04, 'metal', 0x222222, 0.37, 0.3, 0.25).box(0.04, 0.6, 0.04, 'metal', 0x222222, -0.37, 0.3, -0.25).cyl(0.08, 0.08, 0.05, 'metal', 0x333333, 0.1, 0.62, 0));
-reg('jerrycan_red', 'جالون بنزين أحمر', 'Red fuel can', 'camp', B => B.box(0.35, 0.45, 0.16, 'metal', 0xb02020, 0, 0.225, 0).box(0.06, 0.08, 0.04, 'metal', 0x222222, 0.12, 0.49, 0).box(0.16, 0.04, 0.04, 'metal', 0x222222, -0.05, 0.47, 0));
+reg('jerrycan_red', 'جالون بنزين أحمر', 'Red fuel can', 'camp', M('jerry', B => B.box(0.35, 0.45, 0.16, 'metal', 0xb02020, 0, 0.225, 0).box(0.06, 0.08, 0.04, 'metal', 0x222222, 0.12, 0.49, 0).box(0.16, 0.04, 0.04, 'metal', 0x222222, -0.05, 0.47, 0), B => B.model(modelParts('jerry', { select: n => n === 'Object_6', height: 0.47 }))));
 const campChair = col => B => { B.box(0.5, 0.04, 0.45, 'fabric', col, 0, 0.42, 0); B.box(0.5, 0.45, 0.04, 'fabric', col, 0, 0.66, -0.22, -0.15); B.box(0.04, 0.42, 0.04, 'metal', 0x222222, 0.24, 0.21, 0.2, 0.3); B.box(0.04, 0.42, 0.04, 'metal', 0x222222, -0.24, 0.21, 0.2, 0.3); B.box(0.04, 0.42, 0.04, 'metal', 0x222222, 0.24, 0.21, -0.2, -0.3); B.box(0.04, 0.42, 0.04, 'metal', 0x222222, -0.24, 0.21, -0.2, -0.3); B.box(0.06, 0.04, 0.4, 'fabric', 0x222222, 0.27, 0.6, 0).box(0.06, 0.04, 0.4, 'fabric', 0x222222, -0.27, 0.6, 0); };
 reg('chair_camp_green', 'كرسي رحلات أخضر', 'Green camping chair', 'camp', campChair(0x3a5a3a));
 reg('chair_camp_blue', 'كرسي رحلات أزرق', 'Blue camping chair', 'camp', campChair(0x2a3a6a));
@@ -207,8 +221,8 @@ reg('camp_table', 'طاولة رحلات', 'Camping table', 'camp', B => B.box(0
 reg('kettle_black', 'براد شاهي أسود', 'Black tea kettle', 'camp', B => B.lathe([[0, 0], [0.13, 0], [0.14, 0.08], [0.1, 0.18], [0.05, 0.2], [0, 0.22]], 'metal', 0x2a2a2a).cyl(0.012, 0.02, 0.16, 'metal', 0x2a2a2a, 0.14, 0.12, 0, 5, 0, 0, -0.9).tor(0.08, 0.01, 'metal', 0x2a2a2a, 0, 0.24, 0));
 reg('cook_pot', 'قدر طبخ كبير', 'Big cooking pot', 'camp', B => B.cyl(0.4, 0.38, 0.45, 'metal', 0xb8b8b8, 0, 0.225, 0, 16).cyl(0.41, 0.41, 0.04, 'metal', 0x999999, 0, 0.47, 0, 16).box(0.12, 0.04, 0.06, 'metal', 0x666666, 0.45, 0.4, 0).box(0.12, 0.04, 0.06, 'metal', 0x666666, -0.45, 0.4, 0));
 reg('bucket_metal', 'سطل حديد', 'Metal bucket', 'camp', B => B.cyl(0.17, 0.13, 0.32, 'metal', 0x9a9a9a, 0, 0.16, 0, 12).tor(0.16, 0.008, 'metal', 0x555555, 0, 0.32, 0, 0, 0, 0));
-reg('pickup_white', 'ونيت أبيض', 'White pickup', 'camp', B => B.parts_(pickupTruck(0xe8e8e4)));
-reg('pickup_red', 'ونيت أحمر', 'Red pickup', 'camp', B => B.parts_(pickupTruck(0xa8241e)));
+reg('pickup_white', 'ونيت أبيض', 'White pickup', 'camp', M('hilux', B => B.parts_(pickupTruck(0xe8e8e4)), B => B.model(modelParts('hilux'))));
+reg('pickup_red', 'ونيت أحمر', 'Red pickup', 'camp', M('hilux', B => B.parts_(pickupTruck(0xa8241e)), B => B.model(modelParts('hilux'), 0, 0, 0, 0, 0xd88070)));
 reg('camel_saddle', 'شداد جمل', 'Camel saddle', 'camp', B => { B.box(0.7, 0.1, 0.5, 'sadu', W, 0, 0.35, 0); B.box(0.06, 0.6, 0.06, 'wood', 0x6a3a1a, 0.3, 0.6, 0, 0, 0, 0.2); B.box(0.06, 0.6, 0.06, 'wood', 0x6a3a1a, -0.3, 0.6, 0, 0, 0, -0.2); B.box(0.5, 0.3, 0.06, 'wood', 0x6a3a1a, 0, 0.15, 0.2); B.box(0.5, 0.3, 0.06, 'wood', 0x6a3a1a, 0, 0.15, -0.2); });
 reg('dates_box', 'كرتون تمر', 'Dates box', 'camp', B => B.box(0.5, 0.2, 0.35, 'paper', 0xd8a860, 0, 0.1, 0).box(0.46, 0.05, 0.31, 'dates', W, 0, 0.21, 0));
 reg('hay_bale', 'بالة برسيم', 'Hay bale', 'camp', B => B.box(0.9, 0.45, 0.5, 'hay', W, 0, 0.225, 0).box(0.92, 0.03, 0.03, 'plastic', 0xc03020, 0, 0.46, 0.12).box(0.92, 0.03, 0.03, 'plastic', 0xc03020, 0, 0.46, -0.12));
