@@ -1,8 +1,26 @@
 // The three maps. Each returns a World with geometry, colliders, prop spots and spawns.
 import * as THREE from 'three';
-import { World } from './world.js?v=20';
-import { mat } from './materials.js?v=20';
-import { scaleUV } from './materials.js?v=20';
+import { World } from './world.js?v=21';
+import { mat } from './materials.js?v=21';
+import { scaleUV } from './materials.js?v=21';
+import { palm, sedan } from './organic.js?v=21';
+
+// HD scenery helper: drop a list of organic parts into the world at (x,y,z) rotated by ry
+function scenery(W, parts, x, y, z, ry = 0) {
+  const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(1, 1, 1));
+  for (const p of parts) W.geo(p.geo.clone().applyMatrix4(m), p.tex, p.col, p.opts || {});
+}
+// weathered boulder: subdivided icosahedron with layered noise (shared vertices move together)
+function rockGeo(r, rnd) {
+  const g = new THREE.IcosahedronGeometry(r, 2), p = g.attributes.position, mv = new Map(), ph = [rnd() * 9, rnd() * 9, rnd() * 9];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = x.toFixed(3) + ',' + y.toFixed(3) + ',' + z.toFixed(3);
+    if (!mv.has(k)) { const nx = x / r, ny = y / r, nz = z / r; let f = 1 + 0.16 * Math.sin(nx * 3.1 + ph[0]) * Math.sin(nz * 2.7 + ph[1]) + 0.08 * Math.sin(ny * 6.3 + nx * 4.1 + ph[2]) + 0.04 * Math.sin(nx * 11 + nz * 9); if (ny > 0.55) f *= 0.92; mv.set(k, f); }
+    const f = mv.get(k); p.setXYZ(i, x * f, y * f, z * f);
+  }
+  g.computeVertexNormals(); return g;
+}
+function palmTree(W, x, z, h, seed) { scenery(W, palm(h, seed), x, 0, z, seed); W.addCollider(x - 0.25, 0, z - 0.25, x + 0.25, h, z + 0.25); }
 
 const FH = 3.4, T = 0.3, DH = 2.4;
 const ST = { n: 12, rise: FH / 12, run: 0.32, w: 1.4 };
@@ -263,12 +281,12 @@ function buildCamp() {
       const x = side === 0 ? x0 : side === 1 ? x1 : x0 + (x1 - x0) * t;
       const z = side === 2 ? z0 : side === 3 ? z1 : z0 + (z1 - z0) * t;
       const r = 1.2 + rnd() * 1.8, y = rnd() * (h - 1);
-      const g = new THREE.IcosahedronGeometry(r, 0); g.scale(1, 0.7 + rnd() * 0.5, 1); g.rotateY(rnd() * 6); g.rotateX(rnd() * 0.6);
+      const g = rockGeo(r, rnd); g.scale(1, 0.7 + rnd() * 0.5, 1); g.rotateY(rnd() * 6); g.rotateX(rnd() * 0.6);
       g.translate(x, y + r * 0.4, z); scaleUV(g, r, r); W.geo(g, 'rock', 0xe8c098);
       const k = r * 0.72; W.addCollider(x - k, -0.5, z - k, x + k, y + r * 0.4 + k * 0.8, z + k);
     }
     if (h >= 7) for (let i = 0; i < Math.round((x1 - x0) * (z1 - z0) / 18) + 1; i++) {
-      const r = 1.4 + rnd() * 1.6, g = new THREE.IcosahedronGeometry(r, 0); g.scale(1.2, 0.5, 1.1); g.rotateY(rnd() * 6);
+      const r = 1.4 + rnd() * 1.6, g = rockGeo(r, rnd); g.scale(1.2, 0.5, 1.1); g.rotateY(rnd() * 6);
       g.translate(x0 + 0.5 + rnd() * (x1 - x0 - 1), h - r * 0.15, z0 + 0.5 + rnd() * (z1 - z0 - 1)); scaleUV(g, r, r); W.geo(g, 'rock', 0xe0b890);
     }
   };
@@ -330,8 +348,7 @@ function buildCamp() {
   // ---- Old well + palm grove (NW) ----
   W.box(-36, 0, 30, 2.6, 1, 2.6, 'mud'); W.box(-36, 1, 30, 0.2, 2, 0.2, 'wood', 0x6a4a2a);
   for (const [x, z] of [[-42, 24], [-30, 22], [-44, 36], [-28, 38], [-38, 42], [-24, 28]]) {
-    W.box(x, 0, z, 0.4, 5, 0.4, 'trunk');
-    for (let i = 0; i < 8; i++) { const a = i * 0.8, g = new THREE.BoxGeometry(0.35, 0.04, 2.2); g.rotateX(0.5); g.rotateY(a); g.translate(x + Math.sin(a) * 1, 5, z + Math.cos(a) * 1); W.geo(g, 'leaves'); }
+    palmTree(W, x, z, 4.6 + ((x * 7 + z * 3) % 5 + 5) % 5 * 0.25, Math.abs(x * 13 + z * 7));
   }
   // ---- props ----
   const P = (id, x, z, r = 0, y = null) => W.prop(id, x, z, r, y);
@@ -428,7 +445,7 @@ function buildMajlis() {
   building(W, { x0: 22, z0: -10, x1: 33.7, z1: 4, floors: 1, tex: 'plaster', col: 0xe8d6bc, floorTex: 'concrete', parapet: 0.6,
     doors: { 0: [{ s: 'e', a: -4, b: 0, h: 2.8 }, { s: 'w', a: -2, b: -0.6 }] } });
   // car (scenery)
-  W.box(28, 0.3, -6, 1.9, 0.75, 4.4, 'metal', 0x5a6a7a); W.box(28, 1.05, -6.3, 1.7, 0.6, 2.4, 'screen', 0x99aabb);
+  scenery(W, sedan(0x6a7a8a), 28, 0, -6, 0); W.addCollider(27.1, 0, -8.5, 28.9, 1.5, -3.5);
   // ---- servants/storage annex (west) with roof terrace stairs outside ----
   building(W, { x0: -33.7, z0: -10, x1: -25, z1: 6, floors: 1, tex: 'plaster', col: 0xe8d6bc, floorTex: 'concrete', parapet: false,
     doors: { 0: [{ s: 'e', a: -3, b: -1.6 }, { s: 'e', a: 2, b: 3.4 }] }, parts: [{ z: -1, a: -33.4, b: -25.3, gaps: [[-30, -28.6]] }] });
@@ -436,8 +453,7 @@ function buildMajlis() {
   // ---- garden: fountain, palms, swing, majlis kharji (outdoor seating) ----
   W.box(0, 0, 24, 4, 0.6, 4, 'marble', 0xffffff); W.box(0, 0.6, 24, 3.4, 0.05, 3.4, 'water', 0xffffff, { collide: false }); W.box(0, 0.6, 24, 0.5, 1.4, 0.5, 'marble', 0xffffff);
   for (const [x, z] of [[-14, 20], [14, 20], [-26, 26], [26, 26], [-26, 14], [26, 14]]) {
-    W.box(x, 0, z, 0.4, 4.5, 0.4, 'trunk');
-    for (let i = 0; i < 8; i++) { const a = i * 0.8, g = new THREE.BoxGeometry(0.35, 0.04, 2.2); g.rotateX(0.5); g.rotateY(a); g.translate(x + Math.sin(a), 4.5, z + Math.cos(a)); W.geo(g, 'leaves'); }
+    palmTree(W, x, z, 4.4 + Math.abs(x + z) % 3 * 0.3, Math.abs(x * 11 + z * 5));
   }
   // outdoor shade (pergola)
   for (const [x, z] of [[-22, 20], [-12, 20], [-22, 28], [-12, 28]]) W.box(x, 0, z, 0.25, 2.8, 0.25, 'wood', 0x6a4a2a);

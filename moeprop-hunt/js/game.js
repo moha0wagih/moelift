@@ -1,14 +1,14 @@
 // MoeProp Hunt  ·  Designed by Mohammed Wagih
 import * as THREE from 'three';
-import { MAPS, buildMap } from './maps.js?v=15';
-import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=15';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=15';
-import { Net } from './net.js?v=15';
-import * as A from './audio.js?v=15';
-import { loadTextureManifest } from './textures.js?v=15';
-import { mat } from './materials.js?v=15';
-import { Life, dayState } from './life.js?v=15';
-import { tickBots, botName } from './bots.js?v=15';
+import { MAPS, buildMap } from './maps.js?v=16';
+import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=16';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=16';
+import { Net } from './net.js?v=16';
+import * as A from './audio.js?v=16';
+import { loadTextureManifest } from './textures.js?v=16';
+import { mat } from './materials.js?v=16';
+import { Life, dayState } from './life.js?v=16';
+import { tickBots, botName } from './bots.js?v=16';
 
 export const VERSION = 'v1.5';
 const $ = id => document.getElementById(id);
@@ -1103,6 +1103,7 @@ function frame(now) {
   if (world) { applyDay(curDay); life.update(dt, mode === 'game' ? R.clock : menuClock, curDay); }
   A.ambience(realDt, { on: !!world && mode === 'game', map: worldKey, day: curDay.stars < 0.2 ? 1 : 0, night: curDay.stars > 0.5 ? 1 : 0 });
   A.playMusic(mode === 'game' ? (curDay.stars > 0.5 ? 'night' : 'day') : 'menu');
+  A.playAmbience(worldKey, !!world && mode === 'game', curDay.stars > 0.5);
   if (mode === 'game' && world) { updateMe(dt); updateRemotes(dt); updateHud(); }
   else if (world) menuCam(dt);
   updateFx(dt);

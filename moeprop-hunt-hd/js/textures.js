@@ -262,17 +262,220 @@ const HD = {
 };
 const HD_SIZE = { coral: 128, plaster: 64, wood: 64, cobble: 128, sand: 128, rock: 64, mud: 128, tiles: 64, lattice: 32 };
 
+// ---- organic / vehicle textures (HD) ----
+Object.assign(HD, {
+  frond(ctx, S) { // one whole palm frond, alpha-cut leaflets; v runs base->tip
+    ctx.clearRect(0, 0, S, S * 2);
+    const H = S * 2, cx = S / 2;
+    for (let i = 0; i < 46; i++) {
+      const t = 0.06 + i / 46 * 0.92, y = H - t * H, len = S * 0.48 * Math.sin(Math.PI * Math.min(1, t * 1.05)) ** 0.7;
+      for (const sd of [-1, 1]) {
+        const g = 70 + ((i * 37 + (sd + 1) * 11) % 40);
+        ctx.strokeStyle = `rgb(${g - 20},${g + 40},${g - 35})`; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(cx, y); ctx.quadraticCurveTo(cx + sd * len * 0.5, y - len * 0.35, cx + sd * len, y - len * 0.55); ctx.stroke();
+        ctx.strokeStyle = 'rgba(200,220,140,0.35)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(cx, y); ctx.quadraticCurveTo(cx + sd * len * 0.5, y - len * 0.35 - 1, cx + sd * len * 0.9, y - len * 0.5 - 1); ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = '#8a8a4a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, H); ctx.lineTo(cx, 2); ctx.stroke();
+  },
+  frondDry(ctx, S) {
+    HD.frond(ctx, S);
+    const d = ctx.getImageData(0, 0, S, S * 2);
+    for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3]) { const l = (d.data[i] + d.data[i + 1] + d.data[i + 2]) / 3; d.data[i] = l * 1.35 + 30; d.data[i + 1] = l * 1.05 + 10; d.data[i + 2] = l * 0.6; }
+    ctx.putImageData(d, 0, 0);
+  },
+  bark(ctx, S) { // palm trunk: overlapping diamond leaf-base scars
+    const n = fbm(S, 91);
+    paint(ctx, S, (x, y) => {
+      const rows = 8, cols = 4, rh = S / rows, cw = S / cols;
+      const r = Math.floor(y / rh), off = (r % 2) * cw / 2, lx = ((x + off) % cw) / cw - 0.5, ly = (y % rh) / rh;
+      const d = Math.abs(lx) * 1.6 + ly * 0.9;
+      let f = 0.75 + (1 - ly) * 0.35 + n(x, y) * 0.2;
+      if (d > 0.95) f *= 0.55; if (ly > 0.85) f *= 0.6;
+      return mul([120, 92, 64], f);
+    });
+  },
+  paint(ctx, S) { const n = fbm(S, 5); paint(ctx, S, (x, y) => mul([235, 235, 235], 0.96 + n(x, y) * 0.06)); },
+  tread(ctx, S) { paint(ctx, S, (x, y) => { const g = (Math.floor(x / 4) + Math.floor(y / 6)) % 2 ? 38 : 26; return (y % 12 < 2) ? [16, 16, 16] : [g, g, g + 2]; }); },
+  chrome(ctx, S) { paint(ctx, S, (x, y) => { const v = 170 + 70 * Math.sin(y / S * Math.PI * 2) ** 2; return [v, v, v + 6]; }); },
+  gunmetal(ctx, S) { const n = fbm(S, 13); paint(ctx, S, (x, y) => { const v = 0.9 + n(x, y) * 0.2 + ((x + y) % 7 === 0 ? 0.05 : 0); return mul([210, 212, 216], v); }); },
+  polymer(ctx, S) { const n = vnoise(S, 3, 8); paint(ctx, S, (x, y) => mul([235, 235, 235], 0.9 + n(x, y) * 0.12)); },
+  foliage(ctx, S) { // dense acacia/bush leaf clumps
+    const n = fbm(S, 33);
+    paint(ctx, S, (x, y) => { const v = n(x, y); const c = v > 0.55 ? [118, 140, 64] : v > 0.42 ? [86, 110, 46] : [52, 70, 30]; return mul(c, 0.9 + ((x * 7 + y * 13) % 5) * 0.04); });
+  },
+  feather(ctx, S) { const n = vnoise(S, 4, 2); paint(ctx, S, (x, y) => { const b = y / S; return mul(b < 0.5 ? [150, 156, 168] : [118, 124, 140], 0.9 + n(x, y) * 0.15 + (y % 4 === 0 ? -0.08 : 0)); }); },
+});
+Object.assign(HD_SIZE, { frond: 64, frondDry: 64, bark: 64, paint: 32, tread: 32, chrome: 32, gunmetal: 32, polymer: 16, foliage: 64, feather: 16 });
+
+// ================= REALISTIC set (overrides HD): 256px, tileable, muted natural colours =================
+const clamp8 = v => v < 0 ? 0 : v > 255 ? 255 : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function hash2(x, y, sd) { let h = (x * 374761393 + y * 668265263 + sd * 1442695041) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+// tileable worley: cells per side n. returns [f1, f2, cellId]
+function worley(S, n, sd) {
+  const c = S / n, pts = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) pts.push([(i + 0.15 + hash2(i, j, sd) * 0.7) * c, (j + 0.15 + hash2(i, j, sd + 9) * 0.7) * c]);
+  return (x, y) => {
+    const ci = Math.floor(x / c), cj = Math.floor(y / c); let f1 = 1e9, f2 = 1e9, id = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      let ii = ci + di, jj = cj + dj, ox = 0, oy = 0;
+      if (ii < 0) { ii += n; ox = -S; } else if (ii >= n) { ii -= n; ox = S; }
+      if (jj < 0) { jj += n; oy = -S; } else if (jj >= n) { jj -= n; oy = S; }
+      const p = pts[jj * n + ii], dx = x - (p[0] + ox), dy = y - (p[1] + oy), d = Math.sqrt(dx * dx + dy * dy);
+      if (d < f1) { f2 = f1; f1 = d; id = jj * n + ii; } else if (d < f2) f2 = d;
+    }
+    return [f1 / c, f2 / c, id];
+  };
+}
+function paintRGB(ctx, S, fn) { const img = ctx.createImageData(S, S), d = img.data; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const c = fn(x, y), i = (y * S + x) * 4; d[i] = clamp8(c[0]); d[i + 1] = clamp8(c[1]); d[i + 2] = clamp8(c[2]); d[i + 3] = 255; } ctx.putImageData(img, 0, 0); }
+const grain = (x, y, sd) => hash2(x, y, sd) - 0.5;
+
+const REAL = {
+  coral(ctx, S) { // Hijazi coral-stone masonry with thick lime joints
+    const n = fbm(S, 41), pores = vnoise(S, 4, 7), stain = fbm(S, 77);
+    const rows = [], heights = [34, 28, 38, 30, 36, 26, 32, 32]; let y0 = 0; for (const h of heights) { rows.push([y0, y0 + h]); y0 += h; }
+    const blocks = rows.map((r, ri) => { const out = []; let x = -Math.floor(hash2(ri, 1, 3) * 30); while (x < S) { const w = 30 + Math.floor(hash2(ri, x, 5) * 42); out.push([x, x + w, hash2(ri, x, 11)]); x += w; } return out; });
+    paintRGB(ctx, S, (x, y) => {
+      const ri = rows.findIndex(r => y >= r[0] && y < r[1]), r = rows[ri];
+      let b = null, lx = 0; for (const k of blocks[ri]) { const xx = x >= k[0] ? x : x + S; if (xx >= k[0] && xx < k[1]) { b = k; lx = xx - k[0]; break; } } if (!b) b = blocks[ri][0];
+      const w = b[1] - b[0], ly = y - r[0], hgt = r[1] - r[0];
+      const e = Math.min(lx, w - lx, ly, hgt - ly) + (n(x, y) - 0.5) * 6;   // ragged edges
+      const g = grain(x, y, 1) * 14;
+      const mortar = [196 + g, 188 + g, 170 + g];
+      if (e < 2.5) return mortar.map(v => v * (0.9 + n(x, y) * 0.15));
+      const tone = b[2];
+      let c = [lerp(205, 178, tone), lerp(188, 160, tone), lerp(158, 132, tone)];
+      let f = 0.88 + n(x * 2 % S, y * 2 % S) * 0.2 + g / 255;
+      f *= 1 - (1 - sstep(2.5, 7, e)) * 0.18;                  // rounded stone edge
+      if (ly < 5) f *= 1.05;
+      const pv = pores(x, y); if (pv > 0.72) f *= 1 - (pv - 0.72) * 1.6;   // porous coral pits
+      if (hash2(x, y, 33) > 0.985) f *= 0.65;
+      c = c.map(v => v * f);
+      const st = stain(x, y); if (st > 0.58) c = c.map((v, i) => lerp(v, [120, 104, 86][i], (st - 0.58) * 1.1));
+      return c;
+    });
+  },
+  plaster(ctx, S) { // weathered lime render, patches fallen off showing stone
+    const n = fbm(S, 5), m = fbm(S, 19), fine = vnoise(S, 3, 4);
+    paintRGB(ctx, S, (x, y) => {
+      const g = grain(x, y, 2) * 10, patch = m(x, y);
+      let c = [232 + g, 224 + g, 206 + g];
+      let f = 0.9 + n(x, y) * 0.14 + (fine(x, y) - 0.5) * 0.05;
+      c = c.map(v => v * f);
+      if (patch > 0.74) { const t = sstep(0.74, 0.77, patch) * 0.75; c = c.map((v, i) => lerp(v, [190, 172, 146][i] * (0.9 + fine(x, y) * 0.2), t)); }
+      else if (patch > 0.72) c = c.map(v => v * 0.92);              // shadow lip of the broken render
+      const st = n((x + 90) % S, y); if (st > 0.6) c = c.map((v, i) => lerp(v, [170, 158, 138][i], (st - 0.6) * 0.6));
+      return c;
+    });
+    ctx.strokeStyle = 'rgba(90,76,60,0.35)'; ctx.lineWidth = 0.7;
+    for (let i = 0; i < 7; i++) { ctx.beginPath(); let x = rr(0, S), y = rr(0, S); ctx.moveTo(x, y); for (let k = 0; k < 9; k++) { x += rr(-7, 7); y += rr(2, 9); ctx.lineTo(x, y); } ctx.stroke(); }
+  },
+  cobble(ctx, S) { // worn irregular flagstones with dusty joints
+    const wv = worley(S, 7, 3), n = fbm(S, 23), d = vnoise(S, 6, 9);
+    paintRGB(ctx, S, (x, y) => {
+      const [f1, f2, id] = wv(x + (n(x, y) - 0.5) * 10, y + (n(y, x) - 0.5) * 10), edge = f2 - f1, g = grain(x, y, 3) * 16;
+      const dust = [176 + g, 160 + g, 134 + g];
+      if (edge < 0.06) return dust.map(v => v * (0.75 + d(x, y) * 0.2));
+      const t = hash2(id, 1, 7), t2 = hash2(id, 2, 7);
+      let c = [lerp(172, 140, t) + t2 * 10, lerp(160, 128, t), lerp(140, 112, t) - t2 * 6];
+      let f = 0.86 + n(x, y) * 0.22 + g / 255 + sstep(0.06, 0.22, edge) * 0.08 - (1 - sstep(0.06, 0.14, edge)) * 0.2;
+      if (d(x, y) > 0.7) f *= 0.9;
+      return c.map(v => v * f);
+    });
+  },
+  sand(ctx, S) {
+    const n = fbm(S, 61), r = vnoise(S, 16, 4);
+    paintRGB(ctx, S, (x, y) => {
+      const rip = Math.sin((y + n(x, y) * 40 + r(x, y) * 10) * 0.18) * 0.035, g = grain(x, y, 6) * 22;
+      const f = 0.93 + n(x, y) * 0.1 + rip;
+      let c = [226 * f + g, 204 * f + g, 168 * f + g];
+      if (hash2(x, y, 81) > 0.992) c = c.map(v => v * 0.7);           // pebbles
+      return c;
+    });
+  },
+  rock(ctx, S) { // layered sandstone
+    const n = fbm(S, 17), w = fbm(S, 29), cr = worley(S, 5, 8);
+    paintRGB(ctx, S, (x, y) => {
+      const yy = y + w(x, y) * 30, band = Math.sin(yy * 0.12) * 0.5 + 0.5, g = grain(x, y, 8) * 14;
+      let c = [lerp(196, 168, band), lerp(156, 128, band), lerp(118, 96, band)];
+      let f = 0.85 + n(x, y) * 0.25 + g / 255;
+      const [a, b] = cr(x, y); if (b - a < 0.035) f *= 0.6;
+      if (Math.abs(Math.sin(yy * 0.12)) > 0.985) f *= 0.78;
+      return c.map(v => v * f);
+    });
+  },
+  mud(ctx, S) { // hand-smoothed mud render with straw
+    const n = fbm(S, 31), t = vnoise(S, 10, 2);
+    paintRGB(ctx, S, (x, y) => {
+      const g = grain(x, y, 9) * 12, f = 0.9 + n(x, y) * 0.18 + Math.sin((x + t(x, y) * 30) * 0.08) * 0.02;
+      let c = [184 * f + g, 150 * f + g, 112 * f + g];
+      if (hash2(x >> 1, y, 4) > 0.985) c = [214, 190, 140];
+      return c;
+    });
+  },
+  tiles(ctx, S) { // beige marble floor tiles
+    const n = fbm(S, 4), v = fbm(S, 51), t = S / 2;
+    paintRGB(ctx, S, (x, y) => {
+      const lx = x % t, ly = y % t;
+      if (lx < 1.5 || ly < 1.5) return [150, 140, 124];
+      const k = (Math.floor(x / t) + Math.floor(y / t) * 3) * 17, vein = Math.abs(Math.sin((x + y * 0.6 + v((x + k) % S, y) * 90) * 0.05));
+      let c = [228, 218, 198].map(c0 => c0 * (0.95 + n((x + k) % S, y) * 0.08));
+      if (vein > 0.97) c = c.map(c0 => c0 * 0.86);
+      if (lx < 3 || ly < 3) c = c.map(c0 => c0 * 1.03);
+      return c;
+    });
+  },
+  marble(ctx, S) {
+    const v = fbm(S, 52), n = fbm(S, 8);
+    paintRGB(ctx, S, (x, y) => { const vein = Math.abs(Math.sin((x * 0.7 + y + v(x, y) * 120) * 0.04)); let c = [236, 232, 224].map(c0 => c0 * (0.96 + n(x, y) * 0.06)); if (vein > 0.96) c = c.map(c0 => c0 * (0.82 + (1 - vein) * 3)); return c; });
+  },
+  wood(ctx, S) { // weathered planks
+    const n = fbm(S, 3), planks = 4, w = S / planks;
+    paintRGB(ctx, S, (x, y) => {
+      const p = Math.floor(x / w), lx = x - p * w, g = grain(x, y, 10) * 10;
+      const ring = Math.sin((y * 0.08 + Math.sin(lx * 0.06 + p * 2) * 2 + n(x, (y + p * 40) % S) * 6) * 3.1) * 0.06;
+      let f = 0.92 + ring + n(x, y) * 0.1;
+      if (lx < 1.5) f *= 0.5; else if (lx < 3) f *= 0.85;
+      const base = [[150, 108, 72], [140, 100, 66], [158, 116, 78], [144, 104, 70]][p];
+      return base.map(c => c * f + g);
+    });
+  },
+  concrete(ctx, S) {
+    const n = fbm(S, 12);
+    paintRGB(ctx, S, (x, y) => { const g = grain(x, y, 12) * 18; let f = 0.9 + n(x, y) * 0.16; if (hash2(x, y, 5) > 0.99) f *= 0.7; return [196 * f + g, 192 * f + g, 186 * f + g]; });
+  },
+  metal(ctx, S) { // painted metal: scratches, edge wear and light rust (neutral, tinted by material colour)
+    const n = fbm(S, 14), r = fbm(S, 66);
+    paintRGB(ctx, S, (x, y) => {
+      const g = grain(x, y, 14) * 8; let c = [226 + g, 226 + g, 226 + g].map(v => v * (0.94 + n(x, y) * 0.08));
+      const rs = r(x, y); if (rs > 0.66) c = c.map((v, i) => lerp(v, [150, 96, 64][i], (rs - 0.66) * 1.6));
+      return c;
+    });
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 0.6;
+    for (let i = 0; i < 40; i++) { const x = rr(0, S), y = rr(0, S), a = rr(0, 3.14), l = rr(3, 14); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke(); }
+  },
+  fabric(ctx, S) { const n = fbm(S, 15); paintRGB(ctx, S, (x, y) => { const wv = ((x % 2) !== (y % 2)) ? 1.008 : 0.992, g = grain(x, y, 15) * 4; const f = wv * (0.95 + n(x, y) * 0.07); return [232 * f + g, 232 * f + g, 232 * f + g]; }); },
+  trunk(ctx, S) { const n = fbm(S, 16); paintRGB(ctx, S, (x, y) => { const f = 0.85 + n(x, y) * 0.25 + Math.sin(x * 0.5 + n(x, y) * 8) * 0.05 + grain(x, y, 16) * 0.08; return [118 * f, 94 * f, 70 * f]; }); },
+  plastic(ctx, S) { const n = fbm(S, 17); paintRGB(ctx, S, (x, y) => { const f = 0.96 + n(x, y) * 0.06 + grain(x, y, 17) * 0.02; return [235 * f, 235 * f, 235 * f]; }); },
+};
+const REAL_SIZE = { coral: 256, plaster: 256, cobble: 256, sand: 256, rock: 256, mud: 256, tiles: 256, marble: 128, wood: 128, concrete: 128, metal: 128, fabric: 64, trunk: 64, plastic: 64 };
+Object.assign(HD, REAL); Object.assign(HD_SIZE, REAL_SIZE);
+
 // [generator, size, worldMetersPerRepeat, baseColor]
 export const TEX_DEFS = {
-  coral: ['coral', 64, 2.0], plaster: ['plaster', 32, 2.0], mud: ['mud', 64, 2.0], wood: ['wood', 32, 1.0],
-  lattice: ['lattice', 32, 0.8], door: ['door', 64, 1.2], cobble: ['cobble', 64, 2.2], sand: ['sand', 64, 4.0],
-  rock: ['rock', 32, 2.0], tent: ['tent', 64, 3.0], sadu: ['sadu', 64, 1.2], carpet: ['carpet', 64, 2.0],
-  fabric: ['fabric', 16, 1.0], metal: ['metal', 32, 1.0], brass: ['brass', 32, 0.6], plastic: ['plastic', 16, 1.0],
+  coral: ['coral', 64, 3.0], plaster: ['plaster', 32, 3.0], mud: ['mud', 64, 3.0], wood: ['wood', 32, 1.2],
+  lattice: ['lattice', 32, 0.8], door: ['door', 64, 1.2], cobble: ['cobble', 64, 3.0], sand: ['sand', 64, 5.0],
+  rock: ['rock', 32, 4.0], tent: ['tent', 64, 3.0], sadu: ['sadu', 64, 1.2], carpet: ['carpet', 64, 2.0],
+  fabric: ['fabric', 16, 0.5], metal: ['metal', 32, 1.0], brass: ['brass', 32, 0.6], plastic: ['plastic', 16, 1.0],
   rubber: ['rubber', 16, 0.6], burlap: ['burlap', 32, 1.0], leaves: ['leaves', 32, 1.5], trunk: ['trunk', 32, 1.0],
-  tiles: ['tiles', 64, 2.0], marble: ['marble', 32, 2.0], concrete: ['concrete', 32, 2.0], glass: ['glass', 16, 0.3],
+  tiles: ['tiles', 64, 1.6], marble: ['marble', 32, 2.0], concrete: ['concrete', 32, 2.5], glass: ['glass', 16, 0.3],
   screen: ['screen', 32, 1.0], books: ['books', 64, 1.0], clay: ['clay', 32, 1.0], dates: ['dates', 16, 0.3],
   orange: ['orange', 16, 0.3], watermelon: ['watermelon', 32, 0.6], paper: ['paper', 32, 0.6], hay: ['hay', 32, 1.0],
   skin: ['skin', 16, 1.0], water: ['water', 32, 2.0], sky: ['sky', 64, 1.0],
+  frond: ['frond', 64, 1.0], frondDry: ['frondDry', 64, 1.0], bark: ['bark', 64, 1.2], paint: ['paint', 32, 2.0], tread: ['tread', 32, 0.5],
+  chrome: ['chrome', 32, 0.5], gunmetal: ['gunmetal', 32, 0.4], polymer: ['polymer', 16, 0.5], foliage: ['foliage', 64, 1.6], feather: ['feather', 16, 0.3],
 };
 
 const cache = {};
@@ -288,10 +491,10 @@ export async function loadTextureManifest() {
 
 function setup(t) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.NearestFilter;          // crisp PS1 pixels up close
+  t.magFilter = THREE.LinearFilter;           // HD: smooth, realistic up close
   t.minFilter = THREE.LinearMipmapLinearFilter; // smooth in the distance (no shimmer)
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   return t;
 }
 
@@ -305,7 +508,7 @@ export function getTexture(key) {
   } else {
     const hd = HD[def[0]];
     const S = hd ? HD_SIZE[def[0]] : def[1];
-    const c = document.createElement('canvas'); c.width = c.height = S;
+    const c = document.createElement('canvas'); c.width = c.height = S; if (def[0].startsWith('frond')) c.height = S * 2;
     const ctx = c.getContext('2d');
     seed = 1000 + Object.keys(TEX_DEFS).indexOf(key) * 97;
     (hd || G[def[0]])(ctx, S);
@@ -316,4 +519,5 @@ export function getTexture(key) {
   return tex;
 }
 
-export function metersPerRepeat(key) { return (TEX_DEFS[key] || TEX_DEFS.plaster)[2]; }
+export function metersPerRepeat(key) { return (manifest.files && manifest.files[key] && manifest.scale && manifest.scale[key]) || (TEX_DEFS[key] || TEX_DEFS.plaster)[2]; }
+export function isNoTile(key) { return !!(manifest.notile && manifest.notile.includes(key) && manifest.files[key]); }

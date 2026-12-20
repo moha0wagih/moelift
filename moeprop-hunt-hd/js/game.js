@@ -1,15 +1,18 @@
 // MoeProp Hunt  ·  Designed by Mohammed Wagih
 import * as THREE from 'three';
-import { MAPS, buildMap } from './maps.js?v=20';
-import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=20';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=20';
-import { Net } from './net.js?v=20';
-import * as A from './audio.js?v=20';
-import { loadTextureManifest } from './textures.js?v=20';
-import { mat } from './materials.js?v=20';
-import { Life, dayState } from './life.js?v=20';
-import { tickBots, botName } from './bots.js?v=20';
-import { FX } from './fx.js?v=20';
+import { MAPS, buildMap } from './maps.js?v=21';
+import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=21';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=21';
+import { Net } from './net.js?v=21';
+import * as A from './audio.js?v=21';
+import { loadTextureManifest } from './textures.js?v=21';
+import { mat } from './materials.js?v=21';
+import { Life, dayState } from './life.js?v=21';
+import { tickBots, botName } from './bots.js?v=21';
+import { FX } from './fx.js?v=21';
+import { rifle } from './organic.js?v=21';
+import { makeHunterBody } from './characters.js?v=21';
+import { SWAY } from './materials.js?v=21';
 
 export const VERSION = 'v2.0 HD';
 const $ = id => document.getElementById(id);
@@ -217,36 +220,28 @@ function removeProp(rec) {
 // ---------------- models ----------------
 function boxMesh(w, h, d, tex, col, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(tex, col)); m.position.set(x, y, z); m.castShadow = true; return m; }
 function makeHunterModel() {
-  const g = new THREE.Group();
-  const legL = new THREE.Group(), legR = new THREE.Group();
-  legL.add(boxMesh(0.2, 0.85, 0.22, 'fabric', 0xc8b48c, 0, -0.42, 0)); legR.add(boxMesh(0.2, 0.85, 0.22, 'fabric', 0xc8b48c, 0, -0.42, 0));
-  legL.add(boxMesh(0.22, 0.1, 0.32, 'rubber', 0xffffff, 0, -0.85, 0.05)); legR.add(boxMesh(0.22, 0.1, 0.32, 'rubber', 0xffffff, 0, -0.85, 0.05));
-  legL.position.set(-0.12, 0.9, 0); legR.position.set(0.12, 0.9, 0);
-  g.add(legL, legR);
-  g.add(boxMesh(0.52, 0.62, 0.3, 'fabric', 0x5e6a3e, 0, 1.22, 0));
-  const armL = new THREE.Group(), armR = new THREE.Group();
-  armL.add(boxMesh(0.15, 0.6, 0.16, 'fabric', 0x5e6a3e, 0, -0.28, 0)); armR.add(boxMesh(0.15, 0.6, 0.16, 'fabric', 0x5e6a3e, 0, -0.28, 0));
-  armL.position.set(-0.34, 1.5, 0); armR.position.set(0.34, 1.5, 0); armL.rotation.x = -1.2; armR.rotation.x = -1.3; armL.rotation.z = 0.35;
-  g.add(armL, armR);
-  g.add(boxMesh(0.3, 0.32, 0.3, 'skin', 0xffffff, 0, 1.7, 0));
-  g.add(boxMesh(0.24, 0.08, 0.06, 'fabric', 0x2a1f18, 0, 1.62, 0.15)); // beard
-  g.add(boxMesh(0.34, 0.1, 0.34, 'fabric', 0xf0ece0, 0, 1.89, 0)); g.add(boxMesh(0.3, 0.03, 0.2, 'fabric', 0xf0ece0, 0, 1.85, 0.25));
-  const gun = makeGun(); gun.position.set(0.18, 1.32, 0.45); g.add(gun);
-  g.userData.legs = [legL, legR]; g.userData.arms = [armL, armR];
+  const g = makeHunterBody(makeGun);
+
   if (hd) { const b = hd.makeBlob(0.9, 0.9); b.position.y = 0.03; g.add(b); }
   return g;
 }
 function makeGun() {
   const g = new THREE.Group();
-  g.add(boxMesh(0.08, 0.12, 0.5, 'metal', 0x2a2a30, 0, 0, 0));
-  g.add(boxMesh(0.05, 0.05, 0.25, 'metal', 0x444450, 0, 0.03, 0.35));
-  g.add(boxMesh(0.07, 0.16, 0.08, 'rubber', 0xffffff, 0, -0.12, -0.12));
-  const glow = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.3), new THREE.MeshBasicMaterial({ color: 0x66e0ff }));
-  glow.position.set(0.045, 0.02, 0.05); g.add(glow);
+  for (const p of rifle()) { const m = new THREE.Mesh(p.geo, mat(p.tex, p.col, p.opts || {})); m.castShadow = true; g.add(m); }
   return g;
 }
-const viewGun = makeGun(); viewGun.scale.setScalar(0.5); viewGun.position.set(0.22, -0.22, -0.5); viewGun.rotation.y = Math.PI; camera.add(viewGun); viewGun.visible = false;
-viewGun.traverse(o => { o.castShadow = false; if (o.material && o.material.isMeshLambertMaterial) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0x2a2420); } });
+const viewGun = makeGun(); viewGun.scale.setScalar(0.7); viewGun.position.set(0.13, -0.16, -0.34); viewGun.rotation.x = 0.04; viewGun.rotation.y = Math.PI; camera.add(viewGun); viewGun.visible = false;
+{ // first-person hands and sleeves holding the rifle
+  const arm = (hx, hy, hz, ex, ey, ez) => {
+    const a = new THREE.Vector3(hx, hy, hz), b = new THREE.Vector3(ex, ey, ez), len = a.distanceTo(b);
+    const sl = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, len, 3, 8), mat('fabric', 0x6b6a4a)); sl.position.copy(a).add(b).multiplyScalar(0.5);
+    sl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); viewGun.add(sl);
+    const gl = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8).scale(1, 0.8, 1.3), mat('fabric', 0x7a6a50)); gl.position.copy(a); viewGun.add(gl);
+  };
+  arm(0, -0.09, -0.01, 0.06, -0.32, -0.32);
+  arm(0, -0.025, 0.36, -0.14, -0.3, 0.05);
+}
+viewGun.traverse(o => { o.castShadow = false; o.receiveShadow = false; if (o.material && o.material.isMeshLambertMaterial) { o.material = o.material.clone(); o.material.emissive = o.material.color.clone().multiplyScalar(0.45); } });
 const flash = new THREE.PointLight(0x88e8ff, 0, 6); camera.add(flash); flash.position.set(0.24, -0.2, -0.9);
 
 function nameSprite(text, color) {
@@ -1004,7 +999,7 @@ function updateMe(dt) {
     camera.position.set(b.pos.x, me.camY + bob, b.pos.z);
     kick = Math.max(0, kick - dt * 10);
     camera.quaternion.setFromEuler(new THREE.Euler(me.pitch + kick * 0.02, me.yaw, 0, 'YXZ'));
-    viewGun.position.z = -0.5 + kick * 0.05;
+    viewGun.position.z = -0.34 + kick * 0.05;
     if (keys.Fire && locked && R.phase === 'seek') fire();
   }
   flash.intensity = Math.max(0, flash.intensity - dt * 60);
@@ -1120,6 +1115,7 @@ function frame(now) {
   if (world) { applyDay(curDay); life.update(dt, mode === 'game' ? R.clock : menuClock, curDay); }
   A.ambience(realDt, { on: !!world && mode === 'game', map: worldKey, day: curDay.stars < 0.2 ? 1 : 0, night: curDay.stars > 0.5 ? 1 : 0 });
   A.playMusic(mode === 'game' ? (curDay.stars > 0.5 ? 'night' : 'day') : 'menu');
+  A.playAmbience(worldKey, !!world && mode === 'game', curDay.stars > 0.5);
   if (mode === 'game' && world) { updateMe(dt); updateRemotes(dt); updateHud(); }
   else if (world) menuCam(dt);
   updateFx(dt);
@@ -1128,6 +1124,7 @@ function frame(now) {
   sun.target.position.set(focus.x, 0, focus.z);
   sun.position.copy(sun.target.position).addScaledVector(sunDir, 110);
   sky.position.copy(camera.position); sunDisc.position.copy(camera.position).addScaledVector(sunDir, 360); sunDisc.lookAt(camera.position);
+  SWAY.uTime.value = performance.now() / 1000;
   if (hd) { hd.update(dt, performance.now() / 1000, curDay, focus); hd.render(renderer, scene, camera); } else renderer.render(scene, camera);
   if (settings.fps) { fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps · ' + renderer.info.render.calls + ' calls'; fpsAcc = 0; fpsN = 0; } }
 }

@@ -2,11 +2,12 @@
 // clouds, floating dust / fireflies and night lamp lights. All of it scales with the
 // quality setting so phones stay smooth.
 import * as THREE from 'three';
-import { EffectComposer } from '../lib/postprocessing/EffectComposer.js?v=20';
-import { RenderPass } from '../lib/postprocessing/RenderPass.js?v=20';
-import { ShaderPass } from '../lib/postprocessing/ShaderPass.js?v=20';
-import { UnrealBloomPass } from '../lib/postprocessing/UnrealBloomPass.js?v=20';
-import { OutputPass } from '../lib/postprocessing/OutputPass.js?v=20';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=21';
+import { EffectComposer } from '../lib/postprocessing/EffectComposer.js?v=21';
+import { RenderPass } from '../lib/postprocessing/RenderPass.js?v=21';
+import { ShaderPass } from '../lib/postprocessing/ShaderPass.js?v=21';
+import { UnrealBloomPass } from '../lib/postprocessing/UnrealBloomPass.js?v=21';
+import { OutputPass } from '../lib/postprocessing/OutputPass.js?v=21';
 
 // ---------- colour grade ----------
 const GradeShader = {
@@ -56,14 +57,20 @@ export class FX {
     this.flySeed = []; for (let i = 0; i < 70; i++) this.flySeed.push([Math.random(), Math.random(), Math.random(), Math.random() * 6.28]);
     // clouds
     this.clouds = new THREE.Group(); scene.add(this.clouds);
-    this.cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, fog: false, flatShading: true });
+    this.cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.94, fog: false });
     let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 16; i++) {
-      const cl = new THREE.Group(), n = 3 + Math.floor(r() * 4);
+      const n = 5 + Math.floor(r() * 5), geos = [];
       for (let j = 0; j < n; j++) {
-        const m = new THREE.Mesh(new THREE.IcosahedronGeometry(8 + r() * 8, 1), this.cloudMat);
-        m.scale.set(1.3, 0.55, 1); m.position.set(j * 11 - n * 5, r() * 4, r() * 8 - 4); cl.add(m);
+        const rad = 6 + r() * 9, g = new THREE.IcosahedronGeometry(rad, 2);
+        g.scale(1.35, 0.6 + r() * 0.2, 1); g.translate(j * 8 - n * 4 + r() * 4, r() * 5 + (j % 2) * 3, r() * 10 - 5);
+        geos.push(g.toNonIndexed());
       }
+      const geo = mergeGeometries(geos.map(g => { g.deleteAttribute('uv'); return g; }), false), p = geo.attributes.position, col = new Float32Array(p.count * 3);
+      geo.computeBoundingBox(); const y0 = geo.boundingBox.min.y, y1 = geo.boundingBox.max.y;
+      for (let k = 0; k < p.count; k++) { const t = (p.getY(k) - y0) / (y1 - y0), v = 0.72 + 0.28 * Math.min(1, t * 1.6); col[k * 3] = v; col[k * 3 + 1] = v; col[k * 3 + 2] = v * 1.03; }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+      const cl = new THREE.Mesh(geo, this.cloudMat);
       const a = r() * Math.PI * 2, d = 140 + r() * 120;
       cl.position.set(Math.cos(a) * d, 85 + r() * 40, Math.sin(a) * d); cl.rotation.y = r() * 6;
       cl.userData.sp = 0.6 + r() * 0.8;
@@ -134,7 +141,7 @@ export class FX {
       const warm = ds.el < 15 && ds.stars < 0.3 ? 1 : 0;
       u.uWarm.value.set(1.0 + 0.05 * warm - 0.04 * night, 1.0 - 0.01 * night, 0.97 - 0.05 * warm + 0.08 * night);
       u.uLift.value.set(0.004, 0.004 + 0.006 * night, 0.01 + 0.025 * night);
-      u.uSat.value = 1.12 - 0.14 * night; u.uContrast.value = 1.13 - 0.05 * night + 0.03 * warm;
+      u.uSat.value = 1.0 - 0.12 * night; u.uContrast.value = 1.13 - 0.05 * night + 0.03 * warm;
       u.uVig.value = 0.28 + 0.12 * night;
       if (this.bloom) { this.bloom.strength = 0.28 + 0.5 * night; this.bloom.threshold = 0.86 - 0.2 * night; }
     }

@@ -37,13 +37,3 @@ Create room → join by code → team pick → start → blind phase → transfo
 3. Run a real online test with a friend. If people on different networks can't connect, add a TURN server to the `Peer` config in `net.js`
 4. ChatGPT textures (Moe asked for this): make seamless square tiles, downscale to 128px (keep the pixel look), save them in `textures/` and list them in `textures/manifest.json` as `{"files":{"coral":"coral.png", ...}}`. Keys: coral, plaster, mud, wood, lattice, door, cobble, sand, rock, tent, sadu, carpet, fabric, metal, brass, plastic, rubber, burlap, leaves, trunk, tiles, marble, concrete, clay, books. Then tune light per map in `maps.js` (`W.env`)
 5. Optional: map card art from ChatGPT (`img/map_*.jpg`, 640×400)
-
----
-## MoeProp Hunt HD (v2.0 HD) — Dec 20, 2026
-Separate copy of the classic game (classic stays untouched in /moeprop-hunt/).
-- js/fx.js: post-processing (bloom at half res + colour grade + vignette), contact-shadow blobs under props/players/disguised hiders, 16 clouds, floating dust by day, fireflies at night, up to 6 real lamp lights near the player (High quality only). Low quality turns post-processing off.
-- js/textures.js: HD generators (128px coral stone, cobbles, sand ripples, mud brick, wood grain, mashrabiya).
-- js/world.js: baked ambient occlusion (wall bases darker), materials with vertexColors.
-- Soft shadows (shadow.radius), arm swing on hunters.
-- Network namespace 'moeprop-hd-v1-' so HD and classic rooms never mix.
-- Debug: window.__dayT = 0..1 freezes the time of day.

@@ -1,7 +1,7 @@
 // World building helpers: merged static geometry + AABB colliders + spatial grid.
 import * as THREE from 'three';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=20';
-import { mat, boxGeo } from './materials.js?v=20';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=21';
+import { mat, boxGeo, unifyGeos } from './materials.js?v=21';
 
 export class World {
   constructor() {
@@ -35,7 +35,7 @@ export class World {
   }
   geo(g, tex, col = 0xffffff, o = {}) { this._push(g, tex, col, o); }
   _push(g, tex, col, o) {
-    const k = tex + '|' + col + '|' + (o.emissive || 0) + '|' + (o.noShadow ? 1 : 0);
+    const k = tex + '|' + col + '|' + (o.emissive || 0) + '|' + (o.noShadow ? 1 : 0) + '|' + (o.alpha || 0) + '|' + (o.sway || 0);
     if (!this.buckets.has(k)) this.buckets.set(k, { tex, col, o, geos: [] });
     this.buckets.get(k).geos.push(g.index ? g.toNonIndexed() : g);
   }
@@ -130,7 +130,7 @@ export class World {
   finish() {
     const FH = 3.4;
     for (const b of this.buckets.values()) {
-      const geo = mergeGeometries(b.geos, false);
+      const geo = mergeGeometries(unifyGeos(b.geos), false);
       // baked ambient occlusion: walls darken towards the floor they stand on, undersides are shaded
       const pos = geo.attributes.position, nor = geo.attributes.normal, cols = new Float32Array(pos.count * 3);
       for (let i = 0; i < pos.count; i++) {
@@ -141,7 +141,7 @@ export class World {
         cols[i * 3] = cols[i * 3 + 1] = cols[i * 3 + 2] = f;
       }
       geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-      const m = mat(b.tex, b.col, Object.assign({ vc: true }, b.o.emissive ? { emissive: b.o.emissive, emissiveIntensity: b.o.emissiveIntensity || 1 } : {}));
+      const m = mat(b.tex, b.col, Object.assign({ vc: !b.o.alpha }, b.o.emissive ? { emissive: b.o.emissive, emissiveIntensity: b.o.emissiveIntensity || 1 } : {}, b.o.alpha ? { alpha: b.o.alpha } : {}, b.o.sway ? { sway: b.o.sway } : {}));
       const mesh = new THREE.Mesh(geo, m);
       mesh.castShadow = !b.o.noShadow; mesh.receiveShadow = true;
       mesh.userData.env = true;

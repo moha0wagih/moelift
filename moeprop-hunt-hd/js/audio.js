@@ -95,20 +95,32 @@ export function ambience(dt, o) { // o: {day:0..1, night:0..1, map, on}
 }
 
 // ---------- music: real recorded tracks listed in audio/manifest.json ----------
-const music = { el: null, cur: null, files: {}, vol: 0.5, want: null };
+const music = { el: null, cur: null, files: {}, amb: {}, vol: 0.5, want: null, aEl: null, aCur: null };
 export async function loadMusic() {
-  try { const r = await fetch('audio/manifest.json', { cache: 'no-cache' }); if (r.ok) music.files = (await r.json()).tracks || {}; } catch (e) {}
+  try { const r = await fetch('audio/manifest.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); music.files = j.tracks || {}; music.amb = j.ambience || {}; } } catch (e) {}
 }
 export function setMusicVolume(v) { music.vol = v; if (music.el) music.el.volume = v; }
 export function playMusic(slot) {
   music.want = slot;
   const file = music.files[slot];
   if (music.cur === file) return;
+  if (music.retry && performance.now() < music.retry) return;
   const old = music.el;
   if (old) { const fade = setInterval(() => { old.volume = Math.max(0, old.volume - 0.05); if (old.volume <= 0) { clearInterval(fade); old.pause(); } }, 60); }
   music.el = null; music.cur = file || null;
   if (!file) return;
   const el = new Audio('audio/' + file); el.loop = true; el.volume = 0;
-  el.play().then(() => { const up = setInterval(() => { el.volume = Math.min(music.vol, el.volume + 0.03); if (el.volume >= music.vol) clearInterval(up); }, 80); }).catch(() => {});
+  el.play().then(() => { music.retry = 0; const up = setInterval(() => { el.volume = Math.min(music.vol, el.volume + 0.03); if (el.volume >= music.vol) clearInterval(up); }, 80); }).catch(() => { if (music.el === el) { music.el = null; music.cur = null; music.retry = performance.now() + 1200; } });
   music.el = el;
+}
+
+// recorded ambience bed per map (souk / desert wind / courtyard), follows the sound-effects volume
+export function playAmbience(map, on, night) {
+  const file = on ? music.amb[map] : null;
+  if (music.aCur !== file && !(music.aRetry && performance.now() < music.aRetry)) {
+    const old = music.aEl; if (old) { const f = setInterval(() => { old.volume = Math.max(0, old.volume - 0.04); if (old.volume <= 0) { clearInterval(f); old.pause(); } }, 60); }
+    music.aEl = null; music.aCur = file;
+    if (file) { const el = new Audio('audio/' + file); el.loop = true; el.volume = 0; el.play().catch(() => { if (music.aEl === el) { music.aEl = null; music.aCur = null; music.aRetry = performance.now() + 1200; } }); music.aEl = el; }
+  }
+  if (music.aEl) { const target = Math.min(1, volume) * (night ? 0.18 : 0.38); music.aEl.volume += (target - music.aEl.volume) * 0.03; }
 }

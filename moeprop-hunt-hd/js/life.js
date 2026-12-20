@@ -2,7 +2,7 @@
 // Everything is a pure function of the round clock, so every player sees the same thing
 // without sending anything over the network.
 import * as THREE from 'three';
-import { mat } from './materials.js?v=20';
+import { mat } from './materials.js?v=21';
 
 // ---------- day cycle ----------
 // t: 0 = dawn … 1 = night
@@ -32,47 +32,9 @@ export function dayState(t) {
   return o;
 }
 
-// ---------- small models ----------
+// ---------- small models (HD: see characters.js) ----------
+import { makeTownsman, makeBird, makeOwl, walkPose } from './characters.js?v=21';
 function bx(w, h, d, tex, col, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(tex, col)); m.position.set(x, y, z); m.castShadow = true; return m; }
-function makeTownsman(kind) {
-  const g = new THREE.Group();
-  const robe = kind === 'abaya' ? 0x1a1718 : kind === 'brown' ? 0x8a6a4a : 0xf2efe6;
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 1.45, 8), mat('fabric', robe)); body.position.y = 0.73; body.castShadow = true; g.add(body);
-  g.add(bx(0.5, 0.42, 0.24, 'fabric', robe, 0, 1.32, 0));
-  g.add(bx(0.26, 0.28, 0.26, 'skin', 0xffffff, 0, 1.68, 0));
-  if (kind === 'abaya') { g.add(bx(0.32, 0.34, 0.32, 'fabric', 0x141213, 0, 1.72, -0.02)); }
-  else {
-    const sh = kind === 'white' ? 0xf4f2ec : 0xd8d0c8;
-    g.add(bx(0.34, 0.12, 0.34, 'fabric', sh, 0, 1.86, 0));
-    g.add(bx(0.36, 0.42, 0.06, 'fabric', sh, 0, 1.62, -0.16));
-    if (kind !== 'white') g.add(bx(0.36, 0.04, 0.36, 'fabric', 0xb02a28, 0, 1.9, 0));
-  }
-  g.userData.kind = 'npc';
-  g.traverse(o => { o.userData.root = g; });
-  return g;
-}
-function makeBird(col, wingCol) {
-  const g = new THREE.Group();
-  g.add(bx(0.14, 0.12, 0.32, 'fabric', col, 0, 0, 0));
-  g.add(bx(0.1, 0.1, 0.1, 'fabric', col, 0, 0.06, 0.18));
-  const wl = new THREE.Group(), wr = new THREE.Group();
-  wl.add(bx(0.32, 0.02, 0.16, 'fabric', wingCol, -0.16, 0, 0)); wr.add(bx(0.32, 0.02, 0.16, 'fabric', wingCol, 0.16, 0, 0));
-  wl.position.x = -0.06; wr.position.x = 0.06; g.add(wl, wr);
-  g.userData.wings = [wl, wr];
-  g.traverse(o => { o.castShadow = false; });
-  return g;
-}
-function makeOwl() {
-  const g = new THREE.Group();
-  g.add(bx(0.3, 0.38, 0.26, 'fabric', 0x7a6248, 0, 0.19, 0));
-  const head = new THREE.Group(); head.position.y = 0.46;
-  head.add(bx(0.3, 0.22, 0.26, 'fabric', 0x8a7052, 0, 0, 0));
-  const eyeM = new THREE.MeshBasicMaterial({ color: 0xffd060 });
-  for (const x of [-0.07, 0.07]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.02), eyeM); e.position.set(x, 0.02, 0.135); head.add(e); }
-  g.add(head); g.userData.head = head;
-  return g;
-}
-
 // per-map ambient definitions
 const LIFE = {
   balad: {
@@ -134,7 +96,7 @@ export class Life {
     const [fx, fz, fy] = L.flock;
     for (let i = 0; i < 14; i++) { const b = makeBird(0x9a9aa4, 0x7a7a88); this.group.add(b); this.birds.push({ b, ph: r() * 6.28, rad: 10 + r() * 10, h: fy + r() * 6, sp: 0.35 + r() * 0.15, cx: fx, cz: fz }); }
     const batM = new THREE.MeshBasicMaterial({ color: 0x0c0a0e });
-    for (let i = 0; i < 10; i++) { const b = makeBird(0x1c1a1e, 0x141216); b.scale.setScalar(0.8); b.traverse(o => { if (o.isMesh) o.material = batM; }); this.group.add(b); this.bats.push({ b, ph: r() * 6.28, rad: 5 + r() * 9, h: 7 + r() * 7, sp: 0.9 + r() * 0.6, cx: fx + (r() - 0.5) * 20, cz: fz + (r() - 0.5) * 20 }); }
+    for (let i = 0; i < 10; i++) { const b = makeBird(0x1c1a1e, 0x141216, true); b.scale.setScalar(1.1); b.traverse(o => { if (o.isMesh) o.material = batM; }); this.group.add(b); this.bats.push({ b, ph: r() * 6.28, rad: 5 + r() * 9, h: 7 + r() * 7, sp: 0.9 + r() * 0.6, cx: fx + (r() - 0.5) * 20, cz: fz + (r() - 0.5) * 20 }); }
     for (const [x, y, z] of L.owls) { const o = makeOwl(); o.position.set(x, y, z); this.group.add(o); this.owls.push({ o, ph: r() * 6 }); }
   }
   // clock: seconds since the round started (shared by everyone); night: 0..1
@@ -144,13 +106,14 @@ export class Life {
     this.stars.material.opacity = ds.stars;
     for (const n of this.npcs) {
       const m = n.m;
-      if (n.stand) { m.position.y = this.world.heightAt(m.position.x, m.position.z) + Math.abs(Math.sin(clock * 0.8 + n.ph)) * 0.02; m.rotation.y += Math.sin(clock * 0.3 + n.ph) * 0.002; continue; }
+      if (n.stand) { walkPose(m, 0, 0); m.position.y = this.world.heightAt(m.position.x, m.position.z) + Math.abs(Math.sin(clock * 0.8 + n.ph)) * 0.02; m.rotation.y += Math.sin(clock * 0.3 + n.ph) * 0.002; continue; }
       const P = n.path; let d = ((n.off + clock * n.sp) * n.dir) % P.len; if (d < 0) d += P.len;
       let s = P.segs[0]; for (const g of P.segs) if (d >= g.s && d < g.s + g.l) { s = g; break; }
       const k = (d - s.s) / s.l, x = s.a[0] + (s.b[0] - s.a[0]) * k, z = s.a[1] + (s.b[1] - s.a[1]) * k;
-      m.position.set(x, this.world.heightAt(x, z) + Math.abs(Math.sin(clock * 6 * n.sp)) * 0.04, z);
+      m.position.set(x, this.world.heightAt(x, z) + Math.abs(Math.sin(clock * 5.2 * n.sp)) * 0.025, z);
       const dx = (s.b[0] - s.a[0]) * n.dir, dz = (s.b[1] - s.a[1]) * n.dir;
-      m.rotation.y = Math.atan2(dx, dz); m.rotation.z = Math.sin(clock * 3 * n.sp) * 0.03;
+      m.rotation.y = Math.atan2(dx, dz); m.rotation.z = Math.sin(clock * 2.6 * n.sp) * 0.015;
+      walkPose(m, clock * 5.2 * n.sp, 1);
     }
     for (const b of this.birds) {
       b.b.visible = !night;

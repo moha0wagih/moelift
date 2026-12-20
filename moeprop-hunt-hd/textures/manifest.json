@@ -1,1 +1,57 @@
-{"files":{}}
+{
+ "files": {
+  "coral": "coral.jpg",
+  "plaster": "plaster.jpg",
+  "cobble": "cobble.jpg",
+  "sand": "sand.jpg",
+  "rock": "rock.jpg",
+  "mud": "mud.jpg",
+  "tiles": "tiles.jpg",
+  "wood": "wood.jpg",
+  "tent": "tent.jpg",
+  "bark": "bark.jpg",
+  "door": "door.jpg",
+  "lattice": "lattice.jpg",
+  "metal": "metal.jpg",
+  "concrete": "concrete.jpg",
+  "sadu": "sadu.jpg",
+  "carpet": "carpet.jpg",
+  "hay": "hay.jpg",
+  "burlap": "burlap.jpg"
+ },
+ "scale": {
+  "coral": 2.2,
+  "plaster": 3.5,
+  "cobble": 3.0,
+  "sand": 5.0,
+  "rock": 5.0,
+  "mud": 3.0,
+  "tiles": 1.8,
+  "wood": 1.6,
+  "tent": 2.5,
+  "bark": 1.4,
+  "door": 1.2,
+  "lattice": 0.8,
+  "metal": 1.5,
+  "concrete": 3.0,
+  "sadu": 1.2,
+  "carpet": 1.6,
+  "hay": 1.2,
+  "burlap": 1.0
+ },
+ "notile": [
+  "coral",
+  "plaster",
+  "cobble",
+  "sand",
+  "rock",
+  "mud",
+  "tent",
+  "concrete",
+  "metal",
+  "hay",
+  "burlap",
+  "bark"
+ ],
+ "source": "ChatGPT image generation (Dec 2026), made seamless in code"
+}
