@@ -1,10 +1,11 @@
 // The three maps. Each returns a World with geometry, colliders, prop spots and spawns.
 import * as THREE from 'three';
-import { World } from './world.js?v=22';
-import { mat } from './materials.js?v=22';
-import { scaleUV } from './materials.js?v=22';
-import { palm, sedan } from './organic.js?v=22';
-import { hasModel, modelParts } from './models.js?v=22';
+import { World } from './world.js?v=23';
+import { mat } from './materials.js?v=23';
+import { scaleUV, groundMat } from './materials.js?v=23';
+import { metersPerRepeat } from './textures.js?v=23';
+import { palm, sedan } from './organic.js?v=23';
+import { hasModel, modelParts } from './models.js?v=23';
 
 // HD scenery helper: drop a list of organic parts into the world at (x,y,z) rotated by ry
 function scenery(W, parts, x, y, z, ry = 0) {
@@ -20,6 +21,45 @@ function rockGeo(r, rnd) {
     const f = mv.get(k); p.setXYZ(i, x * f, y * f, z * f);
   }
   g.computeVertexNormals(); return g;
+}
+// scanned rock model placed in the world (visual); s = height in metres
+function realRock(W, name, x, y, z, s, ry = 0, sx = 1, sz = 1, tint = 0xffffff) {
+  const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s * sx, s, s * sz));
+  for (const p of modelParts(name)) { let mt = p.material; if (tint !== 0xffffff) { const key = name + tint; mt = (realRock.c = realRock.c || {})[key] || (realRock.c[key] = Object.assign(p.material.clone(), {})); mt.color.set(tint); }
+    W.geo(p.geo.clone().applyMatrix4(m), 'mdl', 0xffffff, { material: mt, collide: false }); }
+}
+// natural rock mass over a box collider: subdivided block, rounded edges, strata and noise displacement
+function rockMass(W, x0, z0, x1, z1, y0, y1, seed = 1) {
+  const w = x1 - x0, d = z1 - z0, h = y1 - y0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, cy = (y0 + y1) / 2;
+  const g = new THREE.BoxGeometry(w, h, d, Math.max(2, Math.round(w / 0.7)), Math.max(2, Math.round(h / 0.6)), Math.max(2, Math.round(d / 0.7)));
+  const p = g.attributes.position, nm = g.attributes.normal, uv = g.attributes.uv, mpr = metersPerRepeat('rock');
+  const hsh = (a, b, c) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719 + seed * 4.1) * 43758.5453; return v - Math.floor(v); };
+  const vn = (x, y, z) => { const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz; const s3 = t => t * t * (3 - 2 * t); const u = s3(fx), v = s3(fy), q = s3(fz);
+    const L = (a, b, t) => a + (b - a) * t; return L(L(L(hsh(ix, iy, iz), hsh(ix + 1, iy, iz), u), L(hsh(ix, iy + 1, iz), hsh(ix + 1, iy + 1, iz), u), v), L(L(hsh(ix, iy, iz + 1), hsh(ix + 1, iy, iz + 1), u), L(hsh(ix, iy + 1, iz + 1), hsh(ix + 1, iy + 1, iz + 1), u), v), q); };
+  const fb = (x, y, z) => vn(x * 0.35, y * 0.35, z * 0.35) * 0.6 + vn(x * 0.9, y * 0.9, z * 0.9) * 0.28 + vn(x * 2.1, y * 2.1, z * 2.1) * 0.12;
+  const map = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const lx = p.getX(i), ly = p.getY(i), lz = p.getZ(i), X = lx + cx, Y = ly + cy, Z = lz + cz;
+    const nx = nm.getX(i), ny = nm.getY(i), nz = nm.getZ(i);
+    if (Math.abs(nx) > 0.5) uv.setXY(i, Z / mpr, Y / mpr); else if (Math.abs(nz) > 0.5) uv.setXY(i, X / mpr, Y / mpr); else uv.setXY(i, X / mpr, Z / mpr);
+    const key = lx.toFixed(3) + ',' + ly.toFixed(3) + ',' + lz.toFixed(3);
+    if (!map.has(key)) {
+      // rounded block: blend towards an ellipsoid near edges, then strata + noise, mostly inwards
+      const ex = Math.abs(lx) / (w / 2), ey = Math.abs(ly) / (h / 2), ez = Math.abs(lz) / (d / 2);
+      const edge = Math.max(0, Math.min(ex, ez) - 0.7) / 0.3 + (ly > 0 ? Math.max(0, ey - 0.75) / 0.25 * Math.max(ex, ez) : 0);
+      const n = fb(X, Y, Z), strata = Math.sin(Y * 2.2 + n * 3.0) * 0.18;
+      const inw = -0.75 * Math.min(1, edge) - 0.15 + (n - 0.5) * 1.1 + strata;
+      const top = ly > h / 2 - 0.01 ? (n - 0.5) * 0.9 - 0.2 : 0;
+      map.set(key, [Math.min(0.25, inw), top]);
+    }
+    const [k, t] = map.get(key);
+    const dx = Math.abs(lx) > w / 2 - 0.01 ? Math.sign(lx) * k : 0, dz = Math.abs(lz) > d / 2 - 0.01 ? Math.sign(lz) * k : 0;
+    const dy = ly > h / 2 - 0.01 ? t : ly < -h / 2 + 0.01 ? 0 : 0;
+    p.setXYZ(i, lx + dx, ly + dy, lz + dz);
+  }
+  g.computeVertexNormals(); g.translate(cx, cy, cz);
+  W.geo(g, 'rock', 0xffffff, { collide: false });
+  W.addCollider(x0 + 0.25, y0, z0 + 0.25, x1 - 0.25, y1 - 0.25, z1 - 0.25);
 }
 function realParts(name, opts) { return modelParts(name, opts).map(p => ({ geo: p.geo, tex: 'mdl', col: 0xffffff, opts: { material: p.material, collide: false } })); }
 function palmTree(W, x, z, h, seed) { scenery(W, hasModel('tallpalm') ? realParts('tallpalm', { height: h + 1.6 }) : palm(h, seed), x, 0, z, seed); W.addCollider(x - 0.25, 0, z - 0.25, x + 0.25, h, z + 0.25); }
@@ -266,17 +306,36 @@ function buildCamp() {
   const pos = tg.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, W.heightFn(pos.getX(i), pos.getZ(i)));
   tg.computeVertexNormals(); scaleUV(tg, S / 4, S / 4);
-  const terrain = new THREE.Mesh(tg, mat('sand')); terrain.receiveShadow = true; terrain.userData.env = true; W.group.add(terrain);
+  const terrain = new THREE.Mesh(tg, groundMat()); terrain.receiveShadow = true; terrain.userData.env = true; W.group.add(terrain);
   // boundary: invisible walls + distant dune ring
   W.addCollider(-80, -5, -80, -68, 40, 80); W.addCollider(68, -5, -80, 80, 40, 80); W.addCollider(-80, -5, -80, 80, 40, -68); W.addCollider(-80, -5, 68, 80, 40, 80);
   let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let a = 0; a < Math.PI * 2; a += 0.16) {
     const r = 88 + rnd() * 14, g = new THREE.SphereGeometry(16 + rnd() * 10, 10, 6);
     g.scale(1.4, 0.32 + rnd() * 0.25, 0.8); g.rotateY(-a); g.translate(Math.cos(a) * r, -1, Math.sin(a) * r);
-    scaleUV(g, 12, 6); W.geo(g, 'sand', 0xf2cc94);
+    scaleUV(g, 12, 6); W.geo(g, 'dune', 0xf0e2d6);
   }
   // natural-looking boulders hugging a rock block (visual only; the block keeps the collision)
   const boulders = (x0, z0, x1, z1, h) => {
+    if (hasModel('rockC')) { // real scanned rocks (uniform scale) around the base and corners; the block itself wears the sandstone photo
+      const put = (name, x, y, z, sc, ry) => {
+        realRock(W, name, x, y, z, sc, ry, 1, 1);
+        const dims = name === 'rockB' ? [2.23, 1.42] : [1.09, 1.79], r = Math.max(dims[0], dims[1]) * sc * 0.42;
+        W.addCollider(x - r, -0.5, z - r, x + r, y + sc * 0.9, z + r);
+      };
+      const sides = [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]];
+      for (const [ax, az, bx, bz] of sides) {
+        const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / 7));
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.2 + rnd() * 0.6) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+          put('rockB', x, -0.35, z, 1.1 + rnd() * 1.1, rnd() * 6.28);
+        }
+        if (rnd() < 0.55) put(rnd() < 0.2 ? 'rockC' : 'rockB', ax, -0.4, az, 1.6 + rnd() * 0.8, rnd() * 6.28);   // corner rock
+      }
+      if (h >= 7) for (let i = 0; i < Math.round((x1 - x0) * (z1 - z0) / 25) + 1; i++)
+        realRock(W, 'rockB', x0 + 1.5 + rnd() * (x1 - x0 - 3), h - 0.3, z0 + 1.5 + rnd() * (z1 - z0 - 3), 0.6 + rnd() * 0.6, rnd() * 6.28, 1, 1);
+      return;
+    }
     const n = Math.round(((x1 - x0) + (z1 - z0)) / 2.2);
     for (let i = 0; i < n; i++) {
       const side = i % 4, t = rnd();
@@ -340,13 +399,13 @@ function buildCamp() {
     stairs: [{ f: 0, x: tx + 2.2, z: tz - 3, dir: '+z' }, { f: 1, x: tx - 2.2, z: tz - 3, dir: '+z' }] });
   // ---- Canyon + cave (SW) ----
   const cx = -30, cz = -34;
-  const rockW = (x0, z0, x1, z1, h) => { W.bx(x0, -0.5, z0, x1, h, z1, 'rock', 0xffffff); boulders(x0, z0, x1, z1, h); };
+  const rockW = (x0, z0, x1, z1, h) => { rockMass(W, x0, z0, x1, z1, -0.5, h, x0 * 3 + z0); boulders(x0, z0, x1, z1, h); };
   rockW(cx - 16, cz - 12, cx - 4, cz - 6, 7); rockW(cx - 16, cz + 6, cx - 4, cz + 12, 8); rockW(cx - 18, cz - 12, cx - 16, cz + 12, 9);
   rockW(cx + 4, cz - 14, cx + 14, cz - 4, 6); rockW(cx + 4, cz + 4, cx + 12, cz + 14, 7.5);
   // cave: tunnel with roof through the west block
   rockW(cx - 4, cz - 6, cx + 4, cz - 2, 5); rockW(cx - 4, cz + 2, cx + 4, cz + 6, 5); W.bx(cx - 4, 3, cz - 2, cx + 4, 5, cz + 2, 'rock');
   // ramp up onto the south rock
-  W.stairs(cx + 13.5, cz - 6, 0, '-z', 20, 0.3, 0.45, 2, 'rock', 0xd0a080);
+  W.stairs(cx + 13.5, cz - 6, 0, '-z', 20, 0.3, 0.45, 2, 'rock', 0xffffff);
   // ---- Old well + palm grove (NW) ----
   W.box(-36, 0, 30, 2.6, 1, 2.6, 'mud'); W.box(-36, 1, 30, 0.2, 2, 0.2, 'wood', 0x6a4a2a);
   for (const [x, z] of [[-42, 24], [-30, 22], [-44, 36], [-28, 38], [-38, 42], [-24, 28]]) {

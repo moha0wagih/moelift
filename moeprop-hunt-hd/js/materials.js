@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTexture, metersPerRepeat, isNoTile } from './textures.js?v=22';
+import { getTexture, metersPerRepeat, isNoTile } from './textures.js?v=23';
 
 const cache = new Map();
 export function mat(tex, color = 0xffffff, opts = {}) {
@@ -9,6 +9,7 @@ export function mat(tex, color = 0xffffff, opts = {}) {
   if (!opts.emissive) c.lerp(new THREE.Color(l, l, l), 0.22);   // HD: muted, natural tints
   const m = new THREE.MeshLambertMaterial({ map: getTexture(tex), color: c, vertexColors: !!opts.vc });
   if (opts.alpha) { m.alphaTest = opts.alpha; m.side = THREE.DoubleSide; m.map.wrapS = m.map.wrapT = THREE.ClampToEdgeWrapping; }
+  if (BUMP[tex] && m.map && m.map.image !== undefined && !opts.alpha) { m.bumpMap = m.map; m.bumpScale = BUMP[tex]; }
   if (opts.sway) addSway(m, opts.sway);
   else if (isNoTile(tex)) addNoTile(m);
   if (opts.emissive) { m.emissive = new THREE.Color(opts.emissive); m.emissiveIntensity = opts.emissiveIntensity || 1; }
@@ -38,6 +39,40 @@ export function scaleUV(g, su, sv) {
 
 // Wind sway for foliage. Amplitude grows with height above the ground (object or world space).
 export const SWAY = { uTime: { value: 0 } };
+// relief from the photo itself (bump mapping) for rough natural surfaces
+const BUMP = { sand: 1.6, dune: 1.4, dirt: 1.4, gravel: 2.2, earth: 1.2, mudflat: 1.6, rock: 2.6, coral: 2.4, cobble: 2.0, plaster: 0.8, mud: 1.2, concrete: 0.8, sandflag: 1.8, wood: 0.8, bark: 1.6 };
+
+// Desert ground: fine sand blended with packed dirt and gravel patches (world-scale noise), no visible tiling.
+export function groundMat() {
+  const m = new THREE.MeshLambertMaterial({ map: getTexture('sand') });
+  m.bumpMap = m.map; m.bumpScale = 1.5;
+  const dirt = getTexture('dirt'), gravel = getTexture('gravel');
+  const kd = metersPerRepeat('sand') / metersPerRepeat('dirt'), kg = metersPerRepeat('sand') / metersPerRepeat('gravel');
+  m.onBeforeCompile = sh => {
+    sh.uniforms.tDirt = { value: dirt }; sh.uniforms.tGravel = { value: gravel };
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `
+      uniform sampler2D tDirt, tGravel;
+      float gH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float gN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gH(i), gH(i + vec2(1.0, 0.0)), f.x), mix(gH(i + vec2(0.0, 1.0)), gH(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float gF(vec2 p) { return gN(p) * 0.55 + gN(p * 2.3 + 7.1) * 0.3 + gN(p * 5.1 + 3.3) * 0.15; }
+      vec4 gTex(sampler2D s, vec2 uv) { float k = gN(uv * 0.5); vec2 dx = dFdx(uv), dy = dFdy(uv); float l = k * 8.0, i = floor(l), f = fract(l);
+        vec4 a = textureGrad(s, uv + sin(vec2(3.0, 7.0) * i), dx, dy), b = textureGrad(s, uv + sin(vec2(3.0, 7.0) * (i + 1.0)), dx, dy); return mix(a, b, smoothstep(0.2, 0.8, f)); }
+      void main() {`).replace('#include <map_fragment>', `
+      #ifdef USE_MAP
+        vec2 guv = vMapUv;
+        vec4 cs = gTex(map, guv);
+        vec4 cd = gTex(tDirt, guv * ${kd.toFixed(3)} + 0.37);
+        vec4 cg = gTex(tGravel, guv * ${kg.toFixed(3)} + 0.71);
+        float nd = gF(guv * 0.09), ng = gF(guv * 0.13 + 11.0);
+        vec4 c = mix(cs, cd, smoothstep(0.52, 0.68, nd));
+        c = mix(c, cg, smoothstep(0.62, 0.74, ng) * 0.85);
+        c.rgb *= 0.9 + 0.2 * gN(guv * 0.05 + 5.0);
+        diffuseColor *= c;
+      #endif`);
+  };
+  m.customProgramCacheKey = () => 'ground';
+  return m;
+}
 function addSway(m, amt) {
   m.onBeforeCompile = sh => {
     sh.uniforms.uTime = SWAY.uTime;
@@ -73,7 +108,7 @@ export function unifyGeos(geos) {
 // (smoothly blended) plus a large-scale brightness variation, so walls and floors never show the same stones twice.
 function addNoTile(m) {
   m.onBeforeCompile = sh => {
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `
+    const fns = `
       float ntHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float ntNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(ntHash(i), ntHash(i + vec2(1.0, 0.0)), f.x), mix(ntHash(i + vec2(0.0, 1.0)), ntHash(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -87,7 +122,10 @@ function addNoTile(m) {
         c.rgb *= 0.86 + 0.28 * ntNoise(uv * 0.21 + 17.0);
         return c;
       }
-      void main() {`).replace('#include <map_fragment>', `
+    `;
+    // bump relief follows the same random offsets as the colour
+    const bump = THREE.ShaderChunk.bumpmap_pars_fragment.replace(/texture2D\( bumpMap, ([^)]*)\)/g, 'noTile( bumpMap, $1 )');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <bumpmap_pars_fragment>', fns + bump).replace('#include <map_fragment>', `
       #ifdef USE_MAP
         diffuseColor *= noTile(map, vMapUv);
       #endif`);

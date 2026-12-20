@@ -1,8 +1,8 @@
 // Real 3D models (Sketchfab, CC Attribution — credits in the Help screen) loaded once and normalised:
 // bottom on y = 0, centred, forward = +z, real-world size. Materials become Lambert so they match the scene lighting.
 import * as THREE from 'three';
-import { GLTFLoader } from '../lib/loaders/GLTFLoader.js?v=22';
-import { SWAY } from './materials.js?v=22';
+import { GLTFLoader } from '../lib/loaders/GLTFLoader.js?v=23';
+import { SWAY } from './materials.js?v=23';
 
 const SPECS = {
   tallpalm: { file: 'tallpalm', height: 6.6, xz: 1.55 },
@@ -14,12 +14,14 @@ const SPECS = {
   acacia: { file: 'acacia', height: 4.6 },
   ak: { file: 'ak', length: 0.88, ry: -Math.PI / 2 },
   camel: { file: 'camel', height: 2.1, ry: -Math.PI / 2 },
+  rockA: { file: 'rockA', height: 1 }, rockB: { file: 'rockB', height: 1 }, rockC: { file: 'rockC', height: 1 },
 };
 const RAW = {}, CACHE = {};
 export const CREDITS = [
   ['Saudi man', 'mohmmad.mwolld'], ['Date palms', 'PlantCatalog'], ['Toyota Hilux 1983', 'elkarimeldino'],
   ["Fairheaven LT '80", 'Daniel Zhabotinsky'], ['Gas Bottles Set', 'Gamefruit'], ['Acacia tree', 'evolveduk'],
   ['AK-47', 'Lokeig'], ['Jerry Cans', 'Nicholas-3D'], ['Camel', 'omarme37'],
+  ['Eroded Desert Rock', 'bilgehan.korkmaz'], ['Rock Stone 14 RAWscan', 'Andrea Spognetta (Spogna)'], ['Rock (17)', 'mohamedhussien'],
 ];
 
 function swayMat(m, amt) {
@@ -45,7 +47,7 @@ function convert(src, name) {
   if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
   if (foliage) { m.alphaTest = 0.45; m.side = THREE.DoubleSide; swayMat(m, 1); }
   else if (glass) { m.transparent = true; m.opacity = 0.55; m.depthWrite = false; }
-  if (src.side === THREE.DoubleSide) m.side = THREE.DoubleSide;
+  if (src.side === THREE.DoubleSide && (foliage || glass)) m.side = THREE.DoubleSide;
   if (src.emissiveMap) { m.emissiveMap = src.emissiveMap; m.emissive = new THREE.Color(0xffffff); }
   return m;
 }

@@ -1,21 +1,21 @@
 // MoeProp Hunt  ·  Designed by Mohammed Wagih
 import * as THREE from 'three';
-import { MAPS, buildMap } from './maps.js?v=22';
-import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=22';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=22';
-import { Net } from './net.js?v=22';
-import * as A from './audio.js?v=22';
-import { loadTextureManifest } from './textures.js?v=22';
-import { mat } from './materials.js?v=22';
-import { Life, dayState } from './life.js?v=22';
-import { tickBots, botName } from './bots.js?v=22';
-import { FX } from './fx.js?v=22';
-import { rifle } from './organic.js?v=22';
-import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=22';
-import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=22';
-import { SWAY } from './materials.js?v=22';
+import { MAPS, buildMap } from './maps.js?v=23';
+import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=23';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=23';
+import { Net } from './net.js?v=23';
+import * as A from './audio.js?v=23';
+import { loadTextureManifest } from './textures.js?v=23';
+import { mat } from './materials.js?v=23';
+import { Life, dayState } from './life.js?v=23';
+import { tickBots, botName } from './bots.js?v=23';
+import { FX } from './fx.js?v=23';
+import { rifle } from './organic.js?v=23';
+import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=23';
+import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=23';
+import { SWAY } from './materials.js?v=23';
 
-export const VERSION = 'v2.1 HD';
+export const VERSION = 'v2.2 HD';
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const NET_KIND = qs.get('net') === 'local' ? 'local' : qs.get('net') === 'mqtt' ? 'mqtt' : 'peer';

@@ -17,14 +17,20 @@
   "sadu": "sadu.jpg",
   "carpet": "carpet.jpg",
   "hay": "hay.jpg",
-  "burlap": "burlap.jpg"
+  "burlap": "burlap.jpg",
+  "dirt": "dirt.jpg",
+  "earth": "earth.jpg",
+  "gravel": "gravel.jpg",
+  "mudflat": "mudflat.jpg",
+  "dune": "dune.jpg",
+  "sandflag": "sandflag.jpg"
  },
  "scale": {
   "coral": 2.2,
   "plaster": 3.5,
   "cobble": 3.0,
-  "sand": 5.0,
-  "rock": 5.0,
+  "sand": 4.0,
+  "rock": 4.0,
   "mud": 3.0,
   "tiles": 1.8,
   "wood": 1.6,
@@ -37,7 +43,13 @@
   "sadu": 1.2,
   "carpet": 1.6,
   "hay": 1.2,
-  "burlap": 1.0
+  "burlap": 1.0,
+  "dirt": 3.5,
+  "earth": 3.5,
+  "gravel": 3.0,
+  "mudflat": 4.0,
+  "dune": 6.0,
+  "sandflag": 3.0
  },
  "notile": [
   "coral",
@@ -51,7 +63,13 @@
   "metal",
   "hay",
   "burlap",
-  "bark"
+  "bark",
+  "dirt",
+  "earth",
+  "gravel",
+  "mudflat",
+  "dune",
+  "sandflag"
  ],
  "source": "ChatGPT image generation (Dec 2026), made seamless in code"
 }

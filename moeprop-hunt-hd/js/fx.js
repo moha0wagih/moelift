@@ -2,12 +2,12 @@
 // clouds, floating dust / fireflies and night lamp lights. All of it scales with the
 // quality setting so phones stay smooth.
 import * as THREE from 'three';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=22';
-import { EffectComposer } from '../lib/postprocessing/EffectComposer.js?v=22';
-import { RenderPass } from '../lib/postprocessing/RenderPass.js?v=22';
-import { ShaderPass } from '../lib/postprocessing/ShaderPass.js?v=22';
-import { UnrealBloomPass } from '../lib/postprocessing/UnrealBloomPass.js?v=22';
-import { OutputPass } from '../lib/postprocessing/OutputPass.js?v=22';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=23';
+import { EffectComposer } from '../lib/postprocessing/EffectComposer.js?v=23';
+import { RenderPass } from '../lib/postprocessing/RenderPass.js?v=23';
+import { ShaderPass } from '../lib/postprocessing/ShaderPass.js?v=23';
+import { UnrealBloomPass } from '../lib/postprocessing/UnrealBloomPass.js?v=23';
+import { OutputPass } from '../lib/postprocessing/OutputPass.js?v=23';
 
 // ---------- colour grade ----------
 const GradeShader = {
@@ -76,6 +76,35 @@ export class FX {
       cl.userData.sp = 0.6 + r() * 0.8;
       this.clouds.add(cl);
     }
+    // realistic cloud layer: ray-plane projected fbm with sun-side lighting (replaces the puff meshes)
+    this.clouds.visible = false;
+    this.cloudSky = new THREE.Mesh(new THREE.SphereGeometry(350, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.52), new THREE.ShaderMaterial({
+      side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
+      uniforms: { uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uShade: { value: new THREE.Color(0.6, 0.65, 0.75) }, uCover: { value: 0.5 }, uBright: { value: 1 } },
+      vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime, uCover, uBright; uniform vec3 uSun, uSunCol, uShade; varying vec3 vDir;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+        float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 6; i++){ v += a * n(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return v; }
+        float dens(vec2 p){ float b = fbm(p * 0.9 + vec2(uTime * 0.012, uTime * 0.004)); float d = fbm(p * 3.1 - vec2(uTime * 0.02, 0.0)); return smoothstep(uCover, uCover + 0.32, b * 0.78 + d * 0.32); }
+        void main(){
+          if (vDir.y < 0.0) discard;
+          vec2 p = vDir.xz / (vDir.y + 0.12) * 1.6;
+          float c = dens(p);
+          if (c < 0.01) discard;
+          vec2 toSun = normalize(uSun.xz + 1e-4) * 0.18;
+          float c2 = dens(p + toSun);
+          float lit = clamp(1.0 - (c2 - c) * 2.2 - c * 0.35, 0.0, 1.0);
+          vec3 col = mix(uShade, uSunCol, lit) * uBright;
+          float sunGlow = pow(max(dot(normalize(vDir), normalize(uSun)), 0.0), 12.0);
+          col += uSunCol * sunGlow * 0.35 * (1.0 - c);
+          float fade = smoothstep(0.0, 0.18, vDir.y);
+          gl_FragColor = vec4(col, c * 0.92 * fade);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    this.cloudSky.renderOrder = 0; this.cloudSky.frustumCulled = false; scene.add(this.cloudSky);
     // night lamp lights (assigned to the nearest lamps each second)
     this.lampLights = [];
     for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffb060, 0, 9, 1.8); l.visible = false; scene.add(l); this.lampLights.push(l); }
@@ -146,11 +175,12 @@ export class FX {
       if (this.bloom) { this.bloom.strength = 0.28 + 0.5 * night; this.bloom.threshold = 0.86 - 0.2 * night; }
     }
     // clouds drift and take the sky colour
-    this.clouds.visible = ds.stars < 0.95;
-    this.cloudMat.color.setHex(ds.stars > 0.4 ? 0x5a6488 : ds.el < 15 ? 0xffc8a0 : 0xffffff);
-    this.cloudMat.opacity = 0.9 - 0.4 * ds.stars;
-    for (const cl of this.clouds.children) { cl.position.x += cl.userData.sp * dt; if (cl.position.x > 300) cl.position.x = -300; }
-    this.clouds.position.set(focus.x, 0, focus.z);
+    { const u = this.cloudSky.material.uniforms, el = ds.el * Math.PI / 180, az = ds.az * Math.PI / 180;
+      u.uTime.value = t; u.uSun.value.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
+      u.uSunCol.value.setHex(ds.sun).lerp(new THREE.Color(1, 1, 1), ds.el > 25 ? 0.6 : 0.15);
+      u.uShade.value.setHex(ds.top).lerp(new THREE.Color(ds.hor), 0.5).multiplyScalar(0.85);
+      u.uBright.value = 1.0 - 0.72 * ds.stars; u.uCover.value = 0.46;
+      this.cloudSky.position.copy(this.camera.position); }
     // dust around the camera (sunlit by day)
     const dp = this.dust.geometry.attributes.position;
     for (let i = 0; i < this.dustSeed.length; i++) {
