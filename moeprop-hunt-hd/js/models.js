@@ -1,8 +1,8 @@
 // Real 3D models (Sketchfab, CC Attribution — credits in the Help screen) loaded once and normalised:
 // bottom on y = 0, centred, forward = +z, real-world size. Materials become Lambert so they match the scene lighting.
 import * as THREE from 'three';
-import { GLTFLoader } from '../lib/loaders/GLTFLoader.js?v=23';
-import { SWAY } from './materials.js?v=23';
+import { GLTFLoader } from '../lib/loaders/GLTFLoader.js?v=24';
+import { SWAY } from './materials.js?v=24';
 
 const SPECS = {
   tallpalm: { file: 'tallpalm', height: 6.6, xz: 1.55 },

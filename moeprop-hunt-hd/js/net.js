@@ -1,6 +1,6 @@
 // Star-topology networking: one player hosts, everyone else talks to the host.
 // Transports: PeerJS (WebRTC, online) and BroadcastChannel (same browser, for testing).
-const NS = 'moeprop-hd-v1-';
+const NS = 'moeprop-hd-v2-'; // v2: ready/loaded handshake, not compatible with older cached pages
 // STUN finds a direct path; TURN relays when phones sit behind strict mobile-carrier NAT
 const ICE = { iceServers: [
   { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },

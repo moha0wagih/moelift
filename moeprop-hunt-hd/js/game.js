@@ -1,21 +1,21 @@
 // MoeProp Hunt  ·  Designed by Mohammed Wagih
 import * as THREE from 'three';
-import { MAPS, buildMap } from './maps.js?v=23';
-import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=23';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=23';
-import { Net } from './net.js?v=23';
-import * as A from './audio.js?v=23';
-import { loadTextureManifest } from './textures.js?v=23';
-import { mat } from './materials.js?v=23';
-import { Life, dayState } from './life.js?v=23';
-import { tickBots, botName } from './bots.js?v=23';
-import { FX } from './fx.js?v=23';
-import { rifle } from './organic.js?v=23';
-import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=23';
-import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=23';
-import { SWAY } from './materials.js?v=23';
+import { MAPS, buildMap } from './maps.js?v=24';
+import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=24';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=24';
+import { Net } from './net.js?v=24';
+import * as A from './audio.js?v=24';
+import { loadTextureManifest } from './textures.js?v=24';
+import { mat } from './materials.js?v=24';
+import { Life, dayState } from './life.js?v=24';
+import { tickBots, botName } from './bots.js?v=24';
+import { FX } from './fx.js?v=24';
+import { rifle } from './organic.js?v=24';
+import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=24';
+import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=24';
+import { SWAY } from './materials.js?v=24';
 
-export const VERSION = 'v2.2 HD';
+export const VERSION = 'v2.3 HD';
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const NET_KIND = qs.get('net') === 'local' ? 'local' : qs.get('net') === 'mqtt' ? 'mqtt' : 'peer';
@@ -26,6 +26,9 @@ const NO_ONLINE_MSG = 'اللعب مع أصحابك يشتغل من رابط ا�
 const DEFAULT_PROP = { balad: 'box_m', camp: 'cooler_red', majlis: 'gift_box' };
 const HUNTER_HP = 100, DMG = 25, PENALTY = 5, FIRE_CD = 0.24, DECOYS = 3, TAUNT_CD = 6;
 const SPEED = 5, SPRINT = 7.6, JUMP = 7.2;
+// fair play: a hider who stays put, or keeps one shape, starts to shake, then glows, then is revealed
+const STILL_T = 45, SHAPE_T = 90, STILL_DIST = 2.5, STILL_WARN = 10, GLOW_AFTER = 10, REVEAL_AFTER = 20;
+const COUNTDOWN = 3, LOAD_MAX = 25;
 const TEAM_AR = { hider: 'متخفّي', hunter: 'صياد' };
 
 // ---------------- settings ----------------
@@ -207,6 +210,7 @@ function addWorldProp(id, x, y, z, ry, q = null, kind = 'prop', extra = {}) {
     const f = footprint(size, obj.quaternion);
     col = world.addDynamic({ min: [x + f.cx - f.hw, y + f.y0, z + f.cz - f.hd], max: [x + f.cx + f.hw, y + f.y0 + f.h, z + f.cz + f.hd] });
   }
+  if (col && kind === 'decoy') col.soft = true;
   const rec = { obj, id, col, kind, pos: obj.position, q: obj.quaternion, size };
   propObjs.push(rec); targets.push(obj);
   return rec;
@@ -289,7 +293,7 @@ function updateFx(dt) {
 }
 
 // ---------------- UI helpers ----------------
-const screens = ['menu', 'room', 'practice', 'help', 'settings', 'pause', 'endscreen'];
+const screens = ['menu', 'room', 'practice', 'help', 'settings', 'pause', 'endscreen', 'install'];
 let backTo = 'menu';
 function show(id) { for (const s of screens) $(s).classList.toggle('show', s === id); }
 let toastT = 0;
@@ -306,7 +310,7 @@ let mode = 'menu';            // menu | room | game
 let net = null;
 let lobby = { players: [], map: 'balad', hide: 30, round: 240, inRound: false, host: null };
 let H = null;                 // host-only authoritative state
-const R = { phase: 'lobby', tl: 0, roster: {}, remotes: new Map(), decoys: new Map(), practice: false, hp: {}, alive: {}, maxHp: {} };
+const R = { phase: 'lobby', tl: 0, roster: {}, remotes: new Map(), decoys: new Map(), practice: false, hp: {}, alive: {}, maxHp: {}, xl: {} };
 const me = {
   id: null, team: 'hider', alive: true, hp: 100, maxHp: 100,
   body: { pos: new THREE.Vector3(), vel: new THREE.Vector3(), hw: 0.3, hd: 0.3, h: 1.8, grounded: false },
@@ -321,7 +325,7 @@ $('nameIn').value = settings.name || '';
 if (qs.get('room')) $('codeIn').value = qs.get('room').toUpperCase();
 function myName() { const n = $('nameIn').value.trim() || 'لاعب'; settings.name = n; saveSettings(); return n.slice(0, 14); }
 $('btnCreate').onclick = async () => {
-  A.initAudio();
+  A.initAudio(); goFull();
   if (!ONLINE_OK) { $('menuMsg').textContent = NO_ONLINE_MSG; return; }
   const name = myName();
   $('menuMsg').textContent = 'نسوّي الغرفة…';
@@ -332,7 +336,7 @@ $('btnCreate').onclick = async () => {
   enterRoom();
 };
 $('btnJoin').onclick = async () => {
-  A.initAudio();
+  A.initAudio(); goFull();
   if (!ONLINE_OK) { $('menuMsg').textContent = NO_ONLINE_MSG; return; }
   const code = $('codeIn').value.trim().toUpperCase();
   if (code.length !== 4) { $('menuMsg').textContent = 'اكتب كود الغرفة (4 حروف)'; return; }
@@ -347,7 +351,7 @@ $('btnJoin').onclick = async () => {
   enterRoom();
 };
 $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
-$('btnPractice').onclick = () => { A.initAudio(); renderMapCards($('pMapCards'), true); show('practice'); };
+$('btnPractice').onclick = () => { A.initAudio(); goFull(); renderMapCards($('pMapCards'), true); show('practice'); };
 $('pBack').onclick = () => show('menu');
 let practiceMap = 'balad';
 $('pHider').onclick = () => startPractice('hider');
@@ -380,9 +384,12 @@ $('btnCopy').onclick = async () => {
 $('btnLeave').onclick = () => leaveToMenu();
 $('pickHider').onclick = () => net && net.sendToHost({ t: 'team', team: 'hider' });
 $('pickHunter').onclick = () => net && net.sendToHost({ t: 'team', team: 'hunter' });
-$('optHide').onchange = e => { if (H) { H.hide = +e.target.value; hostLobby(); } };
-$('optRound').onchange = e => { if (H) { H.round = +e.target.value; hostLobby(); } };
-$('btnStart').onclick = () => { if (H) hostStart(); };
+$('optHide').onchange = e => { if (H) { H.hide = +e.target.value; hostUnready(); hostLobby(); } };
+$('optRound').onchange = e => { if (H) { H.round = +e.target.value; hostUnready(); hostLobby(); } };
+$('btnReady').onclick = () => {
+  const mine = lobby.players.find(p => p.id === me.id); if (!net || !mine || lobby.inRound) return;
+  A.initAudio(); goFull(); net.sendToHost({ t: 'ready', v: !mine.ready });
+};
 
 const MAP_BG = { balad: 'linear-gradient(160deg,#c9a274,#7a4a2a 60%,#3e2614)', camp: 'linear-gradient(160deg,#f0b880,#b07040 55%,#5a3420)', majlis: 'linear-gradient(160deg,#d8b090,#7a3a2a 60%,#2a1f3a)' };
 function renderMapCards(el, practice) {
@@ -394,17 +401,18 @@ function renderMapCards(el, practice) {
     d.innerHTML = `<img src="img/map_${k}.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',style:'background:${MAP_BG[k]}'}))"><div class="t">${MAPS[k].ar}</div><div class="e">${MAPS[k].en}</div><div class="n">${MAP_PROPS[k].length} غرض للتخفي</div>`;
     d.onclick = () => {
       if (practice) { practiceMap = k; renderMapCards(el, true); }
-      else if (H) { H.map = k; hostLobby(); }
+      else if (H && H.map !== k) { H.map = k; hostUnready(); hostLobby(); }
     };
     el.appendChild(d);
   }
 }
-function enterRoom() { mode = 'room'; $('roomCode').textContent = net.code; show('room'); renderLobby(); }
+function enterRoom() { mode = 'room'; checkBars(); $('roomCode').textContent = net.code; show('room'); renderLobby(); }
 function renderLobby() {
+  document.body.classList.toggle('guest', !H);
   const ul = $('players'); ul.innerHTML = '';
   for (const p of lobby.players) {
     const li = document.createElement('li');
-    li.innerHTML = `${p.id === lobby.host ? '<span class="crown">★</span>' : ''}<span class="nm">${esc(p.name)}${p.id === me.id ? ' <span class="you">(أنت)</span>' : ''}</span>${p.bot ? '<span class="pill bot">بوت</span>' : ''}<span class="pill ${p.team}">${TEAM_AR[p.team]}</span>${p.bot && H ? `<button class="kick" data-id="${esc(p.id)}" aria-label="شيل البوت">✕</button>` : ''}`;
+    li.innerHTML = `${p.id === lobby.host ? '<span class="crown">★</span>' : ''}<span class="nm">${esc(p.name)}${p.id === me.id ? ' <span class="you">(أنت)</span>' : ''}</span>${p.id === lobby.host ? '<span class="pill admin">المشرف</span>' : ''}${p.bot ? '<span class="pill bot">بوت</span>' : `<span class="pill rdy${p.ready ? ' on' : ''}">${lobby.inRound ? 'يلعب' : p.ready ? 'جاهز' : 'مو جاهز'}</span>`}<span class="pill ${p.team}">${TEAM_AR[p.team]}</span>${p.bot && H ? `<button class="kick" data-id="${esc(p.id)}" aria-label="شيل البوت">✕</button>` : ''}`;
     ul.appendChild(li);
   }
   $('pCount').textContent = `(${lobby.players.length}/6)`;
@@ -413,11 +421,21 @@ function renderLobby() {
   $('pickHunter').classList.toggle('on', mine && mine.team === 'hunter');
   renderMapCards($('mapCards'), false);
   $('optHide').value = lobby.hide; $('optRound').value = lobby.round;
-  if (H) {
-    const nh = lobby.players.filter(p => p.team === 'hider').length, nk = lobby.players.length - nh;
-    $('btnStart').disabled = !(nh >= 1 && nk >= 1);
-    $('roomMsg').textContent = nh >= 1 && nk >= 1 ? '' : 'لازم يكون فيه متخفّي واحد وصياد واحد على الأقل';
-  } else $('roomMsg').textContent = lobby.inRound ? 'فيه جولة شغّالة الحين، بتدخل الجولة الجاية' : '';
+  $('optHide').disabled = $('optRound').disabled = !H;
+  $('mapLbl').textContent = H ? 'الخريطة (أنت تختار)' : 'الخريطة (يختارها المشرف)';
+  $('optLbl').textContent = H ? 'إعدادات الجولة (أنت تحددها)' : 'إعدادات الجولة (يحددها المشرف)';
+  const people = lobby.players.filter(p => !p.bot), waiting = people.filter(p => !p.ready);
+  const nh = lobby.players.filter(p => p.team === 'hider').length, nk = lobby.players.length - nh;
+  const rb = $('btnReady'); rb.disabled = !!lobby.inRound; rb.classList.toggle('is-ready', !!(mine && mine.ready));
+  rb.textContent = mine && mine.ready ? 'أنت جاهز (اضغط للإلغاء)' : 'جاهز';
+  $('roomMsg').textContent = lobby.inRound ? 'فيه جولة شغّالة الحين، بتدخل الجولة الجاية'
+    : !(nh >= 1 && nk >= 1) ? 'لازم يكون فيه متخفّي واحد وصياد واحد على الأقل'
+    : waiting.length ? `جاهزين ${people.length - waiting.length} من ${people.length} · ننتظر: ${waiting.map(p => p.name).join('، ')}` : 'الكل جاهز';
+}
+let countN = 0;
+function showCount(n) {
+  if (n > 0 && n !== countN) A.play('beep');
+  countN = n; $('countdown').classList.toggle('hidden', !(n > 0)); $('countN').textContent = n;
 }
 
 // ---------------- HOST ----------------
@@ -431,20 +449,54 @@ function setupHost(name, practice) {
   net.onLeave = id => {
     const p = H.players.get(id); if (!p) return;
     H.players.delete(id);
-    if (H.phase !== 'lobby' && H.alive[id]) { H.alive[id] = false; net.broadcast({ t: 'left', id, name: p.name }); }
+    if (H.phase !== 'lobby' && H.alive[id]) { H.alive[id] = false; net.broadcast({ t: 'left', id, name: p.name }); hostCheckEnd(); }
+    if (H.phase === 'load') hostLoaded();
     hostLobby();
   };
   hostLobby();
 }
 function hostLobby() {
-  const players = [...H.players.values()].map(p => ({ id: p.id, name: p.name, team: p.team, score: p.score, bot: !!p.bot }));
+  const players = [...H.players.values()].map(p => ({ id: p.id, name: p.name, team: p.team, score: p.score, bot: !!p.bot, ready: !!p.ready }));
+  hostCheckReady();
   net.broadcast({ t: 'lobby', players, map: H.map, hide: H.hide, round: H.round, inRound: H.phase !== 'lobby', host: me.id });
+}
+// the round starts by itself once every real player has pressed ready
+function hostCheckReady() {
+  if (H.practice || H.phase !== 'lobby') return;
+  const ps = [...H.players.values()];
+  const ok = ps.every(p => p.bot || p.ready) && ps.some(p => p.team === 'hider') && ps.some(p => p.team === 'hunter');
+  if (ok && !(H.count > 0)) { H.count = COUNTDOWN; H.countShown = COUNTDOWN; net.broadcast({ t: 'count', n: COUNTDOWN }); }
+  else if (!ok && H.count > 0) { H.count = 0; net.broadcast({ t: 'count', n: 0 }); }
+}
+function hostUnready() { for (const p of H.players.values()) p.ready = false; }
+// everyone builds the map at a different speed; the clock starts only when all of them are in
+function hostLoaded(force) {
+  if (H.phase !== 'load') return;
+  const ids = Object.keys(H.roster).filter(id => H.players.has(id) && !H.players.get(id).bot);
+  const n = ids.filter(id => H.loaded.has(id)).length;
+  if (n < ids.length && !force) { net.broadcast({ t: 'loading', n, of: ids.length }); return; }
+  H.phase = 'hide'; H.tl = H.hide; hostUnready();
+  net.broadcast({ t: 'phase', phase: 'hide', tl: H.tl });
+}
+function hostStill(dt) {
+  H.stillClock = (H.stillClock || 0) + dt; H.xl = {};
+  for (const [id, p] of H.players) {
+    const st = H.states[id]; if (p.team !== 'hider' || !H.alive[id] || !st || !st.p) continue;
+    let s = H.still[id]; const now = H.stillClock;
+    if (!s) s = H.still[id] = { x: st.p[0], z: st.p[2], y: st.p[1], at: now, pr: st.pr, prAt: now };
+    if (Math.hypot(st.p[0] - s.x, st.p[1] - s.y, st.p[2] - s.z) > STILL_DIST) { s.x = st.p[0]; s.y = st.p[1]; s.z = st.p[2]; s.at = now; }
+    if (st.pr !== s.pr) { s.pr = st.pr; s.prAt = now; }
+    const a = now - s.at - STILL_T, b = now - s.prAt - SHAPE_T, over = Math.max(a, b);
+    if (over < -STILL_WARN) continue;
+    const lvl = over < 0 ? 0 : over < GLOW_AFTER ? 1 : over < REVEAL_AFTER ? 2 : 3;
+    H.xl[id] = [lvl, Math.ceil(Math.max(0, -over)), (a >= -STILL_WARN ? 1 : 0) + (b >= -STILL_WARN ? 2 : 0)];
+  }
 }
 function maxHpFor(prop) { const s = propSize(prop); return Math.round(Math.min(200, Math.max(50, 50 + s.x * s.y * s.z * 60))); }
 function hostStart() {
   const roster = {}; const idx = { hider: 0, hunter: 0 };
   for (const p of H.players.values()) { roster[p.id] = { team: p.team, name: p.name, spawn: idx[p.team]++ }; }
-  H.phase = 'hide'; H.tl = H.hide; H.roster = roster; H.botState = {}; H.botInterest = null; H.lastMove = {}; H.decoys = {};
+  H.phase = 'load'; H.tl = H.hide; H.loadT = LOAD_MAX; H.loaded = new Set(); H.count = 0; H.still = {}; H.stillClock = 0; H.xl = {}; H.roster = roster; H.botState = {}; H.botInterest = null; H.lastMove = {}; H.decoys = {};
   H.hp = {}; H.alive = {}; H.maxHp = {}; H.states = {}; H.decoyN = {}; H.tauntAt = {};
   for (const id in roster) {
     const mh = roster[id].team === 'hunter' ? HUNTER_HP : maxHpFor(DEFAULT_PROP[H.map]);
@@ -462,7 +514,9 @@ function hostOnMsg(m, from) {
       H.players.set(from, { id: from, name: String(m.name || 'لاعب').slice(0, 14), team: nh <= H.players.size - nh ? 'hider' : 'hunter', score: 0 });
       hostLobby(); break;
     }
-    case 'team': if (p && (m.team === 'hider' || m.team === 'hunter')) { p.team = m.team; hostLobby(); } break;
+    case 'team': if (p && (m.team === 'hider' || m.team === 'hunter')) { p.team = m.team; p.ready = false; hostLobby(); } break;
+    case 'ready': if (p && H.phase === 'lobby') { p.ready = !!m.v; hostLobby(); } break;
+    case 'loaded': if (H.phase === 'load') { H.loaded.add(from); hostLoaded(); } break;
     case 'st': {
       if (H.phase === 'lobby' || !(from in H.alive)) return;
       const prev = H.states[from];
@@ -531,20 +585,30 @@ function hostEnd(winner) {
   net.broadcast({ t: 'end', winner, scores });
 }
 function hostTick(dt) {
-  if (!H || H.phase === 'lobby') return;
+  if (!H) return;
+  if (H.phase === 'lobby') {
+    if (H.count > 0) {
+      H.count -= dt; const n = Math.ceil(H.count);
+      if (H.count <= 0) { net.broadcast({ t: 'count', n: 0 }); hostStart(); }
+      else if (n !== H.countShown) { H.countShown = n; net.broadcast({ t: 'count', n }); }
+    }
+    return;
+  }
+  if (H.phase === 'load') { H.loadT -= dt; if (H.loadT <= 0) hostLoaded(true); return; }
   if (H.phase === 'end') { H.endT -= dt; if (H.endT <= 0) { H.phase = 'lobby'; net.broadcast({ t: 'toLobby' }); hostLobby(); } return; }
   if (world && worldKey === H.map) tickBots(dt, { H, world, propObjs, footprint, bodyFor, propSize, maxHpFor, defaultProp: DEFAULT_PROP[H.map], now: performance.now() / 1000, shot: hostShot, taunt: (id, p) => hostTaunt(id, p) });
   H.tl -= dt;
   if (H.tl <= 0) {
-    if (H.phase === 'hide') { H.phase = 'seek'; H.tl = H.round; net.broadcast({ t: 'phase', phase: 'seek' }); }
+    if (H.phase === 'hide') { H.phase = 'seek'; H.tl = H.round; net.broadcast({ t: 'phase', phase: 'seek' }); hostCheckEnd(); }
     else if (H.phase === 'seek') hostEnd('hider');
   }
+  if (H.phase === 'seek') hostStill(dt);
   H.snapT -= dt;
   if (H.snapT <= 0) {
     H.snapT = NET_KIND === 'mqtt' ? 1 / 10 : 1 / 15;
     const s = {};
     for (const id in H.states) { const st = H.states[id]; s[id] = [st.p, st.y, st.pi, st.pr, st.q, st.mv]; }
-    net.broadcast({ t: 'snap', s, hp: H.hp, mh: H.maxHp, al: H.alive, ph: H.phase, tl: H.tl });
+    net.broadcast({ t: 'snap', s, hp: H.hp, mh: H.maxHp, al: H.alive, ph: H.phase, tl: H.tl, xl: H.xl });
   }
 }
 
@@ -559,7 +623,9 @@ function clientOnMsg(m) {
     case 'full': toast('الغرفة مليانة (6 لاعبين)', 4000); leaveToMenu(); break;
     case 'start': startRound(m); break;
     case 'snap': onSnap(m); break;
-    case 'phase': R.phase = m.phase; if (m.phase === 'seek') { A.play('go'); centerMsg(me.team === 'hunter' ? 'يلا… صيد!' : 'الصيادين فتحوا عيونهم!'); } break;
+    case 'count': if (mode === 'room') showCount(m.n); break;
+    case 'loading': if (mode === 'game') $('loadingTxt').textContent = `ننتظر الباقين يدخلون (${m.n} من ${m.of})`; break;
+    case 'phase': R.phase = m.phase; if (m.phase === 'hide') roundGo(m); if (m.phase === 'seek') { A.play('go'); centerMsg(me.team === 'hunter' ? 'يلا… صيد!' : 'الصيادين فتحوا عيونهم!'); } break;
     case 'fx': if (m.id !== me.id && mode === 'game') { const a = new THREE.Vector3(...m.o), b = new THREE.Vector3(...m.pt); tracer(a, b); A.play('shot', spatial(a, 0.8)); } break;
     case 'kill': onKill(m); break;
     case 'decoy': onDecoy(m); break;
@@ -590,9 +656,10 @@ function spatial(p, base = 1) {
 
 // ---------------- round lifecycle ----------------
 function startRound(m) {
+  showCount(0); $('loadingTxt').textContent = 'نجهّز الخريطة…';
   $('loading').classList.remove('hidden');
   setTimeout(() => {
-    R.roster = m.roster; R.phase = m.phase; R.tl = m.tl; R.practice = !!m.practice; R.hideT = m.hide; R.roundT = m.round; R.clock = 0; R.hp = {}; R.alive = {}; R.maxHp = {};
+    R.roster = m.roster; R.phase = m.phase; R.tl = m.tl; R.practice = !!m.practice; R.hideT = m.hide; R.roundT = m.round; R.clock = 0; R.hp = {}; R.alive = {}; R.maxHp = {}; R.xl = {};
     clearRemotes(); R.decoys.clear();
     loadWorld(m.map);
     const r = m.roster[me.id];
@@ -603,19 +670,25 @@ function startRound(m) {
     me.hp = me.maxHp = me.team === 'hunter' ? HUNTER_HP : maxHpFor(DEFAULT_PROP[m.map]);
     if (me.mesh) { scene.remove(me.mesh); me.mesh = null; }
     if (me.team === 'hider') setProp(DEFAULT_PROP[m.map], true); else { me.body.hw = me.body.hd = 0.3; me.body.h = 1.8; }
+    me.body.pushable = me.team === 'hunter';
     if (!me.alive) { me.specPos.set(sp.x, sp.y + 6, sp.z); }
     for (const id in m.roster) if (id !== me.id) makeRemote(id, m.roster[id]);
     mode = 'game';
     show(null); $('hud').classList.remove('hidden');
     $('propBox').classList.toggle('hidden', me.team !== 'hider');
     viewGun.visible = me.team === 'hunter';
-    $('loading').classList.add('hidden');
-    if (me.team === 'hunter' && R.phase === 'hide') A.play('beep');
-    centerMsg(me.team === 'hider' ? 'اختبي! تحوّل لأي غرض بزر E' : 'استنى… المتخفّين يختبون', 2600);
-    requestLock();
+    const n = net; // report in after the first frames are drawn, so slow phones are really ready
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (net === n && n && mode === 'game') n.sendToHost({ t: 'loaded' }); }, 0)));
   }, 30);
 }
-function clearRemotes() { for (const r of R.remotes.values()) scene.remove(r.group); R.remotes.clear(); }
+function roundGo(m) { // everybody is in: same moment, same clock
+  if (mode !== 'game') return;
+  R.tl = m.tl; $('loading').classList.add('hidden');
+  if (me.team === 'hunter') A.play('beep'); else A.play('go');
+  centerMsg(me.team === 'hider' ? (TOUCH ? 'اختبي! وجّه على غرض واضغط «تحوّل»' : 'اختبي! تحوّل لأي غرض بزر E') : 'استنى… المتخفّين يختبون', 2600);
+  requestLock();
+}
+function clearRemotes() { for (const r of R.remotes.values()) { scene.remove(r.group); if (r.beam) r.beam.geometry.dispose(); } R.remotes.clear(); }
 function makeRemote(id, info) {
   const group = new THREE.Group(); scene.add(group);
   const r = { id, team: info.team, name: info.name, group, model: null, prop: null, buf: [], alive: true, tag: null };
@@ -634,7 +707,7 @@ function setRemoteProp(r, prop) {
 }
 function onSnap(m) {
   if (mode !== 'game') return;
-  R.phase = m.ph; R.tl = m.tl; R.hp = m.hp; R.alive = m.al; R.maxHp = m.mh;
+  R.phase = m.ph; R.tl = m.tl; R.hp = m.hp; R.alive = m.al; R.maxHp = m.mh; R.xl = m.xl || {};
   const now = performance.now();
   for (const id in m.s) {
     if (id === me.id) continue;
@@ -684,6 +757,7 @@ function onEnd(m) {
   unlock(); show('endscreen');
 }
 function backToRoom() {
+  $('loading').classList.add('hidden');
   $('touch').classList.add('hidden');
   mode = 'room'; $('hud').classList.add('hidden'); $('blind').classList.add('hidden'); $('clickToPlay').classList.add('hidden');
   viewGun.visible = false; unlock();
@@ -691,6 +765,7 @@ function backToRoom() {
   show('room'); renderLobby();
 }
 function leaveToMenu() {
+  $('loading').classList.add('hidden'); showCount(0);
   $('touch').classList.add('hidden'); $('rotateHint').classList.add('hidden');
   if (net) { net.close(); net = null; }
   H = null; mode = 'menu'; document.body.classList.remove('guest');
@@ -742,8 +817,8 @@ function tryReorient(nyaw, ntx, ntz) {
 
 // ---------------- input ----------------
 function requestLock() {
-  if (TOUCH) { if (mode === 'game') { locked = true; $('clickToPlay').classList.add('hidden'); } return; }
-  if (mode !== 'game' || document.pointerLockElement) return;
+  if (TOUCH) { if (mode === 'game' && R.phase !== 'load') { locked = true; $('clickToPlay').classList.add('hidden'); } return; }
+  if (mode !== 'game' || R.phase === 'load' || document.pointerLockElement) return;
   const fail = () => { if (mode === 'game' && !document.pointerLockElement) $('clickToPlay').classList.remove('hidden'); };
   try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(fail); } catch (e) { fail(); }
   setTimeout(() => { if (!$('pause').classList.contains('show') && R.phase !== 'end') fail(); }, 700);
@@ -759,7 +834,7 @@ document.addEventListener('pointerlockchange', () => {
 document.addEventListener('pointerlockerror', () => { if (mode === 'game') $('clickToPlay').classList.remove('hidden'); });
 $('clickToPlay').onclick = () => requestLock();
 canvas.addEventListener('click', () => { if (mode === 'game' && !locked) requestLock(); });
-$('btnResume').onclick = () => { show(null); requestLock(); };
+$('btnResume').onclick = () => { goFull(); show(null); requestLock(); };
 $('btnPSettings').onclick = () => { backTo = 'pause'; openSettings(); };
 $('btnPHelp').onclick = () => { backTo = 'pause'; show('help'); };
 $('btnQuit').onclick = () => leaveToMenu();
@@ -899,7 +974,7 @@ function placeDecoy() {
   const f = new THREE.Vector3(-Math.sin(me.yaw), 0, -Math.cos(me.yaw));
   const d = Math.max(me.body.hw, me.body.hd) * 2 + 0.4;
   const p = me.body.pos.clone().addScaledVector(f, d);
-  const q = me.mesh.quaternion;
+  const q = propQuat(me.locked ? me.propYaw : me.yaw); // not the mesh's own angle: it may be shaking
   const b = bodyFor(me.prop, q);
   if (!bodyFree(world, p.x, p.y + 0.02, p.z, b.hw, b.hd, b.h)) { toast('ما فيه مكان قدامك للنسخة'); return; }
   net.sendToHost({ t: 'decoy', pr: me.prop, p: [p.x, me.body.pos.y + (me.mesh.position.y - me.body.pos.y), p.z], q: [q.x, q.y, q.z, q.w] });
@@ -948,7 +1023,7 @@ let sendT = 0;
 function updateMe(dt) {
   const b = me.body;
   if (meBlob && (me.team !== 'hider' || !me.alive)) meBlob.visible = false;
-  const frozen = R.phase === 'hide' && me.team === 'hunter';
+  const frozen = R.phase === 'load' || (R.phase === 'hide' && me.team === 'hunter');
   if (!me.alive) { // spectator fly
     fwd.set(-Math.sin(me.yaw) * Math.cos(me.pitch), Math.sin(me.pitch), -Math.cos(me.yaw) * Math.cos(me.pitch));
     rgt.set(Math.cos(me.yaw), 0, -Math.sin(me.yaw));
@@ -1049,19 +1124,91 @@ function updateRemotes(dt) {
   for (const r of R.remotes.values()) {
     if (!r.alive || !r.buf.length) continue;
     const p = r.group.position;
-    if (r.team === 'hunter') { world.actors.push({ min: [p.x - 0.3, p.y, p.z - 0.3], max: [p.x + 0.3, p.y + 1.8, p.z + 0.3] }); continue; }
+    if (r.team === 'hunter') { world.actors.push({ mate: r.team === me.team, min: [p.x - 0.3, p.y, p.z - 0.3], max: [p.x + 0.3, p.y + 1.8, p.z + 0.3] }); continue; }
     if (!r.prop || !r.model) continue;
     const f = footprint(propSize(r.prop), r.model.quaternion);
-    world.actors.push({ min: [p.x + f.cx - f.hw, p.y + f.y0, p.z + f.cz - f.hd], max: [p.x + f.cx + f.hw, p.y + f.y0 + f.h, p.z + f.cz + f.hd] });
+    world.actors.push({ mate: r.team === me.team, min: [p.x + f.cx - f.hw, p.y + f.y0, p.z + f.cz - f.hd], max: [p.x + f.cx + f.hw, p.y + f.y0 + f.h, p.z + f.cz + f.hd] });
   }
 }
+// ---------- stillness penalty: shake, glow, reveal ----------
+const glowMats = [0xffc860, 0xff5a3c].map(color => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+const beamMat = new THREE.MeshBasicMaterial({ color: 0xff4a22, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false, fog: false, side: THREE.DoubleSide, vertexColors: true });
+function makeBeam() {
+  const g = new THREE.CylinderGeometry(0.1, 0.1, 18, 10, 1, true); g.translate(0, 9, 0);
+  const c = []; for (let i = 0; i < g.attributes.position.count; i++) { const v = g.attributes.position.getY(i) > 1 ? 0 : 1; c.push(1, 1, 1, v); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4));
+  const m = new THREE.Mesh(g, beamMat); m.renderOrder = 998; m.raycast = () => {}; return m;
+}
+function setGlow(model, lvl) { // redraws the prop's own shape on top of itself as light
+  const k = lvl >= 3 ? 2 : lvl >= 2 ? 1 : 0; if ((model.userData.glow || 0) === k) return;
+  model.userData.glow = k;
+  for (const s of model.userData.shells || []) s.removeFromParent();
+  model.userData.shells = []; if (!k) return;
+  const ms = []; model.traverse(o => { if (o.isMesh) ms.push(o); });
+  for (const o of ms) { const s = new THREE.Mesh(o.geometry, glowMats[k - 1]); s.raycast = () => {}; o.add(s); model.userData.shells.push(s); }
+}
+const shakeE = new THREE.Euler(), shakeQ = new THREE.Quaternion();
+function shakeModel(model, lvl, t, base) {
+  const on = lvl >= 2 || (t % 1.5) < 0.65, a = lvl >= 2 ? 0.075 : 0.06;
+  if (!on) return;
+  model.quaternion.multiply(shakeQ.setFromEuler(shakeE.set(Math.sin(t * 41) * a * 0.6, 0, Math.sin(t * 53) * a)));
+  model.position.x = base.x + Math.sin(t * 61) * 0.025; model.position.z = base.z + Math.cos(t * 47) * 0.025;
+}
+const ZERO = new THREE.Vector3(), baseP = new THREE.Vector3();
+let pingT = 0;
+function updateStill(dt) {
+  const t = performance.now() / 1000, pulse = 0.5 + 0.5 * Math.sin(t * 6);
+  glowMats[0].opacity = 0.12 + 0.3 * pulse; glowMats[1].opacity = 0.25 + 0.4 * pulse; beamMat.opacity = 0.45 + 0.4 * pulse;
+  const lv = id => (R.phase === 'seek' && R.xl[id] ? R.xl[id][0] : 0);
+  pingT -= dt; const ping = pingT <= 0; if (ping) pingT = 4;
+  for (const r of R.remotes.values()) {
+    if (r.team !== 'hider' || !r.model) continue;
+    const l = r.alive ? lv(r.id) : 0;
+    r.model.position.set(0, 0, 0); if (l) shakeModel(r.model, l, t, ZERO);
+    setGlow(r.model, l);
+    if (l >= 3 && !r.beam) { r.beam = makeBeam(); r.group.add(r.beam); }
+    if (r.beam) r.beam.visible = l >= 3;
+    if (l >= 3 && ping && me.alive && me.team === 'hunter') { tauntFlash(r.group.position); A.play('beep', spatial(r.group.position, 1.2)); }
+  }
+  const mine = me.team === 'hider' && me.alive && R.phase === 'seek' ? R.xl[me.id] : null;
+  if (me.mesh && me.team === 'hider') { const l = mine ? mine[0] : 0; if (l) shakeModel(me.mesh, l, t, baseP.copy(me.mesh.position)); setGlow(me.mesh, l); }
+  const w = $('stillWarn'); w.classList.toggle('hidden', !mine);
+  if (mine) {
+    const [l, eta, why] = mine, act = why === 3 ? 'تحرّك وغيّر شكلك' : why === 2 ? 'غيّر شكلك' : 'تحرّك من مكانك';
+    w.className = 'lv' + l;
+    w.textContent = l === 0 ? `${act} خلال ${eta}` : l === 1 ? `بديت تهتز! ${act}` : l === 2 ? `صرت تنوّر! ${act}` : `مكانك مكشوف للصيادين! ${act}`;
+  }
+}
+// ---------- browser bars on phones ----------
+const STANDALONE = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+const CAN_FULL = !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
+function goFull() { // Android and iPad: real full screen, locked sideways. Must run inside a tap
+  if (!TOUCH || STANDALONE || !CAN_FULL || document.fullscreenElement) return;
+  try {
+    const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (p && p.then) p.then(() => { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape'); }).catch(() => {});
+  } catch (e) {}
+}
+// iPhone browsers have no full-screen button for pages: the home-screen icon opens without bars, and a swipe up shrinks them
+const NEEDS_ICON = TOUCH && !STANDALONE && !CAN_FULL && !IN_FRAME;
+let barsAsked = false;
+if (NEEDS_ICON) $('btnInstall').classList.remove('hidden');
+$('btnInstall').onclick = () => { backTo = 'menu'; show('install'); };
+function checkBars() {
+  if (!NEEDS_ICON || barsAsked || mode === 'game' || innerWidth < innerHeight || innerHeight > Math.min(screen.width, screen.height) - 30) return;
+  barsAsked = true; document.documentElement.classList.add('tall'); $('swipeUp').classList.remove('hidden');
+}
+function barsDone() { $('swipeUp').classList.add('hidden'); }
+$('swipeUp').addEventListener('touchend', () => { if (scrollY > 30) setTimeout(barsDone, 350); });
+$('swipeSkip').onclick = barsDone;
+addEventListener('resize', () => { if (mode === 'room') setTimeout(checkBars, 300); });
 function updateHud() {
   if (mode !== 'game') return;
   const ids = Object.keys(R.roster);
   const al = id => (id === me.id ? me.alive : R.alive[id] !== false);
   $('hidersAlive').textContent = ids.filter(id => R.roster[id].team === 'hider' && al(id)).length;
   $('huntersAlive').textContent = ids.filter(id => R.roster[id].team === 'hunter' && al(id)).length;
-  $('phaseLbl').textContent = (R.phase === 'hide' ? 'وقت الاختباء' : R.phase === 'seek' ? 'الصيد' : 'انتهت') + ' · ' + curDay.ar;
+  $('phaseLbl').textContent = (R.phase === 'hide' || R.phase === 'load' ? 'وقت الاختباء' : R.phase === 'seek' ? 'الصيد' : 'انتهت') + ' · ' + curDay.ar;
   $('timer').textContent = fmt(R.tl);
   $('hpNum').textContent = Math.max(0, Math.round(me.hp));
   $('hpFill').style.width = Math.max(0, Math.min(100, me.hp / me.maxHp * 100)) + '%';
@@ -1121,7 +1268,7 @@ function frame(now) {
   A.ambience(realDt, { on: !!world && mode === 'game', map: worldKey, day: curDay.stars < 0.2 ? 1 : 0, night: curDay.stars > 0.5 ? 1 : 0 });
   A.playMusic(mode === 'game' ? (curDay.stars > 0.5 ? 'night' : 'day') : 'menu');
   A.playAmbience(worldKey, !!world && mode === 'game', curDay.stars > 0.5);
-  if (mode === 'game' && world) { updateMe(dt); updateRemotes(dt); updateHud(); }
+  if (mode === 'game' && world) { updateMe(dt); updateRemotes(dt); updateStill(dt); updateHud(); }
   else if (world) menuCam(dt);
   updateFx(dt);
   // shadow camera follows the view

@@ -1,11 +1,11 @@
 // Disguise props. Every map has its own set; no prop is shared between maps.
 // Each prop is built from simple low-poly primitives, merged per material.
 import * as THREE from 'three';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=23';
-import { mat, boxGeo, scaleUV, unifyGeos } from './materials.js?v=23';
-import { metersPerRepeat } from './textures.js?v=23';
-import { palm, pottedPalm, acacia, bush, pickupTruck, toyCar, frondGeo } from './organic.js?v=23';
-import { hasModel, modelParts } from './models.js?v=23';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=24';
+import { mat, boxGeo, scaleUV, unifyGeos } from './materials.js?v=24';
+import { metersPerRepeat } from './textures.js?v=24';
+import { palm, pottedPalm, acacia, bush, pickupTruck, toyCar, frondGeo } from './organic.js?v=24';
+import { hasModel, modelParts } from './models.js?v=24';
 const M = (name, fb, fn) => B => hasModel(name) ? fn(B) : fb(B);
 const shift = (parts, x, y, z, s = 1) => parts.map(p => ({ ...p, geo: p.geo.clone().scale(s, s, s).translate(x, y, z) }));
 

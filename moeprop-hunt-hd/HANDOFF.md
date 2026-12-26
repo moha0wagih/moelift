@@ -37,3 +37,12 @@ Create room → join by code → team pick → start → blind phase → transfo
 3. Run a real online test with a friend. If people on different networks can't connect, add a TURN server to the `Peer` config in `net.js`
 4. ChatGPT textures (Moe asked for this): make seamless square tiles, downscale to 128px (keep the pixel look), save them in `textures/` and list them in `textures/manifest.json` as `{"files":{"coral":"coral.png", ...}}`. Keys: coral, plaster, mud, wood, lattice, door, cobble, sand, rock, tent, sadu, carpet, fabric, metal, brass, plastic, rubber, burlap, leaves, trunk, tiles, marble, concrete, clay, books. Then tune light per map in `maps.js` (`W.env`)
 5. Optional: map card art from ChatGPT (`img/map_*.jpg`, 640×400)
+
+## HD v2.3 (26 Dec 2026)
+- **Players no longer freeze when they bump:** network delay put bodies inside each other and the solid boxes then blocked every direction. `physics.js` now treats players and decoys as soft: teammates never block sideways, opponents block only the direction that goes deeper, hunters are eased out, hiders are never shoved
+- **Host is the admin:** only the host changes map, round time and hide time. Guests see them read-only. Any change clears everyone's ready
+- **Ready check:** no start button. When the last player presses ready there is a 3 s countdown, then a `load` phase: every client sends `loaded` after its first drawn frames and the host starts the clock for all (25 s limit)
+- **Stillness rule (seek phase):** within 2.5 m for 45 s, or the same shape for 90 s → shake, +10 s glow, +20 s revealed (red beam + edge flash for hunters). Warning 10 s before. Constants at the top of `game.js`; logic in `hostStill`, visuals in `updateStill`. Bot hiders relocate and reshape by themselves
+- **Phone bars:** real full screen + landscape lock where the browser allows it (Android, iPad). iPhone: home-screen icon (`manifest.json`) and a swipe-up hint in the room
+- Round ends at once if the last hider or hunter leaves. Network namespace is now `moeprop-hd-v2-`, so old cached pages can't join new rooms
+- The classic copy in `/moeprop-hunt/` is untouched

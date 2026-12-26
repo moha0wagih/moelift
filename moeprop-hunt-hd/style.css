@@ -218,3 +218,45 @@ body.touch #scoreboard{min-width:0;width:90vw;z-index:6}
 @keyframes tdir{0%{opacity:0}8%{opacity:1}25%{opacity:.6}40%{opacity:1}100%{opacity:0}}
 
 .brand h1 .hd{font-size:20px;vertical-align:super;padding:2px 8px;border-radius:8px;background:var(--gold);color:#24170b;margin-inline-start:4px}
+
+/* ready check, admin, countdown */
+.pill.admin{background:rgba(224,172,76,.2);color:var(--gold2)}
+.pill.rdy{background:rgba(255,255,255,.08);color:var(--mute)}
+.pill.rdy.on{background:rgba(110,200,120,.2);color:#8fe09a}
+.btn.gold.is-ready{background:linear-gradient(180deg,#7ccf88,#4a9d58)}
+select:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);appearance:none;-webkit-appearance:none;background:transparent;cursor:default}
+#countdown{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;text-align:center;background:rgba(15,10,7,.93)}
+#countdown small{font-size:20px;color:var(--mute)}
+#countN{font-size:120px;font-weight:800;line-height:1.1;color:var(--gold2)}
+#loading{z-index:30}
+/* stillness warning */
+#stillWarn{position:absolute;left:50%;top:96px;transform:translateX(-50%);padding:8px 18px;border-radius:14px;font-size:18px;font-weight:800;white-space:nowrap;background:var(--bg);border:1px solid var(--gold);color:var(--gold2)}
+#stillWarn.lv1{background:rgba(190,120,20,.75);color:#fff}
+#stillWarn.lv2{background:rgba(224,150,40,.9);color:#24170b}
+#stillWarn.lv3{background:rgba(200,50,25,.92);border-color:#ff9a80;color:#fff;animation:pulse2 .8s infinite}
+@keyframes pulse2{50%{opacity:.7}}
+body.touch #stillWarn{top:calc(env(safe-area-inset-top) + 72px);font-size:15px;padding:6px 14px}
+/* phone browser bars */
+html.tall,html.tall body{height:auto;overflow-y:auto;overscroll-behavior:auto}
+html.tall body{min-height:180vh}
+#swipeUp{position:fixed;inset:0;z-index:60;touch-action:pan-y;display:flex;align-items:center;justify-content:center;text-align:center;background:rgba(15,10,7,.88);font-size:19px}
+#swipeUp>div{display:flex;flex-direction:column;gap:12px;align-items:center}
+#swipeUp .arrow{font-size:52px;line-height:1;color:var(--gold2);animation:up 1.1s infinite}
+@keyframes up{0%{transform:translateY(14px);opacity:.3}60%{transform:translateY(-10px);opacity:1}100%{transform:translateY(-10px);opacity:0}}
+.steps{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:8px;max-width:520px}
+
+/* room fits a phone held sideways: status in the header, role first */
+.room-head{gap:14px;align-items:center}
+.room-head .msg{flex:1}
+#players li .you{white-space:nowrap}
+@media (max-height:500px){
+  .code{font-size:32px}
+  .role-lbl{order:-2}.role-pick{order:-1}
+  .role-pick .tbtn{padding:8px}.role-pick .tbtn small{display:none}
+  .col{gap:7px}
+  #players{gap:4px}#players li{padding:5px 10px}
+  .room-body select{padding:7px 12px}
+  .bot-row .btn{padding:6px 8px}
+}
+#players li .nm{white-space:nowrap}
+.row2:has(#btnInstall:not(.hidden)){grid-template-columns:repeat(4,1fr)}

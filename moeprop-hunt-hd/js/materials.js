@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTexture, metersPerRepeat, isNoTile } from './textures.js?v=23';
+import { getTexture, metersPerRepeat, isNoTile } from './textures.js?v=24';
 
 const cache = new Map();
 export function mat(tex, color = 0xffffff, opts = {}) {

@@ -1,11 +1,11 @@
 // The three maps. Each returns a World with geometry, colliders, prop spots and spawns.
 import * as THREE from 'three';
-import { World } from './world.js?v=23';
-import { mat } from './materials.js?v=23';
-import { scaleUV, groundMat } from './materials.js?v=23';
-import { metersPerRepeat } from './textures.js?v=23';
-import { palm, sedan } from './organic.js?v=23';
-import { hasModel, modelParts } from './models.js?v=23';
+import { World } from './world.js?v=24';
+import { mat } from './materials.js?v=24';
+import { scaleUV, groundMat } from './materials.js?v=24';
+import { metersPerRepeat } from './textures.js?v=24';
+import { palm, sedan } from './organic.js?v=24';
+import { hasModel, modelParts } from './models.js?v=24';
 
 // HD scenery helper: drop a list of organic parts into the world at (x,y,z) rotated by ry
 function scenery(W, parts, x, y, z, ry = 0) {

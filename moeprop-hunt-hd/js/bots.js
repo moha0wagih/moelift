@@ -1,7 +1,7 @@
 // Host-side bots. They live inside the host's game state exactly like remote players:
 // the host writes their state into H.states, so every client just sees them as players.
 import * as THREE from 'three';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=23';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=24';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const BOT_NAMES = ['بوت سعد', 'بوت نايف', 'بوت ماجد', 'بوت تركي', 'بوت راكان', 'بوت مشعل'];
@@ -37,7 +37,7 @@ function initBot(id, team, ctx) {
     q: new THREE.Quaternion(), prop: null, mv: 0 };
   if (team === 'hider') {
     b.prop = ctx.defaultProp; b.q.setFromEuler(new THREE.Euler(0, sp.ry, 0)); sizeBody(b, ctx);
-    b.placeAt = rnd(2, Math.max(3, H.hide - 4)); b.tauntT = rnd(18, 40); b.lastHp = H.hp[id];
+    b.placeAt = rnd(2, Math.max(3, H.hide - 4)); b.tauntT = rnd(18, 40); b.lastHp = H.hp[id]; b.moveT = rnd(24, 48);
   } else {
     b.heading = sp.ry; b.turnT = 0; b.perceiveT = 1; b.propShotT = rnd(4, 8); b.burst = 0; b.fireT = 0; b.lastPos = b.body.pos.clone(); b.stuckT = 0;
   }
@@ -82,16 +82,35 @@ function tickHider(b, dt, ctx) {
   // flee when hurt
   if (H.hp[b.id] < b.lastHp) { b.fleeT = 2.2; b.fleeYaw = Math.random() * Math.PI * 2; }
   b.lastHp = H.hp[b.id];
+  // bots obey the stillness rule too: every so often they run a little and take a new shape
+  if (H.phase === 'seek' && !(b.fleeT > 0)) {
+    b.moveT -= dt;
+    if (b.moveT <= 0) {
+      let best = 0, bestD = -1;
+      for (let i = 0; i < 12; i++) { const y = Math.random() * Math.PI * 2, d = freeAhead(ctx.world, b.body.pos, y, 9); if (d > bestD) { bestD = d; best = y; } }
+      b.fleeYaw = best; b.fleeT = rnd(0.7, 1.2); b.reshape = true; b.moveT = rnd(24, 48);
+    }
+  }
   if (b.fleeT > 0) {
     b.fleeT -= dt;
     b.body.vel.x = -Math.sin(b.fleeYaw) * 7; b.body.vel.z = -Math.cos(b.fleeYaw) * 7;
     const before = b.body.pos.clone(); moveBody(ctx.world, b.body, dt);
     if (before.distanceTo(b.body.pos) < 0.02) b.fleeYaw += 1.3;
     b.mv = 1;
-  } else { b.body.vel.set(0, b.body.vel.y, 0); moveBody(ctx.world, b.body, dt); b.mv = 0; }
+  } else { b.body.vel.set(0, b.body.vel.y, 0); moveBody(ctx.world, b.body, dt); b.mv = 0; if (b.reshape && b.body.grounded) { b.reshape = false; reshape(b, ctx); } }
   if (H.phase === 'seek') {
     b.tauntT -= dt;
     if (b.tauntT <= 0) { b.tauntT = rnd(22, 45); ctx.taunt(b.id, [b.body.pos.x, b.body.pos.y + 0.5, b.body.pos.z]); }
+  }
+}
+
+function reshape(b, ctx) { // become something that already stands nearby
+  const p = b.body.pos;
+  const near = ctx.propObjs.filter(r => r.kind === 'prop' && r.pos && r.id !== b.prop && Math.abs(r.pos.y - p.y) < 1.5).sort((x, y) => x.pos.distanceToSquared(p) - y.pos.distanceToSquared(p)).slice(0, 14);
+  for (const r of near) {
+    const s = ctx.bodyFor(r.id, r.q);
+    if (!bodyFree(ctx.world, p.x, p.y + 0.02, p.z, s.hw, s.hd, s.h)) continue;
+    b.prop = r.id; b.q.copy(r.q); sizeBody(b, ctx); return;
   }
 }
 
