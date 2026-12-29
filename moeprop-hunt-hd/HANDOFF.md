@@ -46,3 +46,11 @@ Create room → join by code → team pick → start → blind phase → transfo
 - **Phone bars:** real full screen + landscape lock where the browser allows it (Android, iPad). iPhone: home-screen icon (`manifest.json`) and a swipe-up hint in the room
 - Round ends at once if the last hider or hunter leaves. Network namespace is now `moeprop-hd-v2-`, so old cached pages can't join new rooms
 - The classic copy in `/moeprop-hunt/` is untouched
+
+## HD v2.4 (29 Dec 2026) — visuals and sound only; rules, controls and gameplay unchanged
+1. **Textures:** Poly Haven (CC0) scans in `textures/ph/`, albedo recoloured to the game palette; packed map = normal XY + roughness B. Shared `wear.jpg` adds scratches (R), dust (G), scuffs (B). Shader in `materials.js` (`addPBR`). `material.clone()` drops shader edits: use `cloneMat`
+2. **Light:** `light.js`. HDRIs in `env/` (quarry_01, venice_sunset, moonless_golf) blended by time of day, one mip per frame. `bakeAO` builds a distance field of walls/floors at map load. Real props are left out of it on purpose, so a real prop and a disguised player are shaded the same. Contact shadows (`fx.js` blobs) are identical for both
+3. **ACES + light bloom** (`fx.js` grade and bloom values follow the day)
+4. **Haze** (in `light.js` FOG), GPU dust motes, glowing lamps, TV screens (`getScreen`); ovens and windscreens use `darkglass`
+5. **Sound:** `audio/sfx.mp3` + `sfx.json` sprite (CC0). 3D panner + wall muffling + room tail indoors. Footsteps by floor (`World.floorAt`), impact by prop material (`propTex`), sent to others as `mt` in the `fx` message. Music drops during rounds. Everything goes through gain nodes because iPhones ignore `audio.volume`
+- Phones: shadows refresh every second frame; `governor` lowers resolution in small steps if frames run long

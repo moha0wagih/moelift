@@ -1,7 +1,7 @@
 // World building helpers: merged static geometry + AABB colliders + spatial grid.
 import * as THREE from 'three';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=25';
-import { mat, boxGeo, unifyGeos } from './materials.js?v=25';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=26';
+import { mat, boxGeo, unifyGeos } from './materials.js?v=26';
 
 export class World {
   constructor() {
@@ -12,6 +12,7 @@ export class World {
     this.cell = 4;
     this.grid = new Map();
     this.dgrid = new Map();
+    this.fgrid = new Map();     // walkable tops and rugs, to know what a foot lands on
     this.propSpots = [];
     this.spawns = { hider: [], hunter: [] };
     this.heightFn = null;
@@ -21,12 +22,20 @@ export class World {
   }
   heightAt(x, z) { return this.heightFn ? this.heightFn(x, z) : 0; }
 
+  // texture under a foot at (x, y, z), or null
+  floorAt(x, y, z) {
+    const a = this.fgrid.get(Math.floor(x / this.cell) + ',' + Math.floor(z / this.cell)); let best = null;
+    if (a) for (const c of a) if (x >= c.min[0] && x <= c.max[0] && z >= c.min[2] && z <= c.max[2] && c.max[1] <= y + 0.15 && c.max[1] >= y - 0.35 && (!best || c.max[1] > best.max[1])) best = c;
+    return best ? best.tex : this.heightFn ? 'sand' : null;
+  }
+
   // centre-x, bottom-y, centre-z box
   box(cx, y0, cz, w, h, d, tex, col = 0xffffff, o = {}) {
     if (w <= 0.001 || h <= 0.001 || d <= 0.001) return;
     const g = boxGeo(w, h, d, tex);
     g.translate(cx, y0 + h / 2, cz);
     this._push(g, tex, col, o);
+    if (w > 0.7 && d > 0.7 && tex !== 'water') this._grid(this.fgrid, { min: [cx - w / 2, y0, cz - d / 2], max: [cx + w / 2, y0 + h, cz + d / 2], tex });
     if (o.collide !== false) this.addCollider(cx - w / 2, y0, cz - d / 2, cx + w / 2, y0 + h, cz + d / 2);
   }
   // box from min/max corners
