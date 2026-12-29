@@ -132,7 +132,7 @@ export class FX {
     if (!this.composer) {
       const comp = new EffectComposer(this.renderer);
       comp.addPass(new RenderPass(this.scene, this.camera));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.38, 0.55, 0.82);
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.14, 0.5, 1.0);
       comp.addPass(this.bloom);
       this.grade = new ShaderPass(GradeShader);
       comp.addPass(this.grade);
@@ -175,11 +175,13 @@ export class FX {
     if (this.grade) {
       const u = this.grade.uniforms;
       const warm = ds.el < 15 && ds.stars < 0.3 ? 1 : 0;
-      u.uWarm.value.set(1.0 + 0.05 * warm - 0.04 * night, 1.0 - 0.01 * night, 0.97 - 0.05 * warm + 0.08 * night);
-      u.uLift.value.set(0.004, 0.004 + 0.006 * night, 0.01 + 0.025 * night);
-      u.uSat.value = 1.0 - 0.12 * night; u.uContrast.value = 1.13 - 0.05 * night + 0.03 * warm;
-      u.uVig.value = 0.28 + 0.12 * night;
-      if (this.bloom) { this.bloom.strength = 0.28 + 0.5 * night; this.bloom.threshold = 0.86 - 0.2 * night; }
+      // ACES already gives the contrast and the soft highlights, so the grade only leans warm or cool
+      u.uWarm.value.set(1.02 + 0.08 * warm - 0.04 * night, 1.0, 0.97 - 0.05 * warm + 0.07 * night);
+      u.uLift.value.set(0.0035 + 0.001 * night, 0.003 + 0.002 * night, 0.0025 + 0.006 * night); // shadows stay readable
+      u.uSat.value = 1.06 + 0.1 * warm - 0.08 * night; u.uContrast.value = 1.0;
+      u.uVig.value = 0.2 + 0.08 * night;
+      // only real light sources and sun glints glow
+      if (this.bloom) { this.bloom.strength = 0.14 + 0.2 * night; this.bloom.threshold = 1.0 - 0.15 * night; }
     }
     // clouds drift and take the sky colour
     { const u = this.cloudSky.material.uniforms, el = ds.el * Math.PI / 180, az = ds.az * Math.PI / 180;

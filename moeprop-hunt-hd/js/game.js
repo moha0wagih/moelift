@@ -48,7 +48,7 @@ catch (e) {
   renderer = { outputColorSpace: '', toneMapping: 0, toneMappingExposure: 1, shadowMap: {}, setPixelRatio() {}, setSize() {}, render() {}, info: { render: { calls: 0, triangles: 0 } } };
 }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.12;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 420);
@@ -142,7 +142,7 @@ function applyDay(ds) {
   const el = THREE.MathUtils.degToRad(ds.el), az = THREE.MathUtils.degToRad(ds.az);
   sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).normalize();
   hemi.color.setHex(ds.hs); hemi.groundColor.setHex(ds.hg); hemi.intensity = ds.hi * (env && env.active ? 0.3 : 1); if (env) env.update(ds);
-  renderer.toneMappingExposure = ds.ex;
+  renderer.toneMappingExposure = ds.ex * (0.93 + 0.13 * Math.min(1, ds.lamps));
   sunDisc.material.color.setHex(ds.stars > 0.4 ? 0xe8eeff : 0xffe6b0); sunDisc.scale.setScalar(ds.stars > 0.4 ? 0.6 : 1);
   for (const m of lampMats) m.emissiveIntensity = m.userData.baseEI * (0.25 + 1.5 * ds.lamps);
   for (const l of pLights) if (l.visible) l.intensity = 3 + 9 * ds.lamps;
