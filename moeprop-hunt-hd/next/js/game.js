@@ -86,7 +86,7 @@ function applyQuality() {
   const ms = q === 'high' ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   renderer.setSize(innerWidth, innerHeight, false);
-  sun.shadow.radius = q === 'high' ? 3.5 : 2.5;
+  sun.shadow.radius = q === 'high' ? 3 : 2;
   if (env) { env.on = q !== 'low'; env.last = -1; env.first = true; } AO.uAoK.value = q === 'low' ? 0 : 1;
   if (hd) hd.setQuality(q, innerWidth, innerHeight);
   // force material recompile for shadow toggle
@@ -140,11 +140,12 @@ function applyDay(ds) {
   setSky(ds.top, ds.hor, ds.lamps > 0.5 ? 0x201820 : skyBottom);
   sun.color.setHex(ds.sun); sun.intensity = ds.si;
   const el = THREE.MathUtils.degToRad(ds.el), az = THREE.MathUtils.degToRad(ds.az);
-  sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).normalize();
+  sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).normalize(); AO.uSunDir.value.copy(sunDir);
   hemi.color.setHex(ds.hs); hemi.groundColor.setHex(ds.hg); hemi.intensity = ds.hi * (env && env.active ? 0.3 : 1); if (env) env.update(ds);
   renderer.toneMappingExposure = ds.ex * (0.93 + 0.13 * Math.min(1, ds.lamps));
   sunDisc.material.color.setHex(ds.stars > 0.4 ? 0xe8eeff : 0xffe6b0); sunDisc.scale.setScalar(ds.stars > 0.4 ? 0.6 : 1);
-  for (const m of lampMats) m.emissiveIntensity = m.userData.baseEI * (0.25 + 1.5 * ds.lamps);
+  const ft = performance.now() / 1000, flame = 1 + 0.05 * Math.sin(ft * 9.1) + 0.04 * Math.sin(ft * 14.7 + 1.3), tv = 0.92 + 0.08 * Math.sin(ft * 2.3) * Math.sin(ft * 5.9);
+  for (const m of lampMats) m.emissiveIntensity = m.userData.screen ? m.userData.baseEI * (0.75 + 0.35 * ds.lamps) * tv : m.userData.baseEI * (0.4 + 2.1 * ds.lamps) * flame;
   for (const l of pLights) if (l.visible) l.intensity = 3 + 9 * ds.lamps;
 }
 let lastSkyKey = '';
@@ -1295,5 +1296,5 @@ addEventListener('pagehide', () => { if (net) net.close(); });
   applyQuality();
   loadWorld('balad');
   requestAnimationFrame(frame);
-  window.__game = { makeHunterModel, realHunterPose, scene, camera, renderer, me, R, get world() { return world; }, get H() { return H; }, get net() { return net; }, propObjs, PROP_COUNT, VERSION, keys, loadWorld, setProp, fire, tryTransform, placeDecoy, startPractice, hostStart, show, setLocked(v) { locked = v; }, updateMe, findAimProp };
+  window.__game = { hd, makeHunterModel, realHunterPose, scene, camera, renderer, me, R, get world() { return world; }, get H() { return H; }, get net() { return net; }, propObjs, PROP_COUNT, VERSION, keys, loadWorld, setProp, fire, tryTransform, placeDecoy, startPractice, hostStart, show, setLocked(v) { locked = v; }, updateMe, findAimProp };
 })();

@@ -2,6 +2,7 @@
 // clouds, floating dust / fireflies and night lamp lights. All of it scales with the
 // quality setting so phones stay smooth.
 import * as THREE from 'three';
+import { AO } from './light.js?v=25';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=25';
 import { EffectComposer } from '../lib/postprocessing/EffectComposer.js?v=25';
 import { RenderPass } from '../lib/postprocessing/RenderPass.js?v=25';
@@ -57,10 +58,9 @@ export class FX {
     this.blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     this.blobs = null;
     // dust / fireflies
-    this.dust = this._points(260, 0.04, 0xfff2d8, 0.55);
+    this.dust = this._dust(420);
     this.flies = this._points(70, 0.16, 0xffe08a, 1.0, true);
     scene.add(this.dust, this.flies);
-    this.dustSeed = []; for (let i = 0; i < 260; i++) this.dustSeed.push([Math.random(), Math.random(), Math.random(), Math.random() * 6.28]);
     this.flySeed = []; for (let i = 0; i < 70; i++) this.flySeed.push([Math.random(), Math.random(), Math.random(), Math.random() * 6.28]);
     // clouds
     this.clouds = new THREE.Group(); scene.add(this.clouds);
@@ -122,6 +122,25 @@ export class FX {
     if (!FX._dot) { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); FX._dot = new THREE.CanvasTexture(c); }
     const m = new THREE.PointsMaterial({ map: FX._dot, size, color, transparent: true, opacity, depthWrite: false, sizeAttenuation: true, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
     const p = new THREE.Points(g, m); p.frustumCulled = false; return p;
+  }
+
+  // dust motes live on the graphics card: they stay put in the world while you walk through them,
+  // shine against the sun and fade indoors away from openings
+  _dust(n) {
+    const g = new THREE.BufferGeometry(), a = new Float32Array(n * 3), p = new Float32Array(n);
+    for (let i = 0; i < n; i++) { a[i * 3] = Math.random(); a[i * 3 + 1] = Math.random(); a[i * 3 + 2] = Math.random(); p[i] = Math.random(); }
+    g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('ph', new THREE.BufferAttribute(p, 1));
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Vector3() }, uCol: { value: new THREE.Color(1, 0.94, 0.82) }, uA: { value: 0.5 }, uPx: { value: 400 }, ...AO },
+      vertexShader: `attribute float ph; uniform float uT, uPx; uniform vec3 uC, uAoMin, uAoInv, uSunDir; uniform lowp sampler3D tAO; varying float vA;
+        void main(){ vec3 B = vec3(20.0, 7.0, 20.0); float a = ph * 6.283;
+          vec3 w = position * B + vec3(sin(uT * 0.21 + a) * 0.7 + uT * 0.05, sin(uT * 0.33 + a * 2.0) * 0.35, cos(uT * 0.17 + a) * 0.7);
+          w = uC + mod(w - uC, B) - B * vec3(0.5, 0.3, 0.5);
+          vec4 v = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * v;
+          float d = -v.z, sky = texture(tAO, (w - uAoMin) * uAoInv).g;
+          vA = smoothstep(0.4, 1.4, d) * (1.0 - smoothstep(6.0, 10.0, d)) * (0.25 + 0.75 * sky) * (0.45 + 0.55 * ph) * (0.5 + 1.1 * pow(max(dot(normalize(w - cameraPosition), uSunDir), 0.0), 4.0));
+          gl_PointSize = clamp((0.010 + 0.014 * ph) * uPx / max(d, 0.1), 1.0, 9.0); }`,
+      fragmentShader: `uniform vec3 uCol; uniform float uA; varying float vA; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(uCol, uA * vA * smoothstep(1.0, 0.2, r)); }` });
+    const o = new THREE.Points(g, m); o.frustumCulled = false; return o;
   }
 
   setQuality(q, w, h) {
@@ -190,14 +209,11 @@ export class FX {
       u.uShade.value.setHex(ds.top).lerp(new THREE.Color(ds.hor), 0.5).multiplyScalar(0.85);
       u.uBright.value = 1.0 - 0.72 * ds.stars; u.uCover.value = 0.46;
       this.cloudSky.position.copy(this.camera.position); }
-    // dust around the camera (sunlit by day)
-    const dp = this.dust.geometry.attributes.position;
-    for (let i = 0; i < this.dustSeed.length; i++) {
-      const [a, b, c, ph] = this.dustSeed[i];
-      dp.setXYZ(i, focus.x + (a - 0.5) * 24 + Math.sin(t * 0.2 + ph) * 0.6, focus.y - 1 + b * 8 + Math.sin(t * 0.33 + ph) * 0.4, focus.z + (c - 0.5) * 24 + Math.cos(t * 0.17 + ph) * 0.6);
-    }
-    dp.needsUpdate = true;
-    this.dust.material.opacity = 0.35 * (1 - night) + 0.08;
+    { const u = this.dust.material.uniforms; u.uT.value = t; u.uC.value.copy(this.camera.position); u.uCol.value.setHex(ds.sun).lerp(new THREE.Color(1, 0.95, 0.86), 0.5);
+      u.uA.value = 0.6 * (1 - night) + 0.14; u.uPx.value = this.renderer.domElement.height; this.dust.visible = this.q !== 'low'; }
+    // haze: thicker at dawn and dusk, thin at noon so props stay readable
+    AO.uHaze.value = this.q === 'low' ? 0 : 0.10 + 0.20 * Math.max(0, 1 - Math.max(0, ds.el) / 30) * (1 - night) + 0.10 * night;
+    AO.uSunHaze.value.setHex(ds.sun).multiplyScalar(1 - 0.75 * night);
     // fireflies at night
     this.flies.visible = night > 0.5;
     if (this.flies.visible) {
