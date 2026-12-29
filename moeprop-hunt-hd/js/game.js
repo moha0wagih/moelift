@@ -1,21 +1,21 @@
 // MoeProp Hunt  ·  Designed by Mohammed Wagih
 import * as THREE from 'three';
-import { MAPS, buildMap } from './maps.js?v=27';
-import { makeProp, PROPS, MAP_PROPS, propSize, propTex, PROP_COUNT } from './props.js?v=27';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=27';
-import { Net } from './net.js?v=27';
-import * as A from './audio.js?v=27';
-import { loadTextureManifest } from './textures.js?v=27';
-import { mat } from './materials.js?v=27';
-import { Life, dayState } from './life.js?v=27';
-import { tickBots, botName } from './bots.js?v=27';
-import { FX } from './fx.js?v=27';
-import { Env, bakeAO, AO } from './light.js?v=27';
-import { SAFE, fail, healthy, note } from './safe.js?v=27';
-import { rifle } from './organic.js?v=27';
-import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=27';
-import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=27';
-import { SWAY, setDetail, cloneMat } from './materials.js?v=27';
+import { MAPS, buildMap } from './maps.js?v=28';
+import { makeProp, PROPS, MAP_PROPS, propSize, propTex, PROP_COUNT } from './props.js?v=28';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=28';
+import { Net } from './net.js?v=28';
+import * as A from './audio.js?v=28';
+import { loadTextureManifest } from './textures.js?v=28';
+import { mat } from './materials.js?v=28';
+import { Life, dayState } from './life.js?v=28';
+import { tickBots, botName } from './bots.js?v=28';
+import { FX } from './fx.js?v=28';
+import { Env, bakeAO, AO } from './light.js?v=28';
+import { SAFE, fail, healthy, note } from './safe.js?v=28';
+import { rifle } from './organic.js?v=28';
+import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=28';
+import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=28';
+import { SWAY, setDetail, cloneMat } from './materials.js?v=28';
 
 export const VERSION = 'v2.5 HD';
 const $ = id => document.getElementById(id);
@@ -1310,7 +1310,7 @@ let frameN = 0, last = performance.now(), fpsAcc = 0, fpsN = 0, menuClock = 40, 
 // is there really a picture? A few spots of the menu view are read back once; all the same means nothing was drawn
 let probeN = 0;
 function probe() {
-  if (NO_GL || probeN > 40) return; if (++probeN < 25) return; probeN = 99;
+  if (NO_GL || probeN > 40 || mode === 'game' || document.hidden) return; if (++probeN < 25) return; probeN = 99;
   const gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(4), lo = [255, 255, 255], hi = [0, 0, 0];
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); renderer.resetState();
   for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++) { gl.readPixels(W * i / 8 | 0, H * j / 8 | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], px[c]); hi[c] = Math.max(hi[c], px[c]); } }

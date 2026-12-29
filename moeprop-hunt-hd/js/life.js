@@ -2,7 +2,7 @@
 // Everything is a pure function of the round clock, so every player sees the same thing
 // without sending anything over the network.
 import * as THREE from 'three';
-import { mat } from './materials.js?v=27';
+import { mat } from './materials.js?v=28';
 
 // ---------- day cycle ----------
 // t: 0 = dawn … 1 = night
@@ -33,7 +33,7 @@ export function dayState(t) {
 }
 
 // ---------- small models (HD: see characters.js) ----------
-import { makeTownsman as makeTownsmanLow, makeBird, makeOwl, walkPose as walkPoseLow, hasHuman, makeRealPerson, realWalk } from './characters.js?v=27';
+import { makeTownsman as makeTownsmanLow, makeBird, makeOwl, walkPose as walkPoseLow, hasHuman, makeRealPerson, realWalk } from './characters.js?v=28';
 const makeTownsman = k => hasHuman() ? makeRealPerson(k === 'abaya' || k === 'brown' ? 'white' : k) : makeTownsmanLow(k);
 const walkPose = (m, t, a) => m.userData.real ? realWalk(m, t, a) : walkPoseLow(m, t, a);
 function bx(w, h, d, tex, col, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(tex, col)); m.position.set(x, y, z); m.castShadow = true; return m; }
