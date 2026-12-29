@@ -54,3 +54,6 @@ Create room → join by code → team pick → start → blind phase → transfo
 4. **Haze** (in `light.js` FOG), GPU dust motes, glowing lamps, TV screens (`getScreen`); ovens and windscreens use `darkglass`
 5. **Sound:** `audio/sfx.mp3` + `sfx.json` sprite (CC0). 3D panner + wall muffling + room tail indoors. Footsteps by floor (`World.floorAt`), impact by prop material (`propTex`), sent to others as `mt` in the `fx` message. Music drops during rounds. Everything goes through gain nodes because iPhones ignore `audio.volume`
 - Phones: shadows refresh every second frame; `governor` lowers resolution in small steps if frames run long
+
+## HD v2.5 (30 Dec 2026)
+- Moe's phone showed a plain brown page (nothing drawn). Not reproducible in Chromium; no WebKit or real GPU was available. `safe.js` detects lost context, shader errors, script errors, an empty picture or a start that never finished, steps features down (level 1: no HDRI/3D AO/haze; level 2: also no relief/post), reloads, and prints the reason in the menu. `?safe=0|1|2` forces a level
