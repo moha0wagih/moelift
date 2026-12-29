@@ -1,0 +1,13 @@
+{
+ "tracks": {
+  "menu": "menu_rawasheen_oud.mp3",
+  "day": "menu_rawasheen_oud.mp3",
+  "night": "menu_rawasheen_oud.mp3"
+ },
+ "ambience": {
+  "balad": "amb_souk.mp3",
+  "camp": "amb_desert.mp3",
+  "majlis": "amb_courtyard.mp3"
+ },
+ "credits": "Pixabay / Freesound (free licence) — the_mountain (oud), good_b_music (piano & strings), sifawin (souk), dragon-studio (desert), djovan (courtyard)"
+}
