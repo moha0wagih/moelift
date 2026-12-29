@@ -1,7 +1,7 @@
 // World building helpers: merged static geometry + AABB colliders + spatial grid.
 import * as THREE from 'three';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=27';
-import { mat, boxGeo, unifyGeos } from './materials.js?v=27';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=28';
+import { mat, boxGeo, unifyGeos } from './materials.js?v=28';
 
 export class World {
   constructor() {

@@ -1,7 +1,7 @@
 // Image-based lighting from real HDRIs (Poly Haven) that follows the day cycle, and ambient occlusion that costs
 // two texture reads: a distance field of the map's walls and floors is built once when a map loads.
 import * as THREE from 'three';
-import { SAFE } from './safe.js?v=27';
+import { SAFE } from './safe.js?v=28';
 
 // ---------- ambient occlusion ----------
 const RANGE = 1.6;                       // distances are stored from -RANGE/4 to RANGE
