@@ -1,9 +1,9 @@
 // HD character models: townspeople (thobe / abaya), hunters, pigeons, bats, owls.
 // Smooth low-poly shapes (lathe / capsule / sphere) instead of boxes. Same userData API as the classic models.
-import { aoOnly } from './light.js?v=26';
+import { aoOnly } from './light.js?v=27';
 import * as THREE from 'three';
-import { mat } from './materials.js?v=26';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=26';
+import { mat } from './materials.js?v=27';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=27';
 
 // merge every mesh that does not sit under an animated group into ONE mesh: per-part colours are baked
 // into vertex colours so a whole person / bird costs a single draw call. Glowing parts stay separate.
@@ -249,8 +249,8 @@ export function makeOwl() {
 
 // ================= REAL HUMAN MODEL (Sketchfab "3d model Saudi man :)" by mohmmad.mwolld, CC-BY) =================
 // Rigged CC/UE4 skeleton, procedural walk cycle on the bones, shemagh + igal attached to the head bone.
-import { GLTFLoader } from '../lib/loaders/GLTFLoader.js?v=26';
-import { clone as skClone } from '../lib/utils/SkeletonUtils.js?v=26';
+import { GLTFLoader } from '../lib/loaders/GLTFLoader.js?v=27';
+import { clone as skClone } from '../lib/utils/SkeletonUtils.js?v=27';
 let HUMAN = null;
 export async function loadHumans() {
   try {

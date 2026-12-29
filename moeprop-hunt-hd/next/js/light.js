@@ -1,6 +1,7 @@
 // Image-based lighting from real HDRIs (Poly Haven) that follows the day cycle, and ambient occlusion that costs
 // two texture reads: a distance field of the map's walls and floors is built once when a map loads.
 import * as THREE from 'three';
+import { SAFE } from './safe.js?v=27';
 
 // ---------- ambient occlusion ----------
 const RANGE = 1.6;                       // distances are stored from -RANGE/4 to RANGE
@@ -41,6 +42,7 @@ export function bakeAO(world) {
     }
   }
   world.enclosed = (x, y, z) => { const i = Math.floor((x - x0) / cx), k = Math.floor((z - z0) / cz); return i >= 0 && k >= 0 && i < nx && k < nz && y < roof[k * nx + i] ? 1 : 0; };
+  if (SAFE.lv) return;
   // open sky above? blurred sideways so daylight reaches in through doors
   const out = new Uint8Array(nx * ny * nz * 2), a = new Float32Array(nx * nz), b = new Float32Array(nx * nz), R = 4;
   for (let j = 0; j < ny; j++) {
@@ -65,6 +67,7 @@ const FOG = `#ifdef USE_FOG
     gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, uSunHaze, glow * 0.6), clamp(f, 0.0, 1.0)); }
 #endif`;
 export function addAO(sh) {
+  if (SAFE.lv) return;
   Object.assign(sh.uniforms, AO);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAoP;')
     .replace('#include <project_vertex>', `#include <project_vertex>
@@ -74,7 +77,7 @@ export function addAO(sh) {
       #endif
       vAoP = (modelMatrix * ap).xyz; }`);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-    varying vec3 vAoP; uniform lowp sampler3D tAO; uniform vec3 uAoMin, uAoInv, uSunDir, uSunHaze; uniform float uAoK, uHaze;`)
+    varying vec3 vAoP; uniform mediump sampler3D tAO; uniform vec3 uAoMin, uAoInv, uSunDir, uSunHaze; uniform float uAoK, uHaze;`)
     .replace('#include <fog_fragment>', FOG)
     .replace('#include <aomap_fragment>', `
     if (uAoK > 0.0) {
@@ -98,6 +101,7 @@ export function aoOnly(m) { m.onBeforeCompile = addAO; m.customProgramCacheKey =
 export class Env {
   constructor(renderer, scene) { this.renderer = renderer; this.scene = scene; this.maps = null; this.last = -1; this.on = true; }
   async load() {
+    if (SAFE.lv) return;
     const get = async n => {
       const u = new Uint8Array(await (await fetch('env/' + n + '.rgbe')).arrayBuffer()), W = 256, H = 128, o = new Uint16Array(W * H * 4), hf = THREE.DataUtils.toHalfFloat;
       for (let i = 0; i < W * H; i++) { const f = Math.pow(2, u[i * 4 + 3] - 136); for (let c = 0; c < 3; c++) o[i * 4 + c] = hf(u[i * 4 + c] * f); o[i * 4 + 3] = hf(1); }

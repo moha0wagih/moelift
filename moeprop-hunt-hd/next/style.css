@@ -260,3 +260,4 @@ html.tall body{min-height:180vh}
 }
 #players li .nm{white-space:nowrap}
 .row2:has(#btnInstall:not(.hidden)){grid-template-columns:repeat(4,1fr)}
+#safeNote{position:fixed;left:8px;right:8px;bottom:4px;font-size:11px;line-height:1.35;text-align:center;color:#d8c6a6;word-break:break-word;pointer-events:none}

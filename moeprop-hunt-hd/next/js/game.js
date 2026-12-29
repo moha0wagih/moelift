@@ -1,22 +1,23 @@
 // MoeProp Hunt  ·  Designed by Mohammed Wagih
 import * as THREE from 'three';
-import { MAPS, buildMap } from './maps.js?v=26';
-import { makeProp, PROPS, MAP_PROPS, propSize, propTex, PROP_COUNT } from './props.js?v=26';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=26';
-import { Net } from './net.js?v=26';
-import * as A from './audio.js?v=26';
-import { loadTextureManifest } from './textures.js?v=26';
-import { mat } from './materials.js?v=26';
-import { Life, dayState } from './life.js?v=26';
-import { tickBots, botName } from './bots.js?v=26';
-import { FX } from './fx.js?v=26';
-import { Env, bakeAO, AO } from './light.js?v=26';
-import { rifle } from './organic.js?v=26';
-import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=26';
-import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=26';
-import { SWAY, setDetail, cloneMat } from './materials.js?v=26';
+import { MAPS, buildMap } from './maps.js?v=27';
+import { makeProp, PROPS, MAP_PROPS, propSize, propTex, PROP_COUNT } from './props.js?v=27';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=27';
+import { Net } from './net.js?v=27';
+import * as A from './audio.js?v=27';
+import { loadTextureManifest } from './textures.js?v=27';
+import { mat } from './materials.js?v=27';
+import { Life, dayState } from './life.js?v=27';
+import { tickBots, botName } from './bots.js?v=27';
+import { FX } from './fx.js?v=27';
+import { Env, bakeAO, AO } from './light.js?v=27';
+import { SAFE, fail, healthy, note } from './safe.js?v=27';
+import { rifle } from './organic.js?v=27';
+import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=27';
+import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=27';
+import { SWAY, setDetail, cloneMat } from './materials.js?v=27';
 
-export const VERSION = 'v2.4 HD';
+export const VERSION = 'v2.5 HD';
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const NET_KIND = qs.get('net') === 'local' ? 'local' : qs.get('net') === 'mqtt' ? 'mqtt' : 'peer';
@@ -46,6 +47,10 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 catch (e) {
   NO_GL = true; // keep menus and rooms working; show a clear message instead of a blank page
   renderer = { outputColorSpace: '', toneMapping: 0, toneMappingExposure: 1, shadowMap: {}, setPixelRatio() {}, setSize() {}, render() {}, info: { render: { calls: 0, triangles: 0 } } };
+}
+if (!NO_GL) {
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!document.hidden) fail('context lost'); else document.addEventListener('visibilitychange', () => { if (!document.hidden) location.reload(); }, { once: true }); });
+  renderer.debug.onShaderError = (gl, prog, vs, fs) => { const log = [vs, fs].map(s => (gl.getShaderInfoLog(s) || '').trim()).join(' ') || gl.getProgramInfoLog(prog) || ''; if (!gl.isContextLost()) fail('shader', log); };
 }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
@@ -87,12 +92,13 @@ function governor(ms) {
   if (gov.before) { if (avg > gov.before * 0.93) { gov.k = Math.min(1, gov.k / 0.85); gov.done = true; setRes(); return; } gov.before = 0; }
   if (avg > 18.5 && gov.k > 0.65) { gov.before = avg; gov.k *= 0.85; setRes(); }
 }
+const Q = () => SAFE.lv >= 2 ? 'low' : settings.quality;
 function setRes() {
-  const q = settings.quality; renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'high' ? 1.5 : q === 'mid' ? 1.1 : 0.8) * gov.k);
+  const q = Q(); renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'high' ? 1.5 : q === 'mid' ? 1.1 : 0.8) * gov.k);
   renderer.setSize(innerWidth, innerHeight, false); if (hd) hd.resize(innerWidth, innerHeight);
 }
 function applyQuality() {
-  const q = settings.quality; setDetail(q !== 'low');
+  const q = Q(); setDetail(q !== 'low');
   gov.k = 1; gov.t = gov.n = gov.before = 0; gov.done = false; setRes();
   renderer.shadowMap.enabled = q !== 'low';
   sun.castShadow = q !== 'low';
@@ -154,7 +160,7 @@ function applyDay(ds) {
   sun.color.setHex(ds.sun); sun.intensity = ds.si;
   const el = THREE.MathUtils.degToRad(ds.el), az = THREE.MathUtils.degToRad(ds.az);
   sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).normalize(); AO.uSunDir.value.copy(sunDir);
-  hemi.color.setHex(ds.hs); hemi.groundColor.setHex(ds.hg); hemi.intensity = ds.hi * (env && env.active ? 0.3 : 1); if (env) env.update(ds);
+  hemi.color.setHex(ds.hs); hemi.groundColor.setHex(ds.hg); hemi.intensity = ds.hi * (env && env.active ? 0.3 : 2.1); if (env) env.update(ds);
   renderer.toneMappingExposure = ds.ex * (0.93 + 0.13 * Math.min(1, ds.lamps));
   sunDisc.material.color.setHex(ds.stars > 0.4 ? 0xe8eeff : 0xffe6b0); sunDisc.scale.setScalar(ds.stars > 0.4 ? 0.6 : 1);
   const ft = performance.now() / 1000, flame = 1 + 0.05 * Math.sin(ft * 9.1) + 0.04 * Math.sin(ft * 14.7 + 1.3), tv = 0.92 + 0.08 * Math.sin(ft * 2.3) * Math.sin(ft * 5.9);
@@ -1301,8 +1307,22 @@ function menuCam(dt) {
 
 // ---------------- main loop ----------------
 let frameN = 0, last = performance.now(), fpsAcc = 0, fpsN = 0, menuClock = 40, curDay = dayState(0.7);
+// is there really a picture? A few spots of the menu view are read back once; all the same means nothing was drawn
+let probeN = 0;
+function probe() {
+  if (NO_GL || probeN > 40) return; if (++probeN < 25) return; probeN = 99;
+  const gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(4), lo = [255, 255, 255], hi = [0, 0, 0];
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); renderer.resetState();
+  for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++) { gl.readPixels(W * i / 8 | 0, H * j / 8 | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], px[c]); hi[c] = Math.max(hi[c], px[c]); } }
+  if (Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) < 6) fail('empty picture', lo.join(',') + ' err ' + gl.getError()); else healthy();
+}
+let frameErr = 0, soundErr = false;
 function frame(now) {
   requestAnimationFrame(frame);
+  try { drawFrame(now); probe(); frameErr = 0; }
+  catch (e) { if (++frameErr === 1) console.error(e); if (frameErr === 20) fail('script', (e && e.message) + ' ' + String(e && e.stack).split('\n').slice(0, 3).join(' ')); }
+}
+function drawFrame(now) {
   const realDt = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, realDt); last = now;
   hurtT = Math.max(0, hurtT - dt); governor(realDt * 1000);
   if (H) hostTick(realDt);
@@ -1315,10 +1335,12 @@ function frame(now) {
   if (window.__dayT != null) dayT = window.__dayT;
   curDay = dayState(dayT);
   if (world) { applyDay(curDay); life.update(dt, mode === 'game' ? R.clock : menuClock, curDay); }
-  { camera.getWorldDirection(fwd); A.listener(camera.position, fwd, mode === 'game' && world && world.enclosed ? world.enclosed(camera.position.x, camera.position.y, camera.position.z) : 0); }
+  if (!soundErr) try { // a sound problem must never stop the picture
+  camera.getWorldDirection(fwd); A.listener(camera.position, fwd, mode === 'game' && world && world.enclosed ? world.enclosed(camera.position.x, camera.position.y, camera.position.z) : 0);
   A.ambience(realDt, { on: !!world && mode === 'game', map: worldKey, day: curDay.stars < 0.2 ? 1 : 0, night: curDay.stars > 0.5 ? 1 : 0 });
   A.playMusic(mode === 'game' ? (curDay.stars > 0.5 ? 'night' : 'day') : 'menu');
   A.playAmbience(worldKey, !!world && mode === 'game', curDay.stars > 0.5);
+  } catch (e) { soundErr = true; console.error(e); }
   if (mode === 'game' && world) { updateMe(dt); updateRemotes(dt); updateStill(dt); updateHud(); walkSounds(dt); }
   else if (world) menuCam(dt);
   updateFx(dt);
@@ -1336,7 +1358,8 @@ function frame(now) {
 
 addEventListener('pagehide', () => { if (net) net.close(); });
 // ---------------- boot ----------------
-(async function boot() {
+(async function boot() { try {
+  note();
   if (NO_GL) setTimeout(() => { $('menuMsg').textContent = 'هذا الجهاز أو المتصفح ما يدعم الرسوم ثلاثية الأبعاد، جرّب من جوال أو متصفح ثاني'; }, 200);
   $('fps').classList.toggle('hidden', !settings.fps);
   A.setVolume(settings.vol);
@@ -1345,4 +1368,4 @@ addEventListener('pagehide', () => { if (net) net.close(); });
   loadWorld('balad');
   requestAnimationFrame(frame);
   window.__game = { hd, makeHunterModel, realHunterPose, scene, camera, renderer, me, R, get world() { return world; }, get H() { return H; }, get net() { return net; }, propObjs, PROP_COUNT, VERSION, keys, loadWorld, setProp, fire, tryTransform, placeDecoy, startPractice, hostStart, show, setLocked(v) { locked = v; }, updateMe, findAimProp };
-})();
+} catch (e) { console.error(e); fail('start', (e && e.message) + ' ' + String(e && e.stack).split('\n').slice(0, 3).join(' ')); } })();

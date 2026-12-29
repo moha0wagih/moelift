@@ -2,13 +2,14 @@
 // clouds, floating dust / fireflies and night lamp lights. All of it scales with the
 // quality setting so phones stay smooth.
 import * as THREE from 'three';
-import { AO } from './light.js?v=26';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=26';
-import { EffectComposer } from '../lib/postprocessing/EffectComposer.js?v=26';
-import { RenderPass } from '../lib/postprocessing/RenderPass.js?v=26';
-import { ShaderPass } from '../lib/postprocessing/ShaderPass.js?v=26';
-import { UnrealBloomPass } from '../lib/postprocessing/UnrealBloomPass.js?v=26';
-import { OutputPass } from '../lib/postprocessing/OutputPass.js?v=26';
+import { AO } from './light.js?v=27';
+import { SAFE } from './safe.js?v=27';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=27';
+import { EffectComposer } from '../lib/postprocessing/EffectComposer.js?v=27';
+import { RenderPass } from '../lib/postprocessing/RenderPass.js?v=27';
+import { ShaderPass } from '../lib/postprocessing/ShaderPass.js?v=27';
+import { UnrealBloomPass } from '../lib/postprocessing/UnrealBloomPass.js?v=27';
+import { OutputPass } from '../lib/postprocessing/OutputPass.js?v=27';
 
 // ---------- colour grade ----------
 const GradeShader = {
@@ -131,7 +132,7 @@ export class FX {
     for (let i = 0; i < n; i++) { a[i * 3] = Math.random(); a[i * 3 + 1] = Math.random(); a[i * 3 + 2] = Math.random(); p[i] = Math.random(); }
     g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('ph', new THREE.BufferAttribute(p, 1));
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Vector3() }, uCol: { value: new THREE.Color(1, 0.94, 0.82) }, uA: { value: 0.5 }, uPx: { value: 400 }, ...AO },
-      vertexShader: `attribute float ph; uniform float uT, uPx; uniform vec3 uC, uAoMin, uAoInv, uSunDir; uniform lowp sampler3D tAO; varying float vA;
+      vertexShader: `attribute float ph; uniform float uT, uPx; uniform vec3 uC, uAoMin, uAoInv, uSunDir; uniform mediump sampler3D tAO; varying float vA;
         void main(){ vec3 B = vec3(20.0, 7.0, 20.0); float a = ph * 6.283;
           vec3 w = position * B + vec3(sin(uT * 0.21 + a) * 0.7 + uT * 0.05, sin(uT * 0.33 + a * 2.0) * 0.35, cos(uT * 0.17 + a) * 0.7);
           w = uC + mod(w - uC, B) - B * vec3(0.5, 0.3, 0.5);
@@ -210,7 +211,7 @@ export class FX {
       u.uBright.value = 1.0 - 0.72 * ds.stars; u.uCover.value = 0.46;
       this.cloudSky.position.copy(this.camera.position); }
     { const u = this.dust.material.uniforms; u.uT.value = t; u.uC.value.copy(this.camera.position); u.uCol.value.setHex(ds.sun).lerp(new THREE.Color(1, 0.95, 0.86), 0.5);
-      u.uA.value = 0.6 * (1 - night) + 0.14; u.uPx.value = this.renderer.domElement.height; this.dust.visible = this.q !== 'low'; }
+      u.uA.value = 0.6 * (1 - night) + 0.14; u.uPx.value = this.renderer.domElement.height; this.dust.visible = this.q !== 'low' && !SAFE.lv; }
     // haze: thicker at dawn and dusk, thin at noon so props stay readable
     AO.uHaze.value = this.q === 'low' ? 0 : 0.10 + 0.20 * Math.max(0, 1 - Math.max(0, ds.el) / 30) * (1 - night) + 0.10 * night;
     AO.uSunHaze.value.setHex(ds.sun).multiplyScalar(1 - 0.75 * night);

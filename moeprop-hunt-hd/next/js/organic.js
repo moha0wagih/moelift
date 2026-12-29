@@ -1,7 +1,7 @@
 // HD organic and vehicle geometry. Every builder returns a list of parts {geo, tex, col, opts}
 // in local space (origin on the ground) so both props (Builder) and map scenery (World) can use them.
 import * as THREE from 'three';
-import { metersPerRepeat } from './textures.js?v=26';
+import { metersPerRepeat } from './textures.js?v=27';
 
 const PI = Math.PI, W = 0xffffff;
 const P = (geo, tex, col = W, opts) => ({ geo, tex, col, opts });
