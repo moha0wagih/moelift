@@ -519,5 +519,14 @@ export function getTexture(key) {
   return tex;
 }
 
+// packed maps are data, not colour
+const nCache = {};
+function dataTex(file) {
+  if (nCache[file]) return nCache[file];
+  const t = setup(loader.load('textures/' + file)); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4;
+  return (nCache[file] = t);
+}
+export function getNormal(key) { const f = manifest.normal && manifest.normal[key]; return f ? dataTex(f) : null; }
+export function getWear() { return manifest.wear ? dataTex(manifest.wear) : null; }
 export function metersPerRepeat(key) { return (manifest.files && manifest.files[key] && manifest.scale && manifest.scale[key]) || (TEX_DEFS[key] || TEX_DEFS.plaster)[2]; }
 export function isNoTile(key) { return !!(manifest.notile && manifest.notile.includes(key) && manifest.files[key]); }

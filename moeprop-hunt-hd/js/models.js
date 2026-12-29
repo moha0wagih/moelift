@@ -1,8 +1,8 @@
 // Real 3D models (Sketchfab, CC Attribution — credits in the Help screen) loaded once and normalised:
-// bottom on y = 0, centred, forward = +z, real-world size. Materials become Lambert so they match the scene lighting.
+// bottom on y = 0, centred, forward = +z, real-world size. Materials become Standard so they match the scene lighting.
 import * as THREE from 'three';
-import { GLTFLoader } from '../lib/loaders/GLTFLoader.js?v=24';
-import { SWAY } from './materials.js?v=24';
+import { GLTFLoader } from '../lib/loaders/GLTFLoader.js?v=25';
+import { SWAY } from './materials.js?v=25';
 
 const SPECS = {
   tallpalm: { file: 'tallpalm', height: 6.6, xz: 1.55 },
@@ -43,7 +43,7 @@ function convert(src, name) {
   const n = (src.name || '') + ' ' + name;
   const foliage = /lft|leaf|branch|frond|stk/i.test(n);
   const glass = /glass|transp|window/i.test(n) && !/Lights_and_Glass$/.test(src.name || '');
-  const m = new THREE.MeshLambertMaterial({ map: src.map || null, color: src.color ? src.color.clone() : 0xffffff });
+  const m = new THREE.MeshStandardMaterial({ map: src.map || null, color: src.color ? src.color.clone() : 0xffffff, roughness: glass ? 0.12 : foliage ? 0.9 : /hilux|sedan/i.test(name) ? 0.55 : 0.8, metalness: 0 });
   if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
   if (foliage) { m.alphaTest = 0.45; m.side = THREE.DoubleSide; swayMat(m, 1); }
   else if (glass) { m.transparent = true; m.opacity = 0.55; m.depthWrite = false; }

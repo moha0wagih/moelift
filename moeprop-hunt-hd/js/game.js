@@ -1,21 +1,21 @@
 // MoeProp Hunt  ·  Designed by Mohammed Wagih
 import * as THREE from 'three';
-import { MAPS, buildMap } from './maps.js?v=24';
-import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=24';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=24';
-import { Net } from './net.js?v=24';
-import * as A from './audio.js?v=24';
-import { loadTextureManifest } from './textures.js?v=24';
-import { mat } from './materials.js?v=24';
-import { Life, dayState } from './life.js?v=24';
-import { tickBots, botName } from './bots.js?v=24';
-import { FX } from './fx.js?v=24';
-import { rifle } from './organic.js?v=24';
-import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=24';
-import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=24';
-import { SWAY } from './materials.js?v=24';
+import { MAPS, buildMap } from './maps.js?v=25';
+import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=25';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=25';
+import { Net } from './net.js?v=25';
+import * as A from './audio.js?v=25';
+import { loadTextureManifest } from './textures.js?v=25';
+import { mat } from './materials.js?v=25';
+import { Life, dayState } from './life.js?v=25';
+import { tickBots, botName } from './bots.js?v=25';
+import { FX } from './fx.js?v=25';
+import { rifle } from './organic.js?v=25';
+import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=25';
+import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=25';
+import { SWAY, setDetail, cloneMat } from './materials.js?v=25';
 
-export const VERSION = 'v2.3 HD';
+export const VERSION = 'v2.4 HD';
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const NET_KIND = qs.get('net') === 'local' ? 'local' : qs.get('net') === 'mqtt' ? 'mqtt' : 'peer';
@@ -77,7 +77,7 @@ function setSky(top, horizon, bottom) {
 }
 
 function applyQuality() {
-  const q = settings.quality;
+  const q = settings.quality; setDetail(q !== 'low');
   const pr = Math.min(devicePixelRatio, q === 'high' ? 1.5 : q === 'mid' ? 1.1 : 0.8);
   renderer.setPixelRatio(pr);
   renderer.shadowMap.enabled = q !== 'low';
@@ -247,7 +247,7 @@ function buildViewGun() { // first-person rifle + hands and sleeves holding it
   };
   arm(0, -0.09, -0.01, 0.06, -0.32, -0.32);
   arm(0, -0.025, 0.36, -0.14, -0.3, 0.05);
-  viewGun.traverse(o => { o.castShadow = false; o.receiveShadow = false; if (o.material && o.material.isMeshLambertMaterial) { o.material = o.material.clone(); o.material.emissive = o.material.color.clone().multiplyScalar(0.45); if (o.material.map) o.material.emissiveMap = o.material.map; } });
+  viewGun.traverse(o => { o.castShadow = false; o.receiveShadow = false; if (o.material && o.material.isMeshStandardMaterial) { o.material = cloneMat(o.material); o.material.emissive = o.material.color.clone().multiplyScalar(0.45); if (o.material.map) o.material.emissiveMap = o.material.map; } });
 }
 buildViewGun();
 const flash = new THREE.PointLight(0x88e8ff, 0, 6); camera.add(flash); flash.position.set(0.24, -0.2, -0.9);
@@ -1287,7 +1287,7 @@ addEventListener('pagehide', () => { if (net) net.close(); });
   if (NO_GL) setTimeout(() => { $('menuMsg').textContent = 'هذا الجهاز أو المتصفح ما يدعم الرسوم ثلاثية الأبعاد، جرّب من جوال أو متصفح ثاني'; }, 200);
   $('fps').classList.toggle('hidden', !settings.fps);
   A.setVolume(settings.vol);
-  await loadTextureManifest(); await Promise.all([loadHumans(), loadModels()]); buildViewGun(); { const c = document.getElementById('credits'); if (c) c.innerHTML = '3D models from Sketchfab (CC BY 4.0): ' + CREDITS.map(([n, a]) => `${n} by ${a}`).join(' · ') + '<br>Textures: generated with ChatGPT · Music & ambience: Pixabay / Freesound'; } await A.loadMusic(); A.setMusicVolume(settings.music ?? 0.5);
+  await loadTextureManifest(); await Promise.all([loadHumans(), loadModels()]); buildViewGun(); { const c = document.getElementById('credits'); if (c) c.innerHTML = '3D models from Sketchfab (CC BY 4.0): ' + CREDITS.map(([n, a]) => `${n} by ${a}`).join(' · ') + '<br>Textures: Poly Haven (CC0) and ChatGPT · Music & ambience: Pixabay / Freesound'; } await A.loadMusic(); A.setMusicVolume(settings.music ?? 0.5);
   applyQuality();
   loadWorld('balad');
   requestAnimationFrame(frame);

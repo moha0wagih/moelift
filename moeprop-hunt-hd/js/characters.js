@@ -1,8 +1,8 @@
 // HD character models: townspeople (thobe / abaya), hunters, pigeons, bats, owls.
 // Smooth low-poly shapes (lathe / capsule / sphere) instead of boxes. Same userData API as the classic models.
 import * as THREE from 'three';
-import { mat } from './materials.js?v=24';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=24';
+import { mat } from './materials.js?v=25';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=25';
 
 // merge every mesh that does not sit under an animated group into ONE mesh: per-part colours are baked
 // into vertex colours so a whole person / bird costs a single draw call. Glowing parts stay separate.
@@ -69,7 +69,7 @@ function shmaghTex(red) {
     for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; x.fillRect(Math.random() * W, Math.random() * H, 2, 1); }
   });
 }
-function texMesh(geo, tex, col = 0xffffff, side, glow = 0) { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, color: col, side: side || THREE.FrontSide, emissive: 0xffffff, emissiveMap: glow ? tex : null, emissiveIntensity: glow })); m.castShadow = true; m.userData.keepMat = true; return m; }
+function texMesh(geo, tex, col = 0xffffff, side, glow = 0) { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.9, map: tex, color: col, side: side || THREE.FrontSide, emissive: 0xffffff, emissiveMap: glow ? tex : null, emissiveIntensity: glow })); m.castShadow = true; m.userData.keepMat = true; return m; }
 
 // head with painted face; origin at the neck base
 function head(skin = 0xc99a78, beard = true, woman = false) {
@@ -248,8 +248,8 @@ export function makeOwl() {
 
 // ================= REAL HUMAN MODEL (Sketchfab "3d model Saudi man :)" by mohmmad.mwolld, CC-BY) =================
 // Rigged CC/UE4 skeleton, procedural walk cycle on the bones, shemagh + igal attached to the head bone.
-import { GLTFLoader } from '../lib/loaders/GLTFLoader.js?v=24';
-import { clone as skClone } from '../lib/utils/SkeletonUtils.js?v=24';
+import { GLTFLoader } from '../lib/loaders/GLTFLoader.js?v=25';
+import { clone as skClone } from '../lib/utils/SkeletonUtils.js?v=25';
 let HUMAN = null;
 export async function loadHumans() {
   try {
@@ -257,7 +257,7 @@ export async function loadHumans() {
     g.scene.traverse(o => {
       if (o.isMesh) {
         if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-        const m = o.material; const lm = new THREE.MeshLambertMaterial({ map: m.map, side: THREE.FrontSide });
+        const m = o.material; const lm = new THREE.MeshStandardMaterial({ map: m.map, side: THREE.FrontSide, roughness: 0.88 });
         if (lm.map) lm.map.colorSpace = THREE.SRGBColorSpace;
         o.material = lm; o.castShadow = true;
       }
