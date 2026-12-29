@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { getTexture, getNormal, getWear, metersPerRepeat, isNoTile } from './textures.js?v=25';
+import { getTexture, getNormal, getWear, getScreen, metersPerRepeat, isNoTile } from './textures.js?v=25';
 import { addAO, aoOnly } from './light.js?v=25';
 
 const cache = new Map();
 // roughness for surfaces that have no scanned map
-const ROUGH = { glass: 0.12, screen: 0.2, chrome: 0.18, brass: 0.75, gunmetal: 0.8, polymer: 0.85, plastic: 0.75, paint: 0.6, water: 0.08, watermelon: 0.4, orange: 0.55, marble: 0.75, tiles: 0.85, dates: 0.5 };
+const ROUGH = { glass: 0.12, screen: 0.2, darkglass: 0.1, chrome: 0.18, brass: 0.75, gunmetal: 0.8, polymer: 0.85, plastic: 0.75, paint: 0.6, water: 0.08, watermelon: 0.4, orange: 0.55, marble: 0.75, tiles: 0.85, dates: 0.5 };
 const METAL = { chrome: 1, brass: 0.9, gunmetal: 0.65, metal: 0.12 };
 // how strongly the wear map (scratches, dust, scuffs) shows on each kind of surface
 const WEAR = { metal: 1, paint: 0.8, plastic: 0.55, wood: 0.8, door: 0.7, tiles: 1, marble: 0.7, cobble: 0.8, sandflag: 0.8, concrete: 1, plaster: 0.8, coral: 0.6, mud: 0.6, fabric: 0.3, carpet: 0.45, sadu: 0.35, burlap: 0.3, brass: 0.7, gunmetal: 0.6, rubber: 0.8, clay: 0.7, paper: 0.7, lattice: 0.5, tent: 0.5, leather: 0.6 };
@@ -19,6 +19,7 @@ export function mat(tex, color = 0xffffff, opts = {}) {
   if (opts.sway) { m.roughness = 0.85; addSway(m, opts.sway); }
   else if (!opts.alpha) addPBR(m, tex); else aoOnly(m);
   if (opts.emissive) { m.emissive = new THREE.Color(opts.emissive); m.emissiveIntensity = opts.emissiveIntensity || 1; }
+  if (tex === 'screen' && !opts.emissive) { m.emissive = new THREE.Color(0xffffff); m.emissiveMap = getScreen(); m.emissiveIntensity = 0.8; m.userData.screen = true; }
   if (opts.side) m.side = opts.side;
   cache.set(k, m); LIVE.add(m);
   return m;

@@ -471,7 +471,7 @@ export const TEX_DEFS = {
   fabric: ['fabric', 16, 0.5], metal: ['metal', 32, 1.0], brass: ['brass', 32, 0.6], plastic: ['plastic', 16, 1.0],
   rubber: ['rubber', 16, 0.6], burlap: ['burlap', 32, 1.0], leaves: ['leaves', 32, 1.5], trunk: ['trunk', 32, 1.0],
   tiles: ['tiles', 64, 1.6], marble: ['marble', 32, 2.0], concrete: ['concrete', 32, 2.5], glass: ['glass', 16, 0.3],
-  screen: ['screen', 32, 1.0], books: ['books', 64, 1.0], clay: ['clay', 32, 1.0], dates: ['dates', 16, 0.3],
+  screen: ['screen', 32, 0.6], darkglass: ['screen', 32, 1.0], books: ['books', 64, 1.0], clay: ['clay', 32, 1.0], dates: ['dates', 16, 0.3],
   orange: ['orange', 16, 0.3], watermelon: ['watermelon', 32, 0.6], paper: ['paper', 32, 0.6], hay: ['hay', 32, 1.0],
   skin: ['skin', 16, 1.0], water: ['water', 32, 2.0], sky: ['sky', 64, 1.0],
   frond: ['frond', 64, 1.0], frondDry: ['frondDry', 64, 1.0], bark: ['bark', 64, 1.2], paint: ['paint', 32, 2.0], tread: ['tread', 32, 0.5],
@@ -519,6 +519,16 @@ export function getTexture(key) {
   return tex;
 }
 
+// what a switched-on television shows: a soft blurred picture with scanlines (repeats without a seam)
+let screenTex = null;
+export function getScreen() {
+  if (screenTex) return screenTex;
+  const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, '#2a4a78'); g.addColorStop(0.45, '#5f86a8'); g.addColorStop(0.55, '#d8a068'); g.addColorStop(0.7, '#6a5038'); g.addColorStop(1, '#2a4a78'); x.fillStyle = g; x.fillRect(0, 0, S, S);
+  for (const [cx, cy, r, col] of [[30, 40, 26, 'rgba(255,230,190,.5)'], [92, 78, 30, 'rgba(40,90,120,.55)'], [64, 100, 22, 'rgba(190,120,80,.4)']]) for (const ox of [-S, 0, S]) { const q = x.createRadialGradient(cx + ox, cy, 0, cx + ox, cy, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = q; x.fillRect(0, 0, S, S); }
+  x.fillStyle = 'rgba(0,0,0,.22)'; for (let y = 0; y < S; y += 3) x.fillRect(0, y, S, 1);
+  return (screenTex = setup(new THREE.CanvasTexture(c)));
+}
 // packed maps are data, not colour
 const nCache = {};
 function dataTex(file) {

@@ -4,7 +4,9 @@ import * as THREE from 'three';
 
 // ---------- ambient occlusion ----------
 const RANGE = 1.6;                       // distances are stored from -RANGE/4 to RANGE
-export const AO = { tAO: { value: null }, uAoMin: { value: new THREE.Vector3() }, uAoInv: { value: new THREE.Vector3(1, 1, 1) }, uAoK: { value: 1 } };
+export const AO = { tAO: { value: null }, uAoMin: { value: new THREE.Vector3() }, uAoInv: { value: new THREE.Vector3(1, 1, 1) }, uAoK: { value: 1 },
+  // air: haze that hugs the ground and lights up towards the sun
+  uHaze: { value: 0 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunHaze: { value: new THREE.Color(1, 1, 1) } };
 { const t = new THREE.Data3DTexture(new Uint8Array([255, 255]), 1, 1, 1); t.format = THREE.RGFormat; t.needsUpdate = true; AO.tAO.value = t; }
 
 export function bakeAO(world) {
@@ -53,6 +55,14 @@ export function bakeAO(world) {
   AO.tAO.value.dispose(); AO.tAO.value = t; AO.uAoMin.value.set(x0, y0, z0); AO.uAoInv.value.set(1 / (nx * cx), 1 / (ny * cy), 1 / (nz * cz));
 }
 
+const FOG = `#ifdef USE_FOG
+  { float f = smoothstep(fogNear, fogFar, vFogDepth);
+    vec3 vd = normalize(vAoP - cameraPosition);
+    float low = (1.0 - exp(-max(0.0, vFogDepth - 5.0) * 0.022)) * exp(-max(0.0, vAoP.y) * 0.32) * uHaze;
+    float glow = pow(max(dot(vd, uSunDir), 0.0), 5.0);
+    f = 1.0 - (1.0 - f) * (1.0 - low * (0.55 + 0.75 * glow));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, uSunHaze, glow * 0.6), clamp(f, 0.0, 1.0)); }
+#endif`;
 export function addAO(sh) {
   Object.assign(sh.uniforms, AO);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAoP;')
@@ -63,7 +73,8 @@ export function addAO(sh) {
       #endif
       vAoP = (modelMatrix * ap).xyz; }`);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-    varying vec3 vAoP; uniform lowp sampler3D tAO; uniform vec3 uAoMin, uAoInv; uniform float uAoK;`)
+    varying vec3 vAoP; uniform lowp sampler3D tAO; uniform vec3 uAoMin, uAoInv, uSunDir, uSunHaze; uniform float uAoK, uHaze;`)
+    .replace('#include <fog_fragment>', FOG)
     .replace('#include <aomap_fragment>', `
     if (uAoK > 0.0) {
       vec3 wn = inverseTransformDirection(nonPerturbedNormal, viewMatrix), p0 = vAoP - uAoMin;

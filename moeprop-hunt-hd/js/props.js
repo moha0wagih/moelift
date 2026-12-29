@@ -120,7 +120,7 @@ const cardBox = (s) => B => B.box(s, s * 0.8, s * 0.9, 'paper', W, 0, s * 0.4, 0
 const pickup = (col) => B => {
   B.box(1.9, 0.6, 4.8, 'metal', col, 0, 0.75, 0);
   B.box(1.8, 0.7, 1.7, 'metal', col, 0, 1.4, 0.55);
-  B.box(1.7, 0.5, 0.06, 'screen', 0x88aabb, 0, 1.45, 1.42, -0.35);
+  B.box(1.7, 0.5, 0.06, 'darkglass', 0x88aabb, 0, 1.45, 1.42, -0.35);
   B.box(1.9, 0.35, 0.05, 'metal', col, 0, 1.2, -2.4).box(0.05, 0.35, 2.1, 'metal', col, 0.93, 1.22, -1.35).box(0.05, 0.35, 2.1, 'metal', col, -0.93, 1.22, -1.35);
   B.box(1.95, 0.2, 0.12, 'metal', 0x333333, 0, 0.55, 2.42).box(0.3, 0.12, 0.04, 'glass', 0xfff0c0, 0.65, 0.85, 2.41).box(0.3, 0.12, 0.04, 'glass', 0xfff0c0, -0.65, 0.85, 2.41);
   for (const [x, z] of [[0.85, 1.5], [-0.85, 1.5], [0.85, -1.5], [-0.85, -1.5]]) B.tor(0.3, 0.13, 'rubber', W, x, 0.42, z, 0, PI / 2).cyl(0.2, 0.2, 0.2, 'metal', 0xaaaaaa, x, 0.42, z, 10, 0, 0, PI / 2);
@@ -256,9 +256,9 @@ reg('chest_mubayyat', 'صندوق مبيّت', 'Brass-studded chest', 'majlis', 
 reg('plant_big', 'زرعة كبيرة', 'Big indoor plant', 'majlis', B => { B.lathe([[0, 0], [0.2, 0], [0.26, 0.45], [0.28, 0.47], [0, 0.47]], 'marble', 0xd8d0c0); B.cyl(0.03, 0.04, 0.7, 'trunk', W, 0, 0.8, 0, 6); for (let i = 0; i < 12; i++) { const g = frondGeo(0.75, 0.42, 0.2, 0.35); g.rotateX(-0.9 + (i % 3) * 0.35); g.rotateY(i * 2.4); g.translate(0, 0.75 + (i % 3) * 0.18, 0); B.raw(g, 'frond', 0x9ad080, { alpha: 0.5, sway: 0.2 }); } });
 reg('plant_small', 'زرعة صغيرة', 'Small plant', 'majlis', B => B.lathe([[0, 0], [0.1, 0], [0.12, 0.18], [0, 0.18]], 'clay').sph(0.16, 'leaves', 0x6a9a3a, 0, 0.3, 0, 1, 0.8, 1));
 reg('fridge', 'ثلاجة', 'Fridge', 'majlis', B => B.box(0.75, 1.8, 0.7, 'plastic', 0xe8e8e8, 0, 0.9, 0).box(0.02, 0.4, 0.04, 'metal', 0x888888, 0.3, 1.4, 0.37).box(0.02, 0.4, 0.04, 'metal', 0x888888, 0.3, 0.8, 0.37).box(0.74, 0.01, 0.02, 'plastic', 0xaaaaaa, 0, 1.15, 0.355));
-reg('oven', 'فرن غاز', 'Gas oven', 'majlis', B => B.box(0.6, 0.85, 0.6, 'metal', 0xd8d8d8, 0, 0.425, 0).box(0.45, 0.3, 0.01, 'screen', W, 0, 0.4, 0.305).box(0.6, 0.02, 0.6, 'metal', 0x222222, 0, 0.86, 0).cyl(0.08, 0.08, 0.02, 'metal', 0x333333, 0.15, 0.88, 0.15, 10).cyl(0.08, 0.08, 0.02, 'metal', 0x333333, -0.15, 0.88, -0.15, 10));
+reg('oven', 'فرن غاز', 'Gas oven', 'majlis', B => B.box(0.6, 0.85, 0.6, 'metal', 0xd8d8d8, 0, 0.425, 0).box(0.45, 0.3, 0.01, 'darkglass', W, 0, 0.4, 0.305).box(0.6, 0.02, 0.6, 'metal', 0x222222, 0, 0.86, 0).cyl(0.08, 0.08, 0.02, 'metal', 0x333333, 0.15, 0.88, 0.15, 10).cyl(0.08, 0.08, 0.02, 'metal', 0x333333, -0.15, 0.88, -0.15, 10));
 reg('washer', 'غسالة', 'Washing machine', 'majlis', B => B.box(0.6, 0.85, 0.6, 'plastic', 0xf0f0f0, 0, 0.425, 0).cyl(0.2, 0.2, 0.03, 'glass', 0x99aabb, 0, 0.42, 0.3, 16, PI / 2).tor(0.2, 0.025, 'plastic', 0xcccccc, 0, 0.42, 0.31).box(0.5, 0.08, 0.02, 'plastic', 0xcccccc, 0, 0.77, 0.3));
-reg('microwave', 'مايكرويف', 'Microwave', 'majlis', B => B.box(0.5, 0.3, 0.36, 'plastic', 0xe0e0e0, 0, 0.15, 0).box(0.32, 0.22, 0.01, 'screen', W, -0.06, 0.15, 0.181).box(0.08, 0.22, 0.01, 'plastic', 0x333333, 0.18, 0.15, 0.181));
+reg('microwave', 'مايكرويف', 'Microwave', 'majlis', B => B.box(0.5, 0.3, 0.36, 'plastic', 0xe0e0e0, 0, 0.15, 0).box(0.32, 0.22, 0.01, 'darkglass', W, -0.06, 0.15, 0.181).box(0.08, 0.22, 0.01, 'plastic', 0x333333, 0.18, 0.15, 0.181));
 reg('rice_pot', 'قدر رز', 'Rice pot', 'majlis', B => B.cyl(0.22, 0.2, 0.25, 'metal', 0xc8c8c8, 0, 0.125, 0, 14).cyl(0.23, 0.23, 0.03, 'metal', 0xaaaaaa, 0, 0.27, 0, 14).sph(0.03, 'plastic', 0x222222, 0, 0.3, 0));
 reg('water_dispenser', 'برادة موية', 'Water dispenser', 'majlis', B => B.box(0.32, 1.0, 0.32, 'plastic', 0xf0f0f0, 0, 0.5, 0).cyl(0.14, 0.14, 0.4, 'glass', 0x6aa0d0, 0, 1.22, 0, 12).box(0.04, 0.05, 0.05, 'plastic', 0x2050c0, 0.06, 0.75, 0.17).box(0.04, 0.05, 0.05, 'plastic', 0xc02020, -0.06, 0.75, 0.17));
 reg('bin_kitchen', 'سلة زبالة', 'Kitchen bin', 'majlis', B => B.cyl(0.15, 0.13, 0.5, 'metal', 0xc8c8c8, 0, 0.25, 0, 12).sph(0.15, 'metal', 0xc8c8c8, 0, 0.5, 0, 1, 0.3, 1));
