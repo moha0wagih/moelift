@@ -1,5 +1,6 @@
 // HD character models: townspeople (thobe / abaya), hunters, pigeons, bats, owls.
 // Smooth low-poly shapes (lathe / capsule / sphere) instead of boxes. Same userData API as the classic models.
+import { aoOnly } from './light.js?v=25';
 import * as THREE from 'three';
 import { mat } from './materials.js?v=25';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=25';
@@ -257,7 +258,7 @@ export async function loadHumans() {
     g.scene.traverse(o => {
       if (o.isMesh) {
         if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-        const m = o.material; const lm = new THREE.MeshStandardMaterial({ map: m.map, side: THREE.FrontSide, roughness: 0.88 });
+        const m = o.material; const lm = new THREE.MeshStandardMaterial({ map: m.map, side: THREE.FrontSide, roughness: 0.88 }); aoOnly(lm);
         if (lm.map) lm.map.colorSpace = THREE.SRGBColorSpace;
         o.material = lm; o.castShadow = true;
       }

@@ -37,14 +37,21 @@ const GradeShader = {
 };
 
 export class FX {
+  static CORE = 0.66;              // the prop's own edge inside the shadow square
+  static blobSize(w) { return Math.max(0.3, w) / FX.CORE * 1.02; }
   constructor(renderer, scene, camera) {
     this.renderer = renderer; this.scene = scene; this.camera = camera;
     this.enabled = false; this.composer = null;
     // contact shadow texture
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
-    g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.55, 'rgba(0,0,0,0.28)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    // follows the footprint (rounded square): dark right at the contact line, fading outwards
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d'), im = x.createImageData(128, 128);
+    for (let j = 0; j < 128; j++) for (let i = 0; i < 128; i++) {
+      const u = Math.abs(i - 63.5) / 63.5, v = Math.abs(j - 63.5) / 63.5, r = Math.pow(Math.pow(u, 3.2) + Math.pow(v, 3.2), 1 / 3.2);
+      const t = Math.min(1, Math.max(0, (1 - r) / (1 - FX.CORE))), q = (j * 128 + i) * 4;
+      im.data[q] = 26; im.data[q + 1] = 16; im.data[q + 2] = 9; im.data[q + 3] = 255 * (0.30 * t * t * (3 - 2 * t) + 0.42 * Math.pow(t, 5));
+    }
+    x.putImageData(im, 0, 0);
     this.blobTex = new THREE.CanvasTexture(c);
     this.blobMat = new THREE.MeshBasicMaterial({ map: this.blobTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -151,7 +158,7 @@ export class FX {
     const im = new THREE.InstancedMesh(this.blobGeo, this.blobMat, list.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
     list.forEach((r, i) => {
-      const w = Math.max(0.35, r.size.x * 1.35), d = Math.max(0.35, r.size.z * 1.35);
+      const w = FX.blobSize(r.size.x), d = FX.blobSize(r.size.z);
       p.set(r.pos.x, r.pos.y + 0.03, r.pos.z); s.set(w, 1, d);
       m.compose(p, r.q, s); im.setMatrixAt(i, m);
     });

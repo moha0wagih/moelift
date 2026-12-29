@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js?v=25';
 import { SWAY } from './materials.js?v=25';
+import { addAO, aoOnly } from './light.js?v=25';
 
 const SPECS = {
   tallpalm: { file: 'tallpalm', height: 6.6, xz: 1.55 },
@@ -26,6 +27,7 @@ export const CREDITS = [
 
 function swayMat(m, amt) {
   m.onBeforeCompile = sh => {
+    addAO(sh);
     sh.uniforms.uTime = SWAY.uTime;
     sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 swp = transformed;
@@ -46,7 +48,8 @@ function convert(src, name) {
   const m = new THREE.MeshStandardMaterial({ map: src.map || null, color: src.color ? src.color.clone() : 0xffffff, roughness: glass ? 0.12 : foliage ? 0.9 : /hilux|sedan/i.test(name) ? 0.55 : 0.8, metalness: 0 });
   if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
   if (foliage) { m.alphaTest = 0.45; m.side = THREE.DoubleSide; swayMat(m, 1); }
-  else if (glass) { m.transparent = true; m.opacity = 0.55; m.depthWrite = false; }
+  else aoOnly(m);
+  if (glass) { m.transparent = true; m.opacity = 0.55; m.depthWrite = false; }
   if (src.side === THREE.DoubleSide && (foliage || glass)) m.side = THREE.DoubleSide;
   if (src.emissiveMap) { m.emissiveMap = src.emissiveMap; m.emissive = new THREE.Color(0xffffff); }
   return m;

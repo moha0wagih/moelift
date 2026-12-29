@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { getTexture, getNormal, getWear, metersPerRepeat, isNoTile } from './textures.js?v=25';
+import { addAO, aoOnly } from './light.js?v=25';
 
 const cache = new Map();
 // roughness for surfaces that have no scanned map
 const ROUGH = { glass: 0.12, screen: 0.2, chrome: 0.18, brass: 0.75, gunmetal: 0.8, polymer: 0.85, plastic: 0.75, paint: 0.6, water: 0.08, watermelon: 0.4, orange: 0.55, marble: 0.75, tiles: 0.85, dates: 0.5 };
+const METAL = { chrome: 1, brass: 0.9, gunmetal: 0.65, metal: 0.12 };
 // how strongly the wear map (scratches, dust, scuffs) shows on each kind of surface
 const WEAR = { metal: 1, paint: 0.8, plastic: 0.55, wood: 0.8, door: 0.7, tiles: 1, marble: 0.7, cobble: 0.8, sandflag: 0.8, concrete: 1, plaster: 0.8, coral: 0.6, mud: 0.6, fabric: 0.3, carpet: 0.45, sadu: 0.35, burlap: 0.3, brass: 0.7, gunmetal: 0.6, rubber: 0.8, clay: 0.7, paper: 0.7, lattice: 0.5, tent: 0.5, leather: 0.6 };
 
@@ -12,10 +14,10 @@ export function mat(tex, color = 0xffffff, opts = {}) {
   if (cache.has(k)) return cache.get(k);
   const c = new THREE.Color(color); const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
   if (!opts.emissive) c.lerp(new THREE.Color(l, l, l), 0.22);   // HD: muted, natural tints
-  const m = new THREE.MeshStandardMaterial({ map: getTexture(tex), color: c, vertexColors: !!opts.vc, roughness: ROUGH[tex] ?? 1, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ map: getTexture(tex), color: c, vertexColors: !!opts.vc, roughness: ROUGH[tex] ?? 1, metalness: METAL[tex] ?? 0 });
   if (opts.alpha) { m.alphaTest = opts.alpha; m.side = THREE.DoubleSide; m.map.wrapS = m.map.wrapT = THREE.ClampToEdgeWrapping; }
   if (opts.sway) { m.roughness = 0.85; addSway(m, opts.sway); }
-  else if (!opts.alpha) addPBR(m, tex);
+  else if (!opts.alpha) addPBR(m, tex); else aoOnly(m);
   if (opts.emissive) { m.emissive = new THREE.Color(opts.emissive); m.emissiveIntensity = opts.emissiveIntensity || 1; }
   if (opts.side) m.side = opts.side;
   cache.set(k, m); LIVE.add(m);
@@ -85,6 +87,7 @@ function addPBR(m, tex) {
       #endif`)
       .replace('#include <roughnessmap_fragment>', PBR_ROUGH)
       .replace('#include <normal_fragment_maps>', PBR_NORMAL);
+    addAO(sh);
   };
   m.customProgramCacheKey = () => nt ? 'pbrN' : 'pbr';
 }
@@ -119,7 +122,7 @@ export function groundMat() {
   const dirt = getTexture('dirt'), gravel = getTexture('gravel');
   const kd = metersPerRepeat('sand') / metersPerRepeat('dirt'), kg = metersPerRepeat('sand') / metersPerRepeat('gravel');
   m.onBeforeCompile = sh => {
-    sh.uniforms.tDirt = { value: dirt }; sh.uniforms.tGravel = { value: gravel }; sh.uniforms.nDirt = { value: nDirt };
+    addAO(sh); sh.uniforms.tDirt = { value: dirt }; sh.uniforms.tGravel = { value: gravel }; sh.uniforms.nDirt = { value: nDirt };
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', `
       uniform sampler2D tDirt, tGravel, nDirt; vec4 gPack;
       float gH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -154,7 +157,7 @@ export function groundMat() {
 }
 function addSway(m, amt) {
   m.onBeforeCompile = sh => {
-    sh.uniforms.uTime = SWAY.uTime;
+    addAO(sh); sh.uniforms.uTime = SWAY.uTime;
     sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 swp = transformed;
       #ifdef USE_INSTANCING

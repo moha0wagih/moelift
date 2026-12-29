@@ -10,6 +10,7 @@ import { mat } from './materials.js?v=25';
 import { Life, dayState } from './life.js?v=25';
 import { tickBots, botName } from './bots.js?v=25';
 import { FX } from './fx.js?v=25';
+import { Env, bakeAO, AO } from './light.js?v=25';
 import { rifle } from './organic.js?v=25';
 import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=25';
 import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=25';
@@ -57,7 +58,7 @@ const sun = new THREE.DirectionalLight(0xffc488, 2.3); sun.castShadow = true;
 sun.shadow.camera.left = -45; sun.shadow.camera.right = 45; sun.shadow.camera.top = 45; sun.shadow.camera.bottom = -45;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 220; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
-const hd = NO_GL ? null : new FX(renderer, scene, camera);
+const hd = NO_GL ? null : new FX(renderer, scene, camera), env = NO_GL ? null : new Env(renderer, scene);
 const pLights = []; for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffd0a0, 0, 11, 1.6); l.visible = false; scene.add(l); pLights.push(l); }
 // sky dome
 const skyGeo = new THREE.SphereGeometry(380, 24, 12);
@@ -85,7 +86,8 @@ function applyQuality() {
   const ms = q === 'high' ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   renderer.setSize(innerWidth, innerHeight, false);
-  sun.shadow.radius = q === 'high' ? 3 : 2;
+  sun.shadow.radius = q === 'high' ? 3.5 : 2.5;
+  if (env) { env.on = q !== 'low'; env.last = -1; env.first = true; } AO.uAoK.value = q === 'low' ? 0 : 1;
   if (hd) hd.setQuality(q, innerWidth, innerHeight);
   // force material recompile for shadow toggle
   scene.traverse(o => { if (o.material) { const ms2 = Array.isArray(o.material) ? o.material : [o.material]; ms2.forEach(m => m.needsUpdate = true); } });
@@ -101,7 +103,7 @@ function loadWorld(key) {
   for (const p of propObjs) if (p.obj) scene.remove(p.obj);
   for (const m of instMeshes) scene.remove(m);
   propObjs = []; targets.length = 0; instMeshes.length = 0;
-  world = buildMap(key); worldKey = key;
+  world = buildMap(key); worldKey = key; if (!NO_GL) bakeAO(world);
   scene.add(world.group);
   const e = world.env;
   scene.fog = new THREE.Fog(e.fog[0], e.fog[1], e.fog[2]);
@@ -139,7 +141,7 @@ function applyDay(ds) {
   sun.color.setHex(ds.sun); sun.intensity = ds.si;
   const el = THREE.MathUtils.degToRad(ds.el), az = THREE.MathUtils.degToRad(ds.az);
   sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).normalize();
-  hemi.color.setHex(ds.hs); hemi.groundColor.setHex(ds.hg); hemi.intensity = ds.hi;
+  hemi.color.setHex(ds.hs); hemi.groundColor.setHex(ds.hg); hemi.intensity = ds.hi * (env && env.active ? 0.3 : 1); if (env) env.update(ds);
   renderer.toneMappingExposure = ds.ex;
   sunDisc.material.color.setHex(ds.stars > 0.4 ? 0xe8eeff : 0xffe6b0); sunDisc.scale.setScalar(ds.stars > 0.4 ? 0.6 : 1);
   for (const m of lampMats) m.emissiveIntensity = m.userData.baseEI * (0.25 + 1.5 * ds.lamps);
@@ -702,7 +704,7 @@ function setRemoteProp(r, prop) {
   if (r.model) r.group.remove(r.model);
   r.model = makeProp(prop); r.model.traverse(o => { o.userData.root = r.model; }); r.model.userData.kind = 'player'; r.model.userData.pid = r.id;
   r.group.add(r.model); r.prop = prop;
-  if (hd) { if (!r.blob) { r.blob = hd.makeBlob(1, 1); r.group.add(r.blob); } const sz = propSize(prop); r.blob.scale.set(Math.max(0.35, sz.x * 1.35), 1, Math.max(0.35, sz.z * 1.35)); r.blob.position.y = 0.03; }
+  if (hd) { if (!r.blob) { r.blob = hd.makeBlob(1, 1); r.group.add(r.blob); } const sz = propSize(prop); r.blob.scale.set(FX.blobSize(sz.x), 1, FX.blobSize(sz.z)); r.blob.position.y = 0.03; }
   if (r.tag) r.tag.position.y = propSize(prop).y + 0.6;
 }
 function onSnap(m) {
@@ -1063,7 +1065,7 @@ function updateMe(dt) {
     const q = propQuat(me.locked ? me.propYaw : me.yaw);
     const s = propSize(me.prop), f = footprint(s, q);
     if (me.mesh) { me.mesh.quaternion.copy(q); me.mesh.position.set(b.pos.x - f.cx, b.pos.y - f.y0, b.pos.z - f.cz); }
-    if (meBlob) { meBlob.visible = !!me.mesh; meBlob.position.set(b.pos.x, b.pos.y + 0.03, b.pos.z); meBlob.scale.set(Math.max(0.35, b.hw * 2.7), 1, Math.max(0.35, b.hd * 2.7)); }
+    if (meBlob) { meBlob.visible = !!me.mesh; meBlob.position.set(b.pos.x, b.pos.y + 0.03, b.pos.z); meBlob.scale.set(FX.blobSize(b.hw * 2), 1, FX.blobSize(b.hd * 2)); }
     const target = tmpV.set(b.pos.x, b.pos.y + Math.max(0.6, b.h * 0.9), b.pos.z);
     const dist = Math.min(9, Math.max(2.6, 1.6 + Math.max(s.x, s.y, s.z) * 1.4));
     const dir = new THREE.Vector3(Math.sin(me.yaw) * Math.cos(me.pitch), -Math.sin(me.pitch), Math.cos(me.yaw) * Math.cos(me.pitch));
@@ -1250,7 +1252,7 @@ function menuCam(dt) {
 }
 
 // ---------------- main loop ----------------
-let last = performance.now(), fpsAcc = 0, fpsN = 0, menuClock = 40, curDay = dayState(0.7);
+let frameN = 0, last = performance.now(), fpsAcc = 0, fpsN = 0, menuClock = 40, curDay = dayState(0.7);
 function frame(now) {
   requestAnimationFrame(frame);
   const realDt = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, realDt); last = now;
@@ -1273,7 +1275,9 @@ function frame(now) {
   updateFx(dt);
   // shadow camera follows the view
   const focus = mode === 'game' ? me.body.pos : camera.position;
-  sun.target.position.set(focus.x, 0, focus.z);
+  // whole-metre steps keep shadow edges still; phones refresh shadows every other frame
+  sun.target.position.set(Math.round(focus.x / 2) * 2, 0, Math.round(focus.z / 2) * 2);
+  renderer.shadowMap.autoUpdate = settings.quality === 'high'; if ((frameN++ & 1) === 0) renderer.shadowMap.needsUpdate = true;
   sun.position.copy(sun.target.position).addScaledVector(sunDir, 110);
   sky.position.copy(camera.position); sunDisc.position.copy(camera.position).addScaledVector(sunDir, 360); sunDisc.lookAt(camera.position);
   SWAY.uTime.value = performance.now() / 1000;
@@ -1287,7 +1291,7 @@ addEventListener('pagehide', () => { if (net) net.close(); });
   if (NO_GL) setTimeout(() => { $('menuMsg').textContent = 'هذا الجهاز أو المتصفح ما يدعم الرسوم ثلاثية الأبعاد، جرّب من جوال أو متصفح ثاني'; }, 200);
   $('fps').classList.toggle('hidden', !settings.fps);
   A.setVolume(settings.vol);
-  await loadTextureManifest(); await Promise.all([loadHumans(), loadModels()]); buildViewGun(); { const c = document.getElementById('credits'); if (c) c.innerHTML = '3D models from Sketchfab (CC BY 4.0): ' + CREDITS.map(([n, a]) => `${n} by ${a}`).join(' · ') + '<br>Textures: Poly Haven (CC0) and ChatGPT · Music & ambience: Pixabay / Freesound'; } await A.loadMusic(); A.setMusicVolume(settings.music ?? 0.5);
+  await loadTextureManifest(); await Promise.all([loadHumans(), loadModels(), env && env.load()]); buildViewGun(); { const c = document.getElementById('credits'); if (c) c.innerHTML = '3D models from Sketchfab (CC BY 4.0): ' + CREDITS.map(([n, a]) => `${n} by ${a}`).join(' · ') + '<br>Textures: Poly Haven (CC0) and ChatGPT · Music & ambience: Pixabay / Freesound'; } await A.loadMusic(); A.setMusicVolume(settings.music ?? 0.5);
   applyQuality();
   loadWorld('balad');
   requestAnimationFrame(frame);
