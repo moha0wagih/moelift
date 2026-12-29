@@ -40,6 +40,7 @@ export function bakeAO(world) {
       }
     }
   }
+  world.enclosed = (x, y, z) => { const i = Math.floor((x - x0) / cx), k = Math.floor((z - z0) / cz); return i >= 0 && k >= 0 && i < nx && k < nz && y < roof[k * nx + i] ? 1 : 0; };
   // open sky above? blurred sideways so daylight reaches in through doors
   const out = new Uint8Array(nx * ny * nz * 2), a = new Float32Array(nx * nz), b = new Float32Array(nx * nz), R = 4;
   for (let j = 0; j < ny; j++) {

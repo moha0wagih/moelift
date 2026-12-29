@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { getTexture, getNormal, getWear, getScreen, metersPerRepeat, isNoTile } from './textures.js?v=25';
-import { addAO, aoOnly } from './light.js?v=25';
+import { getTexture, getNormal, getWear, getScreen, metersPerRepeat, isNoTile } from './textures.js?v=26';
+import { addAO, aoOnly } from './light.js?v=26';
 
 const cache = new Map();
 // roughness for surfaces that have no scanned map

@@ -2,13 +2,13 @@
 // clouds, floating dust / fireflies and night lamp lights. All of it scales with the
 // quality setting so phones stay smooth.
 import * as THREE from 'three';
-import { AO } from './light.js?v=25';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=25';
-import { EffectComposer } from '../lib/postprocessing/EffectComposer.js?v=25';
-import { RenderPass } from '../lib/postprocessing/RenderPass.js?v=25';
-import { ShaderPass } from '../lib/postprocessing/ShaderPass.js?v=25';
-import { UnrealBloomPass } from '../lib/postprocessing/UnrealBloomPass.js?v=25';
-import { OutputPass } from '../lib/postprocessing/OutputPass.js?v=25';
+import { AO } from './light.js?v=26';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=26';
+import { EffectComposer } from '../lib/postprocessing/EffectComposer.js?v=26';
+import { RenderPass } from '../lib/postprocessing/RenderPass.js?v=26';
+import { ShaderPass } from '../lib/postprocessing/ShaderPass.js?v=26';
+import { UnrealBloomPass } from '../lib/postprocessing/UnrealBloomPass.js?v=26';
+import { OutputPass } from '../lib/postprocessing/OutputPass.js?v=26';
 
 // ---------- colour grade ----------
 const GradeShader = {

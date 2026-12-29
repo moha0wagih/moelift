@@ -1,7 +1,7 @@
 // Host-side bots. They live inside the host's game state exactly like remote players:
 // the host writes their state into H.states, so every client just sees them as players.
 import * as THREE from 'three';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=25';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=26';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const BOT_NAMES = ['بوت سعد', 'بوت نايف', 'بوت ماجد', 'بوت تركي', 'بوت راكان', 'بوت مشعل'];
@@ -176,7 +176,7 @@ function tickHunter(b, dt, ctx) {
       const r = near[Math.floor(Math.random() * near.length)];
       if (r) {
         tgt.set(r.pos.x, r.pos.y + Math.min(1, ctx.propSize(r.id).y * 0.5), r.pos.z);
-        if (los(world, eye, tgt)) { b.yaw = Math.atan2(-(tgt.x - eye.x), -(tgt.z - eye.z)); ctx.shot(b.id, [eye.x, eye.y - 0.2, eye.z], [tgt.x, tgt.y, tgt.z], { kind: 'prop' }); }
+        if (los(world, eye, tgt)) { b.yaw = Math.atan2(-(tgt.x - eye.x), -(tgt.z - eye.z)); ctx.shot(b.id, [eye.x, eye.y - 0.2, eye.z], [tgt.x, tgt.y, tgt.z], { kind: 'prop', mt: ctx.hitSound(r.id) }); }
       }
     }
   }

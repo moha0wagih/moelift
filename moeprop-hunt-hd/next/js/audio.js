@@ -1,9 +1,50 @@
-// Small synthesized sound effects (no files to load).
+// Recorded effects (footsteps, impacts, taunts, shots: CC0) placed in 3D around the listener, plus a few small interface tones.
 let ctx = null, master = null;
 export let volume = 0.7;
 export function initAudio() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
-  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination); } catch (e) { ctx = null; }
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhone: keep sound on with the silent switch
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 6; lim.attack.value = 0.002; lim.release.value = 0.12; lim.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = volume; master.connect(lim);
+    mBus = ctx.createGain(); mBus.gain.value = 1; mBus.connect(lim);
+    // a short room tail, fed only while you are indoors
+    const len = Math.floor(ctx.sampleRate * 0.45), ir = ctx.createBuffer(1, len, ctx.sampleRate), d = ir.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+    const cv = ctx.createConvolver(); cv.buffer = ir; room = ctx.createGain(); room.gain.value = 0; room.connect(cv); cv.connect(master);
+    loadSfx();
+  } catch (e) { ctx = null; }
+}
+let mBus = null, room = null, sfx = null, sIdx = null, indoors = 0;
+async function loadSfx() {
+  try {
+    const [j, b] = await Promise.all([fetch('audio/sfx.json').then(r => r.json()), fetch('audio/sfx.mp3').then(r => r.arrayBuffer())]);
+    ctx.decodeAudioData(b, buf => { sfx = buf; sIdx = j; }, () => {});
+  } catch (e) { /* the synthesized versions below still play */ }
+}
+// where the ears are: camera position and facing; roof 0..1 = how enclosed the spot is
+export function listener(p, f, roof) {
+  if (!ctx) return; const L = ctx.listener;
+  if (L.positionX) { L.positionX.value = p.x; L.positionY.value = p.y; L.positionZ.value = p.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
+  else { L.setPosition(p.x, p.y, p.z); L.setOrientation(f.x, f.y, f.z, 0, 1, 0); }
+  indoors += (roof - indoors) * 0.06; room.gain.value = indoors * 0.3;
+}
+let voices = 0;
+// o: {pos:[x,y,z] or none for "in your own hands", gain, rate, wall: something solid in between, i: variation}
+export function sample(name, o = {}) {
+  if (!ctx || !sfx || !sIdx[name] || voices > 26) return false;
+  const v = sIdx[name], [at, len] = v[o.i === undefined ? Math.floor(Math.random() * v.length) : o.i % v.length];
+  const s = ctx.createBufferSource(); s.buffer = sfx; s.playbackRate.value = o.rate || 1;
+  const g = ctx.createGain(); g.gain.value = (o.gain ?? 1) * (o.wall ? 0.6 : 1); let n = g; s.connect(g);
+  if (o.wall) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 850; n.connect(f); n = f; } // muffled through walls
+  if (o.pos) {
+    const p = ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = o.ref || 3; p.rolloffFactor = 1.3; p.maxDistance = 80;
+    if (p.positionX) { p.positionX.value = o.pos[0]; p.positionY.value = o.pos[1]; p.positionZ.value = o.pos[2]; } else p.setPosition(...o.pos);
+    n.connect(p); n = p;
+  }
+  n.connect(master); if (indoors > 0.2) n.connect(room);
+  voices++; s.onended = () => { voices--; n.disconnect(); }; s.start(ctx.currentTime, at, len + 0.05); return true;
 }
 export function setVolume(v) { volume = v; if (master) master.gain.value = v; }
 
@@ -31,6 +72,11 @@ function noise(dur, gain, dest, filt = 1800, delay = 0) {
 export const TAUNT_COUNT = 6;
 export function play(name, opt = {}) {
   if (!ctx) return;
+  const r = 0.94 + Math.random() * 0.12;
+  if (name === 'shot' && sample('shot', { ...opt, gain: (opt.gain ?? 1) * (opt.pos ? 1.1 : 0.6), rate: r, ref: 8 })) return;
+  if (name === 'taunt' && sample('taunt', { ...opt, i: opt.k || 0, ref: 5 })) return;
+  if (name === 'hurt' && sample('punch', { gain: 0.8, rate: r })) return;
+  if (name === 'jump' && sample('carpet', { gain: 0.35, rate: 1.25 })) return;
   const dest = out(opt.gain ?? 1, opt.pan ?? 0);
   switch (name) {
     case 'shot': noise(0.12, 0.5, dest, 2500); tone('square', 220, 60, 0.12, 0.25, dest); break;
@@ -94,33 +140,30 @@ export function ambience(dt, o) { // o: {day:0..1, night:0..1, map, on}
   }
 }
 
-// ---------- music: real recorded tracks listed in audio/manifest.json ----------
-const music = { el: null, cur: null, files: {}, amb: {}, vol: 0.5, want: null, aEl: null, aCur: null };
+// ---------- music and recorded ambience (audio/manifest.json) ----------
+// Everything runs through gain nodes: iPhones ignore the volume of a plain audio element.
+const music = { files: {}, amb: {}, vol: 0.5 }, chans = { m: null, a: null };
 export async function loadMusic() {
-  try { const r = await fetch('audio/manifest.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); music.files = j.tracks || {}; music.amb = j.ambience || {}; } } catch (e) {}
+  try { const r = await fetch('audio/manifest.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); music.files = j.tracks || {}; music.amb = j.ambience || {}; music.lvl = j.level || {}; } } catch (e) {}
 }
-export function setMusicVolume(v) { music.vol = v; if (music.el) music.el.volume = v; }
-export function playMusic(slot) {
-  music.want = slot;
-  const file = music.files[slot];
-  if (music.cur === file) return;
-  if (music.retry && performance.now() < music.retry) return;
-  const old = music.el;
-  if (old) { const fade = setInterval(() => { old.volume = Math.max(0, old.volume - 0.05); if (old.volume <= 0) { clearInterval(fade); old.pause(); } }, 60); }
-  music.el = null; music.cur = file || null;
+export function setMusicVolume(v) { music.vol = v; }
+function channel(slot, file, target, bus) {
+  if (!ctx) return; let c = chans[slot];
+  if (c && c.file !== file) { const o = c; o.g.gain.setTargetAtTime(0, ctx.currentTime, 0.5); setTimeout(() => { o.el.pause(); o.g.disconnect(); }, 2500); c = chans[slot] = null; }
   if (!file) return;
-  const el = new Audio('audio/' + file); el.loop = true; el.volume = 0;
-  el.play().then(() => { music.retry = 0; const up = setInterval(() => { el.volume = Math.min(music.vol, el.volume + 0.03); if (el.volume >= music.vol) clearInterval(up); }, 80); }).catch(() => { if (music.el === el) { music.el = null; music.cur = null; music.retry = performance.now() + 1200; } });
-  music.el = el;
-}
-
-// recorded ambience bed per map (souk / desert wind / courtyard), follows the sound-effects volume
-export function playAmbience(map, on, night) {
-  const file = on ? music.amb[map] : null;
-  if (music.aCur !== file && !(music.aRetry && performance.now() < music.aRetry)) {
-    const old = music.aEl; if (old) { const f = setInterval(() => { old.volume = Math.max(0, old.volume - 0.04); if (old.volume <= 0) { clearInterval(f); old.pause(); } }, 60); }
-    music.aEl = null; music.aCur = file;
-    if (file) { const el = new Audio('audio/' + file); el.loop = true; el.volume = 0; el.play().catch(() => { if (music.aEl === el) { music.aEl = null; music.aCur = null; music.aRetry = performance.now() + 1200; } }); music.aEl = el; }
+  if (!c) {
+    const el = new Audio('audio/' + file); el.loop = true; el.preload = 'auto';
+    const src = ctx.createMediaElementSource(el), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 20000; g.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect(bus); c = chans[slot] = { file, el, g, f, retry: 0 };
   }
-  if (music.aEl) { const target = Math.min(1, volume) * (night ? 0.18 : 0.38); music.aEl.volume += (target - music.aEl.volume) * 0.03; }
+  if (c.el.paused && performance.now() > c.retry) { c.retry = performance.now() + 1200; c.el.play().catch(() => {}); }
+  c.g.gain.setTargetAtTime(target, ctx.currentTime, 0.6);
+  return c;
+}
+// quieter during a round, so steps and taunts stay on top of it
+export function playMusic(slot) { channel('m', music.files[slot], music.vol * (slot === 'menu' ? 1 : 0.38), mBus); }
+// indoors the same recording turns into the dull hum of outside heard through walls: the room's own noise
+export function playAmbience(map, on, night) {
+  const c = channel('a', on ? music.amb[map] : null, (night ? 0.16 : 0.27) * ((music.lvl && music.lvl[map]) || 1) * (1 - 0.25 * indoors), master);
+  if (c) c.f.frequency.value = 20000 * Math.pow(0.028, indoors);
 }

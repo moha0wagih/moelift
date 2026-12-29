@@ -1,11 +1,11 @@
 // Disguise props. Every map has its own set; no prop is shared between maps.
 // Each prop is built from simple low-poly primitives, merged per material.
 import * as THREE from 'three';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=25';
-import { mat, boxGeo, scaleUV, unifyGeos } from './materials.js?v=25';
-import { metersPerRepeat } from './textures.js?v=25';
-import { palm, pottedPalm, acacia, bush, pickupTruck, toyCar, frondGeo } from './organic.js?v=25';
-import { hasModel, modelParts } from './models.js?v=25';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js?v=26';
+import { mat, boxGeo, scaleUV, unifyGeos } from './materials.js?v=26';
+import { metersPerRepeat } from './textures.js?v=26';
+import { palm, pottedPalm, acacia, bush, pickupTruck, toyCar, frondGeo } from './organic.js?v=26';
+import { hasModel, modelParts } from './models.js?v=26';
 const M = (name, fb, fn) => B => hasModel(name) ? fn(B) : fb(B);
 const shift = (parts, x, y, z, s = 1) => parts.map(p => ({ ...p, geo: p.geo.clone().scale(s, s, s).translate(x, y, z) }));
 
@@ -312,7 +312,10 @@ export function makeProp(id) {
     inner.position.set(-c.x, -box.min.y, -c.z);
     wrap.add(inner);
     const size = box.getSize(new THREE.Vector3());
-    proto = { group: wrap, size };
+    // the material that makes up most of it decides how it sounds when shot
+    let big = 0, tex = 'wood';
+    for (const p of B.parts.values()) { let v = 0; for (const q of p.geos) { q.computeBoundingBox(); const e = q.boundingBox.getSize(new THREE.Vector3()); v += (e.x + 0.02) * (e.y + 0.02) * (e.z + 0.02); } if (v > big) { big = v; tex = p.tex || 'metal'; } }
+    proto = { group: wrap, size, tex };
     protoCache.set(id, proto);
   }
   const clone = proto.group.clone(true);
@@ -320,4 +323,5 @@ export function makeProp(id) {
   clone.userData.size = proto.size.clone();
   return clone;
 }
+export function propTex(id) { if (!protoCache.has(id)) makeProp(id); return protoCache.get(id).tex; }
 export function propSize(id) { if (!protoCache.has(id)) makeProp(id); return protoCache.get(id).size.clone(); }

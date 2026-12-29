@@ -1,20 +1,20 @@
 // MoeProp Hunt  ·  Designed by Mohammed Wagih
 import * as THREE from 'three';
-import { MAPS, buildMap } from './maps.js?v=25';
-import { makeProp, PROPS, MAP_PROPS, propSize, PROP_COUNT } from './props.js?v=25';
-import { moveBody, rayWorld, bodyFree } from './physics.js?v=25';
-import { Net } from './net.js?v=25';
-import * as A from './audio.js?v=25';
-import { loadTextureManifest } from './textures.js?v=25';
-import { mat } from './materials.js?v=25';
-import { Life, dayState } from './life.js?v=25';
-import { tickBots, botName } from './bots.js?v=25';
-import { FX } from './fx.js?v=25';
-import { Env, bakeAO, AO } from './light.js?v=25';
-import { rifle } from './organic.js?v=25';
-import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=25';
-import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=25';
-import { SWAY, setDetail, cloneMat } from './materials.js?v=25';
+import { MAPS, buildMap } from './maps.js?v=26';
+import { makeProp, PROPS, MAP_PROPS, propSize, propTex, PROP_COUNT } from './props.js?v=26';
+import { moveBody, rayWorld, bodyFree } from './physics.js?v=26';
+import { Net } from './net.js?v=26';
+import * as A from './audio.js?v=26';
+import { loadTextureManifest } from './textures.js?v=26';
+import { mat } from './materials.js?v=26';
+import { Life, dayState } from './life.js?v=26';
+import { tickBots, botName } from './bots.js?v=26';
+import { FX } from './fx.js?v=26';
+import { Env, bakeAO, AO } from './light.js?v=26';
+import { rifle } from './organic.js?v=26';
+import { loadModels, hasModel, modelGroup, CREDITS } from './models.js?v=26';
+import { makeHunterBody, loadHumans, hasHuman, makeRealHunter, realHunterPose } from './characters.js?v=26';
+import { SWAY, setDetail, cloneMat } from './materials.js?v=26';
 
 export const VERSION = 'v2.4 HD';
 const $ = id => document.getElementById(id);
@@ -77,10 +77,23 @@ function setSky(top, horizon, bottom) {
   skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
 }
 
+// keeps phones at 60: when frames run long the picture is drawn a little smaller, and it goes back if that did not help
+// (a phone in low-power mode is capped at 30 by the system, whatever we do)
+const gov = { k: 1, t: 0, n: 0, before: 0, done: false };
+function governor(ms) {
+  if (gov.done || !TOUCH || mode !== 'game' || R.phase === 'load' || ms > 250) return;
+  gov.t += ms; if (++gov.n < 120) return;
+  const avg = gov.t / gov.n; gov.t = gov.n = 0;
+  if (gov.before) { if (avg > gov.before * 0.93) { gov.k = Math.min(1, gov.k / 0.85); gov.done = true; setRes(); return; } gov.before = 0; }
+  if (avg > 18.5 && gov.k > 0.65) { gov.before = avg; gov.k *= 0.85; setRes(); }
+}
+function setRes() {
+  const q = settings.quality; renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'high' ? 1.5 : q === 'mid' ? 1.1 : 0.8) * gov.k);
+  renderer.setSize(innerWidth, innerHeight, false); if (hd) hd.resize(innerWidth, innerHeight);
+}
 function applyQuality() {
   const q = settings.quality; setDetail(q !== 'low');
-  const pr = Math.min(devicePixelRatio, q === 'high' ? 1.5 : q === 'mid' ? 1.1 : 0.8);
-  renderer.setPixelRatio(pr);
+  gov.k = 1; gov.t = gov.n = gov.before = 0; gov.done = false; setRes();
   renderer.shadowMap.enabled = q !== 'low';
   sun.castShadow = q !== 'low';
   const ms = q === 'high' ? 2048 : 1024;
@@ -543,7 +556,7 @@ function hostOnMsg(m, from) {
 }
 function hostShot(from, o, pt, h) {
   if (H.phase !== 'seek' || !H.alive[from]) return;
-  net.broadcast({ t: 'fx', id: from, o, pt });
+  net.broadcast({ t: 'fx', id: from, o, pt, mt: h && h.mt });
   if (h && h.kind === 'player' && H.alive[h.id]) {
     H.hp[h.id] -= DMG;
     if (H.hp[h.id] <= 0) { H.hp[h.id] = 0; H.alive[h.id] = false; addScore(from, 100); net.broadcast({ t: 'kill', killer: from, victim: h.id }); hostCheckEnd(); }
@@ -599,7 +612,7 @@ function hostTick(dt) {
   }
   if (H.phase === 'load') { H.loadT -= dt; if (H.loadT <= 0) hostLoaded(true); return; }
   if (H.phase === 'end') { H.endT -= dt; if (H.endT <= 0) { H.phase = 'lobby'; net.broadcast({ t: 'toLobby' }); hostLobby(); } return; }
-  if (world && worldKey === H.map) tickBots(dt, { H, world, propObjs, footprint, bodyFor, propSize, maxHpFor, defaultProp: DEFAULT_PROP[H.map], now: performance.now() / 1000, shot: hostShot, taunt: (id, p) => hostTaunt(id, p) });
+  if (world && worldKey === H.map) tickBots(dt, { H, world, propObjs, footprint, bodyFor, propSize, maxHpFor, defaultProp: DEFAULT_PROP[H.map], now: performance.now() / 1000, hitSound: id => HITS[propTex(id)] || 'hWood', shot: hostShot, taunt: (id, p) => hostTaunt(id, p) });
   H.tl -= dt;
   if (H.tl <= 0) {
     if (H.phase === 'hide') { H.phase = 'seek'; H.tl = H.round; net.broadcast({ t: 'phase', phase: 'seek' }); hostCheckEnd(); }
@@ -629,7 +642,7 @@ function clientOnMsg(m) {
     case 'count': if (mode === 'room') showCount(m.n); break;
     case 'loading': if (mode === 'game') $('loadingTxt').textContent = `ننتظر الباقين يدخلون (${m.n} من ${m.of})`; break;
     case 'phase': R.phase = m.phase; if (m.phase === 'hide') roundGo(m); if (m.phase === 'seek') { A.play('go'); centerMsg(me.team === 'hunter' ? 'يلا… صيد!' : 'الصيادين فتحوا عيونهم!'); } break;
-    case 'fx': if (m.id !== me.id && mode === 'game') { const a = new THREE.Vector3(...m.o), b = new THREE.Vector3(...m.pt); tracer(a, b); A.play('shot', spatial(a, 0.8)); } break;
+    case 'fx': if (m.id !== me.id && mode === 'game') { const a = new THREE.Vector3(...m.o), b = new THREE.Vector3(...m.pt); tracer(a, b); A.play('shot', spatial(a, 0.8)); if (HIT_SET.has(m.mt)) impact(m.mt, b, 0.9); } break;
     case 'kill': onKill(m); break;
     case 'decoy': onDecoy(m); break;
     case 'decoyGone': { const d = R.decoys.get(m.did); if (d) { poof(d.obj.position.clone().add(new THREE.Vector3(0, 0.3, 0))); removeProp(d); R.decoys.delete(m.did); } break; }
@@ -650,12 +663,46 @@ function tauntFlash(p) {
   el.innerHTML = '<i></i><b></b>';
   $('tauntDirs').appendChild(el); setTimeout(() => el.remove(), 1900);
 }
+// a sound at a point in the world: direction, distance and whether a wall muffles it
 function spatial(p, base = 1) {
-  const d = camera.position.distanceTo(p);
+  const dir = p.clone().sub(camera.position), d = dir.length(); dir.normalize();
+  const wall = !!world && d > 1.5 && rayWorld(world, camera.position, dir, d) < d - 0.7;
   const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-  const dir = p.clone().sub(camera.position).normalize();
-  return { gain: base / (1 + d / 12), pan: right.dot(dir) * 0.8 };
+  return { pos: [p.x, p.y, p.z], wall, gain: base, pan: right.dot(dir) * 0.8 };
 }
+// synthesized cues have no 3D position, so they get a plain distance fade
+function flat(p, base) { const s = spatial(p, base); return { gain: base / (1 + camera.position.distanceTo(p) / 12), pan: s.pan }; }
+
+// ---------- footsteps and impacts ----------
+const HIT_SET = new Set(['hWood', 'hMetal', 'hSoft', 'hGlass', 'hStone']);
+const FLOOR = { wood: 'wood', door: 'wood', lattice: 'wood', carpet: 'carpet', sadu: 'carpet', tent: 'carpet', fabric: 'carpet', burlap: 'carpet', sand: 'sand', dune: 'sand', dirt: 'sand', gravel: 'sand', earth: 'sand', mudflat: 'sand', hay: 'sand' };
+const HITS = { metal: 'hMetal', chrome: 'hMetal', gunmetal: 'hMetal', brass: 'hMetal', paint: 'hMetal', wood: 'hWood', door: 'hWood', lattice: 'hWood', trunk: 'hWood', bark: 'hWood', books: 'hWood', paper: 'hSoft', fabric: 'hSoft', burlap: 'hSoft', carpet: 'hSoft', sadu: 'hSoft', hay: 'hSoft', tent: 'hSoft', rubber: 'hSoft', plastic: 'hWood', polymer: 'hWood', glass: 'hGlass', screen: 'hGlass', clay: 'hGlass', marble: 'hStone', rock: 'hStone', concrete: 'hStone' };
+const surface = (x, y, z) => FLOOR[world.floorAt(x, y, z)] || 'stone';
+const lastP = new THREE.Vector3(), stepP = new THREE.Vector3(); let myStep = 0;
+function stepSound(x, y, z, gain, mine) {
+  const n = surface(x, y, z), rate = 0.93 + Math.random() * 0.14;
+  if (mine) A.sample(n, { gain, rate }); else { const o = spatial(stepP.set(x, y + 0.1, z), gain); A.sample(n, { pos: o.pos, wall: o.wall, gain, rate }); }
+}
+// one step per stride, driven by the distance really covered; everyone who moves can be heard
+function walkSounds(dt) {
+  const b = me.body;
+  if (me.alive && b.grounded) {
+    const v = Math.hypot(b.vel.x, b.vel.z);
+    if (v > 0.8) { myStep += v * dt; if (myStep > (v > 6 ? 2.5 : 1.9)) { myStep = 0; stepSound(b.pos.x, b.pos.y, b.pos.z, me.team === 'hunter' ? 0.3 : 0.2, true); } } else myStep = 1.2;
+  }
+  for (const r of R.remotes.values()) {
+    if (!r.alive || !r.buf.length) continue; const p = r.group.position;
+    if (!r.sp) { r.sp = p.clone(); r.sd = 0; continue; }
+    const dx = p.x - r.sp.x, dz = p.z - r.sp.z, dy = Math.abs(p.y - r.sp.y), d = Math.hypot(dx, dz); r.sp.copy(p);
+    if (d > 2) continue; // placed there by the game, not walked
+    if (d < 0.004) { r.sd = Math.max(r.sd, 1.2); continue; }
+    r.sd += d; const v = d / Math.max(dt, 0.001);
+    if (r.sd > (v > 6 ? 2.5 : 1.9) && v > 0.8 && dy < d) { r.sd = 0; if (p.distanceTo(camera.position) < 34) stepSound(p.x, p.y, p.z, r.team === 'hunter' ? 1.0 : 0.75); }
+  }
+  // townspeople close by, softer than any player
+  for (const n of life.npcs) if (!n.stand && n.m.position.distanceToSquared(camera.position) < 100) { const s = Math.floor(R.clock * 5.2 * n.sp / Math.PI); if (n.st !== s) { if (n.st !== undefined) stepSound(n.m.position.x, n.m.position.y, n.m.position.z, 0.22); n.st = s; } }
+}
+function impact(mt, p, gain, near) { const o = p ? spatial(p, gain) : { gain }; A.sample(mt, { pos: o.pos, wall: o.wall, gain, ref: near ? 6 : 4, rate: 0.95 + Math.random() * 0.1 }); }
 
 // ---------------- round lifecycle ----------------
 function startRound(m) {
@@ -1006,8 +1053,8 @@ function fire() {
     const h = hits[0], r = resolveHit(h);
     dist = h.distance;
     if (r && r.kind === 'player') hit = { kind: 'player', id: r.id };
-    else if (r && r.kind === 'decoy') hit = { kind: 'decoy', id: r.id };
-    else if (r) hit = { kind: 'prop' }; // real props and townspeople both cost the hunter health
+    else if (r && r.kind === 'decoy') hit = { kind: 'decoy', id: r.id, mt: HITS[propTex(h.object.userData.root.userData.propId)] || 'hWood' };
+    else if (r) hit = { kind: 'prop', mt: r.rec ? HITS[propTex(r.rec.id)] || 'hWood' : 'hSoft' }; // real props and townspeople both cost the hunter health
   }
   const pt = o.clone().addScaledVector(d, Math.min(dist, 90));
   const muzzle = new THREE.Vector3(0.24, -0.2, -0.9).applyMatrix4(camera.matrixWorld);
@@ -1015,7 +1062,7 @@ function fire() {
   A.play('shot'); flash.intensity = 6; me.pitch += 0.012; kick = 1;
   const hm = $('hitmark');
   if (hit.kind === 'player') { A.play('hit'); hm.classList.remove('bad'); hm.classList.add('on'); setTimeout(() => hm.classList.remove('on'), 120); }
-  else if (hit.kind === 'prop' || hit.kind === 'decoy') { A.play('wrong'); hm.classList.add('bad', 'on'); setTimeout(() => hm.classList.remove('on'), 120); }
+  else if (hit.kind === 'prop' || hit.kind === 'decoy') { impact(hit.mt, pt, 1.2, true); A.play('wrong', { gain: 0.55 }); hm.classList.add('bad', 'on'); setTimeout(() => hm.classList.remove('on'), 120); }
   if (R.phase === 'seek') net.sendToHost({ t: 'shot', o: [muzzle.x, muzzle.y, muzzle.z], pt: [pt.x, pt.y, pt.z], hit });
 }
 let kick = 0;
@@ -1171,7 +1218,7 @@ function updateStill(dt) {
     setGlow(r.model, l);
     if (l >= 3 && !r.beam) { r.beam = makeBeam(); r.group.add(r.beam); }
     if (r.beam) r.beam.visible = l >= 3;
-    if (l >= 3 && ping && me.alive && me.team === 'hunter') { tauntFlash(r.group.position); A.play('beep', spatial(r.group.position, 1.2)); }
+    if (l >= 3 && ping && me.alive && me.team === 'hunter') { tauntFlash(r.group.position); A.play('beep', flat(r.group.position, 1.2)); }
   }
   const mine = me.team === 'hider' && me.alive && R.phase === 'seek' ? R.xl[me.id] : null;
   if (me.mesh && me.team === 'hider') { const l = mine ? mine[0] : 0; if (l) shakeModel(me.mesh, l, t, baseP.copy(me.mesh.position)); setGlow(me.mesh, l); }
@@ -1257,7 +1304,7 @@ let frameN = 0, last = performance.now(), fpsAcc = 0, fpsN = 0, menuClock = 40, 
 function frame(now) {
   requestAnimationFrame(frame);
   const realDt = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, realDt); last = now;
-  hurtT = Math.max(0, hurtT - dt);
+  hurtT = Math.max(0, hurtT - dt); governor(realDt * 1000);
   if (H) hostTick(realDt);
   // shared round clock drives the day cycle and the townspeople
   let dayT;
@@ -1268,10 +1315,11 @@ function frame(now) {
   if (window.__dayT != null) dayT = window.__dayT;
   curDay = dayState(dayT);
   if (world) { applyDay(curDay); life.update(dt, mode === 'game' ? R.clock : menuClock, curDay); }
+  { camera.getWorldDirection(fwd); A.listener(camera.position, fwd, mode === 'game' && world && world.enclosed ? world.enclosed(camera.position.x, camera.position.y, camera.position.z) : 0); }
   A.ambience(realDt, { on: !!world && mode === 'game', map: worldKey, day: curDay.stars < 0.2 ? 1 : 0, night: curDay.stars > 0.5 ? 1 : 0 });
   A.playMusic(mode === 'game' ? (curDay.stars > 0.5 ? 'night' : 'day') : 'menu');
   A.playAmbience(worldKey, !!world && mode === 'game', curDay.stars > 0.5);
-  if (mode === 'game' && world) { updateMe(dt); updateRemotes(dt); updateStill(dt); updateHud(); }
+  if (mode === 'game' && world) { updateMe(dt); updateRemotes(dt); updateStill(dt); updateHud(); walkSounds(dt); }
   else if (world) menuCam(dt);
   updateFx(dt);
   // shadow camera follows the view
@@ -1292,7 +1340,7 @@ addEventListener('pagehide', () => { if (net) net.close(); });
   if (NO_GL) setTimeout(() => { $('menuMsg').textContent = 'هذا الجهاز أو المتصفح ما يدعم الرسوم ثلاثية الأبعاد، جرّب من جوال أو متصفح ثاني'; }, 200);
   $('fps').classList.toggle('hidden', !settings.fps);
   A.setVolume(settings.vol);
-  await loadTextureManifest(); await Promise.all([loadHumans(), loadModels(), env && env.load()]); buildViewGun(); { const c = document.getElementById('credits'); if (c) c.innerHTML = '3D models from Sketchfab (CC BY 4.0): ' + CREDITS.map(([n, a]) => `${n} by ${a}`).join(' · ') + '<br>Textures: Poly Haven (CC0) and ChatGPT · Music & ambience: Pixabay / Freesound'; } await A.loadMusic(); A.setMusicVolume(settings.music ?? 0.5);
+  await loadTextureManifest(); await Promise.all([loadHumans(), loadModels(), env && env.load()]); buildViewGun(); { const c = document.getElementById('credits'); if (c) c.innerHTML = '3D models from Sketchfab (CC BY 4.0): ' + CREDITS.map(([n, a]) => `${n} by ${a}`).join(' · ') + '<br>Textures: Poly Haven (CC0) and ChatGPT · Sound effects: Kenney and OpenGameArt (CC0) · Music & ambience: Pixabay / Freesound · HDRIs: Poly Haven (CC0)'; } await A.loadMusic(); A.setMusicVolume(settings.music ?? 0.5);
   applyQuality();
   loadWorld('balad');
   requestAnimationFrame(frame);
