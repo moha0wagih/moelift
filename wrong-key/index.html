@@ -4421,7 +4421,7 @@ const post = (() => {
 /* Adaptive quality: sharpness first, steps down only when frames really drop. */
 const quality = {
   level: 0, ratios: isTouch ? [2, 1.6, 1.3, 1.1] : [2, 1.5, 1.2, 1], acc: 0, n: 0, fps: 60, settle: 1.5, onChange: null,
-  ratio() { return Math.min(devicePixelRatio || 1, this.ratios[this.level]); },
+  ratio() { const cap = Math.sqrt((isTouch ? 1.35e6 : 3.4e6) / (innerWidth * innerHeight || 1)); return Math.min(devicePixelRatio || 1, this.ratios[this.level], Math.max(.9, cap)); },
   tick(dt) {
     if (dt > .25) return;
     if (this.settle > 0) { this.settle -= dt; return; }
@@ -4610,7 +4610,7 @@ function buildEnv(horror) {
   return t;
 }
 
-const nextFrame = () => new Promise(r => setTimeout(r, 0));
+const nextFrame = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 async function buildWorld(kind, progress) {
   const horror = kind === 'horror', P = paint[kind], S = 1024;
   const g = new T.Group(), w = { kind, horror, g, lamps: [], flick: [] };
@@ -5515,8 +5515,9 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('fatal').classList.add('on'); });
 
 (async () => {
+  performance.mark('boot');
   try { await Promise.all([400, 700, 900].map(w => document.fonts.load(`${w} 40px Tajawal`, 'مفتاح 123'))); } catch (e) {}
-  initPaper(); resize(); mute(!!store.d.mute); await ensure(store.d.mode === 'normal' ? 'normal' : 'horror'); menu(); requestAnimationFrame(frame);
+  initPaper(); resize(); mute(!!store.d.mute); await ensure(store.d.mode === 'normal' ? 'normal' : 'horror'); menu(); requestAnimationFrame(frame); performance.measure('boot', 'boot');
   if (location.hash === '#test') window.K = { G, W: () => W, ring, look, lights, clock, quality, renderer, step, startFloor, tryLock, selectKey, tap, toPx, hitCat, caught, peek, finale, solved, store, FLOORS, makeStage, actors, scene, camera, cam, get lockObjs() { return lockObjs; }, snd, sig, menu, ensure, post, pressElev, lookBack, get roof() { return roof; } };
 })();
 
