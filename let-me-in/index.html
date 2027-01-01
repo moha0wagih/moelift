@@ -40,7 +40,7 @@ h1,h2,p{margin:0}h2{font:900 42px/1.15 Tajawal,sans-serif}.row{display:flex;gap:
 </style>
 <section class="screen" id="menu"><h1>LET<br>ME IN</h1><div><div class="modes"><button class="mode" id="mH">رعب</button><button class="mode" id="mN">عادي</button></div>
 <div class="foot"><input id="name" placeholder="اسمك" maxlength="14" autocomplete="off" aria-label="اسمك"><button class="btn i" id="howB" aria-label="طريقة اللعب"><svg viewBox="0 0 24 24" class="ic"><path d="M8 9c0-5.500 8-5.500 8 0 0 3-4 3-4 6M12 19h.01"/></svg></button><button class="btn i" id="achB" aria-label="الإنجازات"><svg viewBox="0 0 24 24" class="ic"><path d="M7 3h10v6a5 5 0 01-10 0zM7 5H3c0 4 2 6 4 6M17 5h4c0 4-2 6-4 6M12 14v4M8 21h8M9 21c0-2 1-3 3-3s3 1 3 3"/></svg></button><button class="btn i mute"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 5V4L8 9z"/><path class="w" d="M15.500 8.200v7.600a4.400 4.400 0 000-7.600z"/><path class="x" d="M15 9.400L16.400 8l2.300 2.300L21 8l1.400 1.400-2.300 2.300 2.300 2.300-1.400 1.400-2.300-2.300-2.300 2.300L15 14l2.300-2.300z"/></svg></button></div>
-<p class="small">الرعب فيه أنوار تومض وصوت عالي مفاجئ</p><p class="small ltr">Designed by Mohammed Wagih · v1.0</p></div></section>
+<p class="small">الرعب فيه أنوار تومض وصوت عالي مفاجئ</p><p class="small ltr">Designed by Mohammed Wagih · v2.1</p></div></section>
 <style>
 #shifts{flex-direction:column;align-items:center;gap:16px}.top{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:640px}
 #grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:640px;margin:auto 0}@media(min-width:620px){#grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -50,7 +50,7 @@ h1,h2,p{margin:0}h2{font:900 42px/1.15 Tajawal,sans-serif}.row{display:flex;gap:
 @media(max-height:480px){.sh{min-height:78px;padding:8px}.sh b{font-size:30px}#grid{grid-template-columns:repeat(4,1fr)}}
 </style>
 <section class="screen scrim" id="shifts"><div class="top"><h2 id="shT"></h2><button class="btn" id="shB">رجوع</button></div><div id="grid"></div></section>
-<section class="screen scrim mid" id="how"><ol><li>افتح للصادق، واقفل عن المزيّف</li><li>اسحب عشان تميل</li><li>اضغط عليه عشان تقرّب</li></ol><button class="btn go" id="howX">فهمت</button></section>
+<section class="screen scrim mid" id="how"><ol><li>مزيّف؟ اقفل قبل يوصل</li><li>صادق؟ خلّه يدخل</li><li>اسحب تميل، واضغط عليه تقرّب</li></ol><button class="btn go" id="howX">فهمت</button></section>
 <section class="screen scrim mid" id="achs"><div id="achL"></div><button class="btn go" id="achX">رجوع</button></section>
 <style>
 #lid,#lid2{position:absolute;left:0;right:0;height:52%;background:#000;transform:scaleY(0);pointer-events:none}#lid{top:0;transform-origin:top}#lid2{bottom:0;transform-origin:bottom}
@@ -59,32 +59,30 @@ h1,h2,p{margin:0}h2{font:900 42px/1.15 Tajawal,sans-serif}.row{display:flex;gap:
 #tb{flex:1;max-width:560px;margin:0 auto;height:46px;border-radius:13px;background:rgba(10,12,12,.6);display:flex;align-items:center;gap:10px;padding:0 12px}#lives{display:flex;gap:2px;color:#ff5a47}#lives svg{width:19px;height:19px}#lives .off{opacity:.25}#saved{font:900 20px/1 Tajawal,sans-serif;direction:ltr;padding-top:4px}.tr{flex:1;height:9px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden}.tr i{display:block;height:100%;background:#ffd062;border-radius:9px;transform-origin:right}#tb.low{background:rgba(150,20,10,.85)}#tb.low .tr i{background:#fff}
 #rule{position:absolute;top:calc(68px + var(--t));right:50%;transform:translate(50%,-20px);background:#d1261b;color:#fff;font:900 22px/1 Tajawal,sans-serif;padding:12px 24px 8px;border-radius:12px;opacity:0;transition:.3s}#rule.on{opacity:1;transform:translate(50%,0)}
 #toast{position:absolute;right:50%;transform:translateX(50%);top:calc(118px + var(--t));background:rgba(10,12,12,.84);padding:10px 20px 8px;border-radius:13px;font-weight:700;font-size:20px;opacity:0;transition:opacity .2s;display:flex;gap:10px;align-items:center;white-space:nowrap}#toast.on{opacity:1}#toast.good{background:#14743c}#toast.bad{background:#a8190e}
-#bt{position:absolute;bottom:calc(14px + var(--b));left:12px;right:12px;display:flex;gap:10px;direction:ltr;justify-content:center;transition:opacity .25s,transform .25s}#bt button{flex:1;max-width:260px;min-height:70px;border-radius:19px;font:900 25px/1 Tajawal,sans-serif;padding-top:7px;color:#fff;box-shadow:inset 0 -5px 0 rgba(0,0,0,.22)}#bt button:active{transform:translateY(2px)}.g{background:#1b9a50}.r{background:#c9281b}.w{background:#2566a8}#bt[data-m=one] .w,#bt[data-m=duo] .g{display:none}
+#bt{position:absolute;bottom:calc(14px + var(--b));left:12px;right:12px;display:flex;gap:10px;direction:ltr;justify-content:center;transition:opacity .25s,transform .25s}#bt button{flex:1;max-width:260px;min-height:82px;border-radius:22px;font:900 32px/1 Tajawal,sans-serif;padding-top:7px;color:#fff;box-shadow:inset 0 -5px 0 rgba(0,0,0,.22)}#bt button:active{transform:translateY(2px)}.g{background:#1b9a50}.r{background:#c9281b}.w{background:#2566a8}#bt[data-m=one] #bL,#bt[data-m=one] #bR,#bt[data-m=duo] #bShut{display:none}#bt #bShut{max-width:420px}#bt button:disabled{opacity:.35}#bt.hot button:not(:disabled){animation:hot .3s infinite alternate}@keyframes hot{to{background:#ff4630;transform:scale(1.03)}}
 #bt.off,#tools.off{opacity:0;transform:translateY(20px);pointer-events:none}#bt.off button,#tools.off button{pointer-events:none}
-#tools{position:absolute;bottom:calc(98px + var(--b));right:12px;left:12px;display:flex;gap:9px;justify-content:center;transition:opacity .25s,transform .25s}#tools button{width:56px;height:52px;border-radius:15px;background:rgba(10,12,12,.68);display:grid;place-items:center}#tools .sel{background:var(--ac)}#tools button:disabled{opacity:.3}
-#panel{position:absolute;bottom:calc(162px + var(--b));right:50%;transform:translate(50%,12px);background:var(--pan);color:var(--ink);border-radius:20px;padding:14px;opacity:0;pointer-events:none;transition:.2s;width:max-content;max-width:min(94vw,560px);max-height:46vh;overflow-y:auto}#panel.on{opacity:1;transform:translate(50%,0);pointer-events:auto}
+#tools{position:absolute;bottom:calc(110px + var(--b));right:12px;left:12px;display:flex;gap:9px;justify-content:center;transition:opacity .25s,transform .25s}#tools button{width:56px;height:52px;border-radius:15px;background:rgba(10,12,12,.68);display:grid;place-items:center}#tools .sel{background:var(--ac)}#tools button:disabled{opacity:.3}
+#panel{position:absolute;bottom:calc(174px + var(--b));right:50%;transform:translate(50%,12px);background:var(--pan);color:var(--ink);border-radius:20px;padding:14px;opacity:0;pointer-events:none;transition:.2s;width:max-content;max-width:min(94vw,560px);max-height:46vh;overflow-y:auto}#panel.on{opacity:1;transform:translate(50%,0);pointer-events:auto}
 .signs{display:grid;grid-template-columns:repeat(2,auto);gap:6px 18px}.signs div{display:flex;gap:9px;align-items:center;font-weight:700;white-space:nowrap}
 .cards{display:flex;gap:10px;direction:ltr}.idc{background:#eef3f6;color:#16202a;border-radius:13px;padding:9px;display:flex;gap:11px;align-items:center;direction:rtl;border-top:9px solid #2566a8}.idc img{width:92px;height:115px;border-radius:7px;display:block}.idc div{display:grid;gap:2px;padding-left:6px}.idc b{font:900 26px/1.1 Tajawal,sans-serif}.cards .idc:nth-last-child(2),.cards .idc:nth-last-child(2)~.idc{flex-direction:column}
 .glist{display:grid;grid-template-columns:repeat(3,auto);gap:9px}.glist div{background:#f4ecd6;color:#2a2216;border-radius:11px;padding:6px 6px 3px;text-align:center;display:grid;grid-template-columns:1fr auto;gap:0 6px;align-items:baseline}.glist img{width:84px;height:105px;border-radius:6px;grid-column:1/3}.glist b{font-size:18px;text-align:right}
 .asks{display:flex;gap:9px}.asks button{min-height:52px;padding:6px 18px 2px;border-radius:13px;background:var(--ac);color:#191206}
 #hud.quiet #topb,#hud.quiet #tools,#hud.quiet #bt{opacity:0}#hud.quiet button{pointer-events:none}
-#card{position:absolute;right:50%;top:46%;transform:translate(50%,-50%) scale(.94);text-align:center;opacity:0;transition:.3s;background:#f4ecd6;color:#2a2216;border-radius:20px;padding:24px 38px 20px;min-width:250px;box-shadow:0 20px 60px rgba(0,0,0,.5)}#card.on{opacity:1;transform:translate(50%,-50%)}#card svg{width:86px;height:86px;margin:8px auto;stroke-width:1.300}#cardN{font-weight:700;font-size:18px;opacity:.7}#cardT{font:900 30px/1.2 Tajawal,sans-serif}
 .bub{position:absolute;left:0;top:0;background:#fff;color:#17191b;font-weight:700;font-size:19px;padding:9px 16px 6px;border-radius:15px;opacity:0;transition:opacity .2s;white-space:nowrap;text-align:center}.bub.on{opacity:1}.bub i{display:block;font:400 13px/1.3 Tajawal,sans-serif;color:#8a4a12}
 #pie{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 44%,#fffaf0 0 30%,transparent 31%),radial-gradient(circle at 22% 30%,#fff3dc 0 15%,transparent 16%),radial-gradient(circle at 80% 34%,#fffaf0 0 17%,transparent 18%),radial-gradient(circle at 30% 72%,#fffaf0 0 18%,transparent 19%),radial-gradient(circle at 74% 74%,#fff3dc 0 16%,transparent 17%),radial-gradient(circle at 56% 47%,#e9472f 0 5%,transparent 5.5%)}#pie.on{animation:pie 2.3s}@keyframes pie{0%{opacity:1;transform:scale(.2)}7%{transform:scale(1.15)}12%{transform:scale(1)}55%{opacity:1;transform:translateY(4%)}100%{opacity:0;transform:translateY(38%) scaleY(1.3)}}
 #fly{position:absolute;inset:0;pointer-events:none;overflow:hidden;display:none}#fly.on{display:block}#fly i{position:absolute;top:-130px;width:84px;height:112px;background:#ffdc3c;border-top:28px solid #d0261d;color:#d0261d;font:900 28px/80px Tajawal,sans-serif;text-align:center;animation:fl 1.7s linear forwards}@keyframes fl{to{transform:translateY(125vh) rotate(var(--r))}}
 #ach{position:absolute;top:calc(14px + var(--t));right:50%;transform:translate(50%,-90px);background:#e0a83c;color:#191206;border-radius:15px;padding:11px 22px 9px;display:flex;gap:10px;align-items:center;font-size:20px;pointer-events:none}#ach.go{animation:ac 3s}@keyframes ac{0%,100%{transform:translate(50%,-90px)}12%,85%{transform:translate(50%,0)}}
 #load{position:absolute;inset:0;background:#0a0c0b;color:#f4efe2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;direction:ltr}#load.on{display:flex}#load b{font:900 46px/1 Tajawal,sans-serif}#load .tr{flex:none;width:220px}#loadB{transform-origin:left!important;transform:scaleX(.05)}#fatal{position:absolute;inset:0;background:#0a0c0b;color:#fff;display:none;place-items:center}#fatal.on{display:grid}
 .num{font:900 56px/1 Tajawal,sans-serif;direction:ltr}
-@media(max-height:480px){#bt button{min-height:54px;max-width:200px}#tools{bottom:calc(14px + var(--b));left:auto}#bt{justify-content:flex-start}#panel{bottom:calc(76px + var(--b));max-height:60vh}#card{padding:12px 26px}#card svg{width:54px;height:54px}}
-@media(max-width:380px){.glist img{width:72px;height:90px}}
+@media(max-height:480px){#bt button{min-height:54px;max-width:200px}#tools{bottom:calc(14px + var(--b));left:auto}#bt{justify-content:flex-start}#panel{bottom:calc(76px + var(--b));max-height:60vh}@media(max-width:380px){.glist img{width:72px;height:90px}}
 @media(prefers-reduced-motion:reduce){.screen{animation:none!important}}
 </style>
 <div id="lid"></div><div id="lid2"></div><div id="pie"></div><div id="fly"></div>
 <div id="hud"><div id="topb"><button class="sq" id="pb" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><path d="M6 4h4.400v16H6zM13.600 4H18v16h-4.400z"/></svg></button><div id="tb"><div id="lives"></div><div class="tr"><i id="bar"></i></div><span id="saved"></span></div><button class="sq mute"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 5V4L8 9z"/><path class="w" d="M15.500 8.200v7.600a4.400 4.400 0 000-7.600z"/><path class="x" d="M15 9.400L16.400 8l2.300 2.300L21 8l1.400 1.400-2.300 2.300 2.300 2.300-1.400 1.400-2.300-2.300-2.300 2.300L15 14l2.300-2.300z"/></svg></button></div>
 <div id="rule"></div><div id="toast" role="status"></div><div id="panel"><div id="pbody"></div></div>
 <div id="tools"><button data-p="book" aria-label="الدفتر"><svg viewBox="0 0 24 24" class="ic"><path d="M5 3h12a2 2 0 012 2v16H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12M9 7h6M9 11h6"/></svg></button><button data-p="list" id="t-list" aria-label="القائمة"><svg viewBox="0 0 24 24" class="ic"><path d="M4 4h16v16H4z"/><circle cx="9" cy="10" r="2"/><path d="M6 16c1-3 5-3 6 0M15 9h3M15 13h3"/></svg></button><button data-p="id" id="t-id" aria-label="البطاقة"><svg viewBox="0 0 24 24" class="ic"><rect x="2.500" y="5" width="19" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5 16c1-3 5-3 6 0M14 10h4M14 14h4"/></svg></button><button data-p="ask" id="t-ask" aria-label="اسأل"><svg viewBox="0 0 24 24" class="ic"><path d="M9 3h6v11H9zM6 11c0 9 12 9 12 0M12 18v3"/></svg></button></div>
-<div id="bt" data-m="one"><button class="w" id="bL">يسار</button><button class="r" id="bShut">لا تفتح</button><button class="w" id="bR">يمين</button><button class="g" id="bOpen">افتح</button></div>
-<div id="card"><div id="cardN"></div><div id="cardI"></div><div id="cardT"></div></div></div>
+<div id="bt" data-m="one"><button class="r" id="bL">اقفل</button><button class="r" id="bShut">اقفل</button><button class="r" id="bR">اقفل</button></div>
+</div>
 <section class="screen scrim mid" id="won"><h2 id="wonT"></h2><div id="wonS"></div><div class="num" id="wonP"></div><div class="row"><button class="btn go" id="wonN">التالي</button><button class="btn" id="wonR">أعد</button><button class="btn" id="wonM">الورديات</button></div></section>
 <section class="screen scrim mid" id="lost"><h2 id="lostT"></h2><div class="num" id="lostS"></div><div class="row"><button class="btn go" id="lostR">مرة ثانية</button><button class="btn" id="lostM">الورديات</button></div></section>
 <section class="screen scrim mid" id="pause"><div class="row"><button class="btn go" id="pz">كمّل</button><button class="btn" id="pzM">الورديات</button></div></section>
@@ -4857,7 +4855,7 @@ async function buildWorld(kind, progress) { const tick = n => performance.mark(n
   /* light */
   const L = w.L = {}; L.hemi = new T.HemisphereLight(H ? 0x52635a : 0xfff6e6, H ? 0x0a0806 : 0xc99a6a, 1); L.key = new T.SpotLight(H ? 0xffdcae : 0xfff0d9, 1, 14, .98, .8, 1.15); L.key.position.set(-.8, 2.5, -.35); L.key.target.position.set(.35, 1.0, -2.6); L.key.castShadow = true; L.key.shadow.mapSize.set(1024, 1024); L.key.shadow.camera.near = .35; L.key.shadow.camera.far = 12; L.key.shadow.bias = -.0005; L.key.shadow.normalBias = .012; L.key.shadow.radius = H ? 3 : 5;
   L.mid = new T.PointLight(H ? 0xffc890 : 0xfff2dc, 1, 7, 1.6); L.mid.position.set(0, 2.3, -4.9); L.far = new T.PointLight(H ? 0xa8d8c4 : 0xffffff, 1, 8, 1.4); L.far.position.set(0, 2.2, -10.4); L.rim = new T.PointLight(H ? 0xffdcb0 : 0xfff3df, 1, 5, 1.4); L.rim.position.set(.15, 2.3, -3.9); L.red = new T.PointLight(H ? 0xff2a12 : 0x3dff8e, 1, 3, 1.5); L.red.position.set(0, 2.1, D.end + 1.8); for (const l of Object.values(L)) if (l !== L.red) g.add(l); g.add(L.key.target);
-  w.base = H ? { hemi: .11, key: 7.5, mid: 1.5, far: 4, rim: 2.6, red: 1.3, env: .2, lamp: 5 } : { hemi: .55, key: 8.5, mid: 2.8, far: 4.5, rim: 1.1, red: .3, env: .42, lamp: 2.6 };
+  w.base = H ? { hemi: .11, key: 7.5, mid: 3.2, far: 4.6, rim: 3, red: 1.3, env: .2, lamp: 5 } : { hemi: .55, key: 8.5, mid: 2.8, far: 4.5, rim: 1.1, red: .3, env: .42, lamp: 2.6 };
   w.fog = new T.FogExp2(H ? 0x0a0e0c : 0xf6e6cc, H ? .125 : .022);
   /* dust */
   const N = 340, dp = new Float32Array(N * 3), ds = new Float32Array(N); for (let i = 0; i < N; i++) { dp.set([rnd(-1.1, 1.1), rnd(.2, 2.5), rnd(-8, -.5)], i * 3); ds[i] = rnd(); } const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.BufferAttribute(dp, 3)); dg.setAttribute('s', new T.BufferAttribute(ds, 1)); w.dust = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, a: { value: H ? .34 : .2 }, r: { value: 900 }, c: { value: C(H ? 0xffdcb0 : 0xfff6df) } }, vertexShader: 'attribute float s;uniform float t,r;varying float v;void main(){vec3 p=position;p.y=.15+mod(p.y-t*(.018+s*.03),2.4);p.x+=sin(t*.35+s*40.)*.1;p.z+=cos(t*.27+s*30.)*.12;vec4 m=modelViewMatrix*vec4(p,1.);v=(.35+.65*abs(sin(t*.8+s*50.)))*smoothstep(8.,1.5,-m.z)*smoothstep(.3,.9,-m.z);gl_PointSize=r*(.0024+s*.0036)/-m.z;gl_Position=projectionMatrix*m;}', fragmentShader: 'uniform vec3 c;uniform float a;varying float v;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(c,smoothstep(.5,.05,d)*a*v);}' }); const pts = new T.Points(dg, w.dust); pts.frustumCulled = false; g.add(pts); bake(w); tick('a3');
@@ -4991,16 +4989,16 @@ const signIcon = k => I(k === 'eyes' && W && !W.horror ? '<rect x="3" y="8" widt
 
 /* 21 rounds over 7 shifts: n visitors, i impostors, t seconds */
 const ROUNDS = [
-  { k: 'face', n: 3, i: 1, t: 17, p: ['face'] }, { k: 'fingers', n: 3, i: 1, t: 16, p: ['fingers'] }, { k: 'era', n: 4, i: 2, t: 15, p: ['era', 'face'] },
-  { k: 'shadow', n: 3, i: 1, t: 15, p: ['shadow'] }, { k: 'move', n: 3, i: 2, t: 14, p: ['move', 'fingers'] }, { k: 'voice', n: 4, i: 2, t: 14, p: ['voice', 'shadow'] },
-  { k: 'tag', n: 3, i: 1, t: 15, p: ['tag'], tag: 1 }, { k: 'ask', n: 4, i: 2, t: 16, p: ['ask', 'voice'], tag: 1, ask: 1 }, { k: 'id', n: 4, i: 2, t: 16, p: ['id', 'ask'], tag: 1, ask: 1, id: 1 },
-  { k: 'list', n: 4, i: 2, t: 17, p: ['list', 'id'], tag: 1, id: 1, list: 1 }, { k: 'mirror', n: 3, i: 2, t: 14, p: ['mirror', 'tag'], tag: 1, ask: 1 }, { k: 'copy', n: 4, i: 2, t: 14, p: ['copy', 'mirror'], tag: 1 },
-  { k: 'twins', n: 2, i: 2, t: 16, p: ['fingers', 'face', 'eyes'], duo: 'twins' }, { k: 'body', n: 4, i: 2, t: 11, p: ['body', 'voice'], dark: 1 }, { k: 'pair', n: 3, i: 2, t: 15, p: ['fingers', 'face', 'era'], duo: 'pair' },
-  { k: 'red', n: 5, i: 1, t: 12, p: ['face', 'era'], red: 1 }, { k: 'eyes', n: 4, i: 2, t: 13, p: ['eyes', 'mirror'], sub: 1, tag: 1 }, { k: 'mix', n: 5, i: 3, t: 13, p: ['ask', 'id', 'list', 'voice', 'tag'], tag: 1, ask: 1, id: 1, list: 1, sub: 1 },
-  { k: 'mix', n: 5, i: 3, t: 9, p: ['face', 'fingers', 'shadow', 'move', 'voice', 'eyes', 'mirror'], sub: 1, tag: 1 }, { k: 'twins', n: 3, i: 2, t: 10, p: ['fingers', 'face', 'eyes'], duo: 'twins', sub: 1, red: 0, dark: 0 }, { k: 'boss', n: 6, i: 3, t: 10, p: ['boss', 'id', 'mirror'], boss: 1, tag: 1, ask: 1, id: 1, sub: 1, red: 1 }
+  { k: 'face', n: 3, i: 1, t: 9.5, p: ['face'] }, { k: 'fingers', n: 3, i: 1, t: 9, p: ['fingers'] }, { k: 'era', n: 4, i: 2, t: 8.5, p: ['era', 'face'] },
+  { k: 'shadow', n: 3, i: 1, t: 8.5, p: ['shadow'] }, { k: 'move', n: 3, i: 2, t: 8, p: ['move', 'fingers'] }, { k: 'voice', n: 4, i: 2, t: 8, p: ['voice', 'shadow'] },
+  { k: 'tag', n: 3, i: 1, t: 10, p: ['tag'], tag: 1 }, { k: 'ask', n: 4, i: 2, t: 10.5, p: ['ask', 'voice'], tag: 1, ask: 1 }, { k: 'id', n: 4, i: 2, t: 10.5, p: ['id', 'ask'], tag: 1, ask: 1, id: 1 },
+  { k: 'list', n: 4, i: 2, t: 11, p: ['list', 'id'], tag: 1, id: 1, list: 1 }, { k: 'mirror', n: 3, i: 2, t: 10, p: ['mirror', 'tag'], tag: 1, ask: 1 }, { k: 'copy', n: 4, i: 2, t: 8, p: ['copy', 'mirror'], tag: 1 },
+  { k: 'twins', n: 2, i: 2, t: 10.5, p: ['fingers', 'face', 'eyes'], duo: 'twins' }, { k: 'body', n: 4, i: 2, t: 7, p: ['body', 'voice'], dark: 1 }, { k: 'pair', n: 3, i: 2, t: 9.5, p: ['fingers', 'face', 'era'], duo: 'pair' },
+  { k: 'red', n: 5, i: 1, t: 7.5, p: ['face', 'era'], red: 1 }, { k: 'eyes', n: 4, i: 2, t: 8, p: ['eyes', 'mirror'], sub: 1, tag: 1 }, { k: 'mix', n: 5, i: 3, t: 10, p: ['ask', 'id', 'list', 'voice', 'tag'], tag: 1, ask: 1, id: 1, list: 1, sub: 1 },
+  { k: 'mix', n: 5, i: 3, t: 6.2, p: ['face', 'fingers', 'shadow', 'move', 'voice', 'eyes', 'mirror'], sub: 1, tag: 1 }, { k: 'twins', n: 3, i: 2, t: 8.5, p: ['fingers', 'face', 'eyes'], duo: 'twins', sub: 1, red: 0, dark: 0 }, { k: 'boss', n: 6, i: 3, t: 7.5, p: ['boss', 'id', 'mirror'], boss: 1, tag: 1, ask: 1, id: 1, sub: 1, red: 1 }
 ];
 const SHIFTS = [0, 1, 2, 3, 4, 5, 6].map(i => [i * 3, i * 3 + 1, i * 3 + 2]);
-const DAILY = [{ k: 'mix', n: 4, i: 2, t: 12, p: ['face', 'fingers', 'era', 'shadow', 'move', 'voice'], sub: 1 }, { k: 'mix', n: 4, i: 2, t: 13, p: ['tag', 'ask', 'id', 'list'], tag: 1, ask: 1, id: 1, list: 1 }, { k: 'pair', n: 2, i: 2, t: 12, p: ['fingers', 'face', 'eyes'], duo: 'twins' }, { k: 'mix', n: 5, i: 3, t: 10, p: ['mirror', 'eyes', 'copy', 'shadow', 'voice'], sub: 1, tag: 1 }];
+const DAILY = [{ k: 'mix', n: 4, i: 2, t: 7.5, p: ['face', 'fingers', 'era', 'shadow', 'move', 'voice'], sub: 1 }, { k: 'mix', n: 4, i: 2, t: 10.5, p: ['tag', 'ask', 'id', 'list'], tag: 1, ask: 1, id: 1, list: 1 }, { k: 'pair', n: 2, i: 2, t: 9, p: ['fingers', 'face', 'eyes'], duo: 'twins' }, { k: 'mix', n: 5, i: 3, t: 8, p: ['mirror', 'eyes', 'copy', 'shadow', 'voice'], sub: 1, tag: 1 }];
 
 const YEAR = new Date().getFullYear();
 const isRed = v => v.spec.color === 'red' || v.spec.scarf === 'red';
@@ -5039,7 +5037,7 @@ function plan(R, used) {
   if (R.boss) order = ['', 'boss', 'id', '', 'boss', ''];
   let lastReal = null; order.forEach((k, j) => {
     let v; if (k === 'copy') { const l = lastReal || vs[j - 1][0]; v = fresh(false, '', { g: l.spec.g }); v.sign = 'copy'; for (const q of ['face', 'skin', 'hair', 'hs', 'scarf', 'beard', 'glasses', 'old', 'hat']) v.spec[q] = clone({ x: l.spec[q] }).x; if (v.spec.outfit === 'thobe' && !['shemagh', 'ghutra'].includes(v.spec.hs)) v.spec.outfit = 'shirt'; v.pitch = l.pitch; }
-    else if (k === 'boss') { v = fresh(false, ''); v.sign = 'boss'; v.boss = vs.filter(q => q.sign === 'boss').length + 1; }
+    else if (k === 'boss') { v = fresh(false, ''); v.sign = 'boss'; v.boss = vs.flat().filter(q => q.sign === 'boss').length + 1; }
     else v = fresh(!k, k);
     if (!k) lastReal = v; if (R.red && !v.spec.cat) { const red = R.boss ? j === 3 || j === 5 : j % 2 === 0 ? RNG() < .8 : RNG() < .35; if (v.spec.outfit === 'thobe' || v.spec.outfit === 'era' || v.spec.outfit === 'courier' || (v.spec.outfit === 'suit' && !v.spec.prop)) { if (v.spec.outfit !== 'era') { v.spec.outfit = pick(['shirt', 'hoodie']); v.spec.hs = v.spec.hs === 'ghutra' || v.spec.hs === 'shemagh' ? 'short' : v.spec.hs; v.spec.hat = undefined; } } if (red && v.spec.outfit !== 'era' && v.spec.outfit !== 'trench') { v.spec.color = 'red'; } else if (v.spec.color === 'red') v.spec.color = 'blue'; }
     vs.push([v]);
@@ -5056,7 +5054,6 @@ const store = { d: { mode: 'horror', mute: false, name: '', open: { horror: 1, n
 try { const v = JSON.parse(localStorage.getItem('letmein')); if (v && v.open) Object.assign(store.d, v); } catch (e) {}
 const save = () => { try { localStorage.setItem('letmein', JSON.stringify(store.d)); } catch (e) {} };
 const G = { state: 'load', paused: false, shift: 0, lives: 3, saved: 0, need: 0, score: 0, combo: 0, miss: 0, vs: [], t: 0, max: 1, red: false, shake: 0, lean: 0, leanT: 0, zoom: 0, zoomT: 0, zy: 0, zp: 0, cx: 0, cz: 0, blinkT: 4, fast: 0, learned: [] };
-let decide = null;
 
 /* ---- ui bits ---- */
 let toastT = 0; function toast(s, c = '') { const e = $('toast'); e.innerHTML = s; e.className = 'on ' + c; toastT = 1.9; }
@@ -5088,14 +5085,29 @@ mirror.after = () => { for (const x of G.vs) { const m = x.v.mirror, p = x.p; if
 async function prepare(R, vs, red0) {             // build every body and photo for the round behind the card
   const all = vs.flat(); G.list = []; for (const v of all) { v.tagOn = R.tag; build(v); await nextFrame(); if (R.id) { if (v.idOther) { const q = new Person(v.idOther, !W.horror); v.idPhoto = photo(q); q.dispose(); } else v.idPhoto = photo(v.p); } if (R.list && v.list) { let img; if (v.listOther) { const q = new Person(v.listOther, !W.horror); img = photo(q); q.dispose(); } else img = R.id && !v.idOther ? v.idPhoto : photo(v.p); G.list.push({ name: v.listName, apt: v.apt, img }); } await nextFrame(); } shuffle(G.list);
 }
-async function walkPath(x, pts, speed) { const p = x.p, L = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(d); tot += d; } let prev = 0, st = Math.floor(p.ph / Math.PI), ry = p.g.rotation.y;
-  await clock.tween(tot / speed, k => { const d = k * tot; let i = 0, a = d; while (i < L.length - 1 && a > L[i]) a -= L[i++]; const u = L[i] ? clamp(a / L[i]) : 1, A = pts[i], B = pts[i + 1]; p.g.position.set(lerp(A[0], B[0], u), 0, lerp(A[1], B[1], u)); let want = Math.atan2(B[0] - A[0], B[1] - A[1]); if (x.v.style !== 'crab') { let q = want - ry; q = Math.atan2(Math.sin(q), Math.cos(q)); ry += q * Math.min(1, (d - prev) * 3.2); p.g.rotation.y = ry; } p.ph += (d - prev) * 4.5; prev = d; p.walk(Math.min(1, (tot - d) * 2.2, d * 3 + .3), x.v.style); const s = Math.floor(p.ph / Math.PI); if (s !== st) { st = s; const z = -p.g.position.z; S.step(clamp(1.1 - z / 11, .08, 1) * .8, clamp(p.g.position.x, -1, 1) * .6, x.v.style === 'zombie'); } }, ease.lin);
+function mover(x, pts) {                          // returns fn(distance) that places, turns, animates and steps
+  const p = x.p, L = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(d); tot += d; } let prev = 0, st = Math.floor(p.ph / Math.PI), ry = p.g.rotation.y;
+  const go = d => { let i = 0, a = d; while (i < L.length - 1 && a > L[i]) a -= L[i++]; const u = L[i] ? clamp(a / L[i]) : 1, A = pts[i], B = pts[i + 1]; p.g.position.set(lerp(A[0], B[0], u), 0, lerp(A[1], B[1], u)); const want = Math.atan2(B[0] - A[0], B[1] - A[1]); if (x.v.style !== 'crab') { let q = want - ry; q = Math.atan2(Math.sin(q), Math.cos(q)); ry += q * Math.min(1, (d - prev) * 3.2); p.g.rotation.y = ry; } p.ph += (d - prev) * 4.5; prev = d; p.walk(Math.min(1, d * 3 + .3, go.stop ? (tot - d) * 2.2 : 1), x.v.style); const s = Math.floor(p.ph / Math.PI); if (s !== st) { st = s; const z = -p.g.position.z; S.step(clamp(1.1 - z / 11, .08, 1) * .85, clamp(p.g.position.x, -1, 1) * .6, x.v.style === 'zombie'); } }; go.tot = tot; go.stop = true; return go;
 }
-async function arrive(x, delay) { const p = x.p; p.g.position.set(1.95, 0, D.end + .75); p.g.rotation.y = -Math.PI / 2; scene.add(p.g); if (delay) { await clock.wait(delay); } await walkPath(x, [[1.95, D.end + .75], [x.x * .6, D.end + .75], [x.x, D.end + 2.6], [x.x, x.z]], 2.75); x.here = true; x.t0 = clock.t; clock.tween(.35, k => p.g.rotation.y = lerp(p.g.rotation.y, x.v.style === 'crab' ? .8 : -x.x * .22, k)); const v = x.v; if (v.boss) { const n = store.d.name || 'يا حارس'; say(x, v.boss === 1 ? `${n}، أنا المدير. افتح` : `${n}، القانون تغيّر. افتح للكل`); if (W.horror) S.whisper(); } else say(x, pick(['افتح لي', 'السلام عليكم', 'ممكن أدخل؟', 'نسيت مفتاحي', 'برد هنا', 'تأخرت اليوم'])); }
+async function walkPath(x, pts, speed) { const go = mover(x, pts); await clock.tween(go.tot / speed, k => go(k * go.tot), ease.lin); }
 
-function leafs(a, b, k) { W.leaf[0].position.x = D.w + a * k * .8; W.leaf[1].position.x = -D.w - b * k * .8; }
-const wait = () => new Promise(r => decide = r);
-function act(a) { if (G.state !== 'wait' || !decide) return; const d = decide; decide = null; for (const x of G.vs) if (x.bub) x.bub.classList.remove('on'); S.click(); closePanel(); G.zoomT = 0; d(a); }
+/* the door starts open and the visitor never stops walking: shut it in time, or they are in */
+const door = { o: [1, 1], set(i, v, dur) { const a = this.o[i]; if (a === v) return Promise.resolve(); this.o[i] = v; return clock.tween(dur, k => W.leaf[i].position.x = (i ? -1 : 1) * (D.w + lerp(a, v, k) * .8), v ? ease.io : ease.in); }, snap(v) { this.o = [v, v]; W.leaf.forEach((l, i) => l.position.x = (i ? -1 : 1) * (D.w + v * .8)); } };
+function approach(x, R, delay) {
+  const p = x.p, z1 = D.z - .2; p.g.position.set(1.95, 0, D.end + .75); p.g.rotation.y = -Math.PI / 2; scene.add(p.g); const go = mover(x, [[1.95, D.end + .75], [x.x * .6, D.end + .75], [x.x, D.end + 2.6], [x.x, z1]]), far = go.tot - 4.2; go.stop = false; let said = 0; x.k = 0;
+  return new Promise(res => { x.res = r => { if (!x.end) { x.end = r; res(r); } }; clock.wait(delay).then(() => clock.tween(R.t, k => {
+    if (x.end) return; x.k = k; let d = k < .42 ? k / .42 * far : far + (k - .42) / .58 * 4.2;   // brisk down the hall, readable up close
+    if (!x.v.real && k > .86) d = Math.min(go.tot, d + (k - .86) * 2.4);                            // impostors rush the last steps
+    go(d); const z = p.g.position.z; if (!said && z > -7.6) { said = 1; if (!G.asked) greet(x); } if (said === 1 && z > -3.4 && !G.asked && G.learned.includes('voice') && !x.v.boss) { said = 2; say(x, pick(['لحظة', 'لا تقفل', 'جاي'])); }
+    if (!x.here && z > -6.2) { x.here = true; x.t0 = clock.t; } if (k >= 1 || z >= z1 - .005) x.res('in');
+  }, ease.lin)); });
+}
+function greet(x) { const v = x.v; if (v.boss) { const n = store.d.name || 'يا حارس'; say(x, v.boss === 1 ? `${n}، أنا المدير` : `${n}، القانون تغيّر. الكل يدخل`); if (W.horror) S.whisper(); } else say(x, pick(['السلام عليكم', 'انتظرني', 'ممكن أدخل؟', 'نسيت مفتاحي', 'برد هنا', 'تأخرت اليوم'])); }
+function shut(which) {                                    // 'all' | 'right' | 'left'
+  if (G.state !== 'wait') return; const hit = G.vs.filter(x => !x.end && (which === 'all' || (which === 'right') === (x.x > 0))), sides = which === 'all' ? [0, 1] : [which === 'right' ? 0 : 1]; let any = false; for (const i of sides) if (door.o[i]) { any = true; door.set(i, 0, .2); } if (!any) return;
+  S.lock(); G.shake = Math.max(G.shake, .25); closePanel(); G.zoomT = 0; W.bolt.material.emissive.set(0xff2a14); for (const x of hit) x.res('shut'); refreshButtons();
+}
+function refreshButtons() { $('bR').disabled = !door.o[0]; $('bL').disabled = !door.o[1]; $('bShut').disabled = !door.o[0] && !door.o[1]; }
 
 async function runShift(i, daily) {
   reset(); G.shift = i; G.daily = daily; G.lives = 3; G.saved = G.score = G.combo = G.miss = G.fast = G.lost = 0; G.red = false; screen('none'); snd.ambience(W.kind); G.learned = []; for (let r = 0; r < (daily ? 21 : i * 3); r++) learn(ROUNDS[r].k);
@@ -5103,8 +5115,8 @@ async function runShift(i, daily) {
   const ok = plans.flatMap((vs, r) => vs.flatMap((g, j) => g.filter(v => allowed(v, redOn(Rs[r], j))))); G.total = ok.length; G.need = Math.max(1, Math.ceil(ok.length * .6)); hearts(); $('hud').classList.add('quiet');
   for (let r = 0; r < Rs.length; r++) { const R = Rs[r]; G.R = R; G.ri = daily ? r : i * 3 + r; G.red = false; $('rule').className = ''; learn(R.k); for (const q of R.p) learn(q); W.mirror.visible = R.p.includes('mirror');
     for (const k of ['ask', 'id', 'list']) $('t-' + k).style.display = R[k] ? '' : 'none';
-    $('cardN').textContent = daily ? `\u2066${r + 1} / ${Rs.length}\u2069` : `جولة ${G.ri + 1}`; $('cardI').innerHTML = signIcon(R.k); $('cardT').textContent = signName(R.k); $('card').className = 'on'; S.page(); G.state = 'card'; $('hud').classList.add('quiet'); if (r) { S.slide(); await clock.tween(.5, k => W.ride(1 - k)); } else W.ride(0); const fl = (daily ? r : i * 3 + r) + 1; W.showFloor(fl - 1 || 'G', 1); S.ride(1.9); G.riding = 1;
-    const t0 = performance.now(); await clock.wait(.35); await prepare(R, plans[r]); await clock.wait(Math.max(.5, 1.9 - (performance.now() - t0) / 1000)); W.showFloor(fl); G.riding = 0; S.ding(); $('card').className = ''; await clock.wait(.3); S.slide(); await clock.tween(.6, k => W.ride(k)); $('hud').classList.remove('quiet');
+    G.state = 'card'; $('hud').classList.add('quiet'); if (r) { S.slide(); await clock.tween(.5, k => W.ride(1 - k)); } else W.ride(0); const fl = (daily ? r : i * 3 + r) + 1; W.showFloor(fl - 1 || 'G', 1); S.ride(1.4); G.riding = 1;
+    const t0 = performance.now(); await clock.wait(.35); await prepare(R, plans[r]); await clock.wait(Math.max(.3, 1.3 - (performance.now() - t0) / 1000)); W.showFloor(fl); G.riding = 0; S.ding(); door.snap(1); await clock.wait(.3); S.slide(); await clock.tween(.6, k => W.ride(k)); $('hud').classList.remove('quiet');
     for (let j = 0; j < plans[r].length; j++) { const red = redOn(R, j); if (red && !G.red) { G.red = true; S.bell(); $('rule').textContent = 'الأحمر بس'; $('rule').className = 'on'; await clock.wait(.9); } await encounter(plans[r][j], R); if (G.lives <= 0) return lose(); }
   }
   endShift();
@@ -5112,29 +5124,25 @@ async function runShift(i, daily) {
 function learn(k) { if (['mix', 'pair'].includes(k) || G.learned.includes(k)) return; G.learned.push(k); }
 
 async function encounter(vs, R) {
-  const duo = vs.length > 1; G.vs = vs.map((v, i) => ({ v, p: v.p, x: duo ? (i ? 1 : -1) * (view.portrait ? .31 : .4) : 0, z: duo ? D.stop2 : D.stop })); G.state = 'walk'; mode(duo ? 'duo' : 'one'); G.asked = false; $('t-ask').disabled = false; $('bt').classList.add('off'); $('tools').classList.add('off'); if (R.dark) { S.cut(); clock.tween(.25, k => lights.dark = k); }
-  await Promise.all(G.vs.map((x, i) => arrive(x, i * .55))); G.state = 'wait'; G.t = G.max = R.t + (duo ? 2 : 0); G.away = 0; $('bt').classList.remove('off'); $('tools').classList.remove('off');
-  while (G.vs.length) { G.state = 'wait'; const a = await wait(), took = G.max - G.t; G.state = 'act'; $('bt').classList.add('off'); $('tools').classList.add('off'); if (R.dark) clock.tween(.3, k => lights.dark = 1 - k);
-    if (a === 'shut') { const all = [...G.vs]; if (all.length > 1) await Promise.all(all.map((x, i) => reject(x, took, i))); else await reject(all[0], took, 0); G.vs = []; }
-    else { const x = a === 'right' ? G.vs.find(q => q.x > 0) : a === 'left' ? G.vs.find(q => q.x < 0) : G.vs[0]; if (!x) continue; await enter(x, took, duo && vs.length > 1 && G.vs.length > 1, R); G.vs = G.vs.filter(q => q !== x); if (G.lives <= 0) return; if (G.vs.length) { mode('one'); const y = G.vs[0]; await walkPath(y, [[y.x, y.z], [0, D.stop]], 1.6); y.x = 0; y.p.g.rotation.y = 0; G.max = G.t = Math.max(5, R.t * .6); $('bt').classList.remove('off'); $('tools').classList.remove('off'); } }
-  }
-  await clock.wait(.25);
+  const duo = vs.length > 1; G.vs = vs.map((v, i) => ({ v, p: v.p, x: duo ? (i ? 1 : -1) * (view.portrait ? .31 : .4) : 0 })); mode(duo ? 'duo' : 'one'); G.asked = false; $('t-ask').disabled = false; if (!door.o[0] || !door.o[1]) { S.door(); await Promise.all([door.set(0, 1, .3), door.set(1, 1, .3)]); } W.bolt.material.emissive.set(0x2aff5a); refreshButtons(); if (R.dark) { S.cut(); clock.tween(.25, k => lights.dark = k); }
+  const order = duo ? shuffle([...G.vs]) : [...G.vs]; order.forEach((x, i) => x.out = approach(x, R, i * 1.5)); G.state = 'wait'; G.t = G.max = R.t; $('bt').classList.remove('off'); $('tools').classList.remove('off');
+  while (order.length) { const x = await Promise.race(order.map(q => q.out.then(() => q))), r = x.end; order.splice(order.indexOf(x), 1); if (!duo) { G.state = 'act'; $('bt').classList.add('off'); $('tools').classList.add('off'); closePanel(); G.zoomT = 0; } if (x.bub) x.bub.classList.remove('on'); if (R.dark) clock.tween(.25, k => lights.dark = 1 - k);
+    if (r === 'shut') await reject(x); else await enter(x); G.vs = G.vs.filter(q => q !== x); if (G.lives <= 0) { for (const q of G.vs) { q.end = 1; rm(q); } G.vs = []; return; } }
+  G.state = 'act'; $('bt').classList.add('off'); $('tools').classList.add('off'); await clock.wait(.2);
 }
 function rm(x) { if (x.bub) x.bub.remove(); x.p.dispose(); }
-function point(took) { G.combo++; const q = 100 + Math.round(clamp(1 - took / G.max) * 50), k = Math.min(5, 1 + Math.floor(G.combo / 4)); G.score += q * k; if (took < 3.2) { if (++G.fast >= 5) award('eye'); } else G.fast = 0; if (G.combo >= 15) award('streak'); }
+function point(x) { G.combo++; const early = x.end === 'shut' ? 1 - x.k : 0, q = 100 + Math.round(early * 100), k = Math.min(5, 1 + Math.floor(G.combo / 4)); G.score += q * k; if (early > .45 && ++G.fast >= 5) award('eye'); if (G.combo >= 15) award('streak'); }
 const why = v => v.real ? '' : signIcon(v.sign) + `<span>${signName(v.sign)}</span>`;
 
-async function enter(x, took, half, R) {
-  const v = x.v, p = x.p, a = x.x >= 0 ? 1 : 0, b = x.x <= 0 ? 1 : 0; p.wave = false; S.unlock(); W.bolt.material.emissive.set(0x2aff5a); await clock.wait(.28); S.door(); const good = allowed(v, G.red);
-  clock.tween(.6, k => leafs(a, b, k)); await clock.wait(.35);
-  if (!v.real) { G.combo = 0; G.lives--; G.lost++; hearts(); await (W.horror ? scare(x) : prank(x)); leafs(0, 0, 0); W.bolt.material.emissive.set(0xff2a14); toast(why(v), 'bad'); if (x.bub) x.bub.remove(); await clock.wait(.5); return; }
-  p.ex.smile = .75; G.cxT = -.3; await walkPath(x, [[x.x, x.z], [x.x * .5 + .22, D.z + .1], [.8, 1]], 2.1); rm(x); G.cxT = 0;
-  if (good) { G.saved++; point(took); S.good(); toast('صادق', 'good'); } else { G.combo = 0; G.lives--; G.lost++; S.bad(); G.shake = .8; toast('الأحمر بس', 'bad'); }
-  hearts(); S.lock(); clock.tween(.35, k => leafs(a, b, 1 - k)); await clock.wait(.35); W.bolt.material.emissive.set(0xff2a14);
+async function enter(x) {
+  const v = x.v, p = x.p, good = allowed(v, G.red); p.wave = false;
+  if (!v.real) { G.combo = 0; G.lives--; G.lost++; hearts(); await (W.horror ? scare(x) : prank(x)); toast(why(v), 'bad'); await clock.wait(.45); return; }
+  p.ex.smile = .75; const s = x.x < -.1 ? -1 : 1; G.cxT = -.3 * s; await walkPath(x, [[x.x, p.g.position.z], [x.x * .5 + .22 * s, D.z + .15], [.8 * s, 1]], 2.5); rm(x); G.cxT = 0;
+  if (good) { G.saved++; point(x); S.good(); toast('صادق', 'good'); } else { G.combo = 0; G.lives--; G.lost++; S.bad(); G.shake = .8; toast('الأحمر بس', 'bad'); } hearts();
 }
-async function reject(x, took, i) {
-  const v = x.v, p = x.p, ok = !allowed(v, G.red); p.wave = false; if (!i) S.lock();
-  if (ok) { point(took); if (!v.real) { if (v.sign === 'ask' && G.asked) award('det'); if (G.R.duo === 'twins') award('twin'); if (G.R.dark) award('dark'); if (v.boss === 2) award('boss'); } } else { G.combo = 0; G.miss++; }
+async function reject(x) {
+  const v = x.v, p = x.p, ok = !allowed(v, G.red); p.wave = false; p.walk(0, v.style === 'zombie' ? '' : v.style); await clock.wait(.12);
+  if (ok) { point(x); if (!v.real) { if (v.sign === 'ask' && G.asked) award('det'); if (G.R.duo === 'twins') award('twin'); if (G.R.dark) award('dark'); if (v.boss === 2) award('boss'); } } else { G.combo = 0; G.miss++; }
   hearts();
   if (!v.real) { toast(why(v), 'good');
     if (W.horror) { lights.forced = .02; S.cut(); await clock.wait(.22); p.reveal(); p.style = ''; p.both = true; p.walk(0); p.g.position.z = D.z - .34; p.wave = false; for (const q of p.arms) { q.sw = -1.5; q.el = -.2; } lights.forced = null; S.growl(); S.bang(); G.shake = .9; W.leaf.forEach((l, k) => clock.tween(.3, q => l.position.z = D.z + Math.sin(q * 20) * .012 * (1 - q))); await clock.wait(.55); S.bang(); G.shake = .7; await clock.wait(.35); lights.forced = .02; S.cut(); await clock.wait(.2); rm(x); await clock.wait(.12); lights.forced = null; }
@@ -5151,7 +5159,7 @@ async function scare(x) {
   scareL.intensity = 0; post.u.fadeCol.value.set(0); post.u.fade.value = 1; rm(x); G.vs = G.vs.filter(q => q !== x); await clock.wait(.5); lights.forced = null; clock.tween(.6, k => post.u.fade.value = 1 - k);
 }
 async function prank(x) {
-  const p = x.p, v = x.v; p.ex.smile = 1.2; p.ex.open = .6; G.shake = .4; await walkPath(x, [[x.x, x.z], [0, -.42]], 2.6);
+  const p = x.p, v = x.v; p.ex.smile = 1.2; p.ex.open = .6; G.shake = .4; await walkPath(x, [[p.g.position.x, p.g.position.z], [0, -.42]], 2.6);
   const sale = v.sign === 'eyes'; if (sale) { S.party(); const e = $('fly'); e.innerHTML = Array.from({ length: 26 }, () => `<i style="left:${rnd(-5, 95)}%;animation-delay:${rnd(0, .5).toFixed(2)}s;--r:${rnd(-200, 200) | 0}deg">-90%</i>`).join(''); e.className = 'on'; clock.wait(2.2).then(() => e.className = ''); } else { S.splat(); G.shake = 1.6; const e = $('pie'); e.className = ''; void e.offsetWidth; e.className = 'on'; clock.wait(2.3).then(() => e.className = ''); } if (v.spec.cat || v.shadow === 'cat' || v.mirror === 'tail') S.meow();
   await clock.wait(.7); await walkPath(x, [[0, -.42], [.8, 1]], 3.4); rm(x); G.vs = G.vs.filter(q => q !== x); await clock.wait(.5);
 }
@@ -5161,7 +5169,7 @@ function endShift() {
   if (G.daily) { const k = new Date().toDateString(); d.daily = { k, s: Math.max(d.daily.k === k ? d.daily.s : 0, G.score) }; award('daily'); } else { d.stars[W.kind][G.shift] = Math.max(d.stars[W.kind][G.shift] || 0, st); d.open[W.kind] = Math.max(d.open[W.kind], Math.min(7, G.shift + 2)); } d.best = Math.max(d.best, G.score); save(); S.win(); snd.ambience(null);
   const fin = !G.daily && G.shift === 6; $('wonT').textContent = fin ? 'نجوت' : G.daily ? 'تحدي اليوم' : `وردية ${G.shift + 1}`; $('wonS').innerHTML = starRow(st); $('wonP').textContent = G.score; $('wonN').style.display = fin || G.daily ? 'none' : ''; screen('won');
 }
-function reset() { clock.abort(); decide = null; for (const x of [...G.vs, ...(G.gone || [])]) { if (x.bub) x.bub.remove(); } for (const o of [...scene.children]) if (o.isGroup && o !== W.g) scene.remove(o); G.vs = []; G.gone = []; G.paused = false; lights.forced = null; lights.dark = 0; scareL.intensity = 0; post.u.fade.value = 0; G.lean = G.leanT = G.zoom = G.zoomT = 0; G.cxT = G.cx = 0; G.shake = 0; leafs(0, 0, 0); W.ride(1); W.showFloor('G'); G.riding = 0; W.bolt.material.emissive.set(0xff2a14); closePanel(); $('rule').className = ''; $('card').className = ''; $('toast').className = ''; $('pie').className = $('fly').className = ''; }
+function reset() { clock.abort(); for (const x of [...G.vs, ...(G.gone || [])]) { if (x.bub) x.bub.remove(); } for (const o of [...scene.children]) if (o.isGroup && o !== W.g) scene.remove(o); G.vs = []; G.gone = []; G.paused = false; lights.forced = null; lights.dark = 0; scareL.intensity = 0; post.u.fade.value = 0; G.lean = G.leanT = G.zoom = G.zoomT = 0; G.cxT = G.cx = 0; G.shake = 0; door.snap(0); W.ride(1); W.showFloor('G'); G.riding = 0; W.bolt.material.emissive.set(0xff2a14); closePanel(); $('rule').className = ''; $('toast').className = ''; $('pie').className = $('fly').className = ''; }
 
 /* ---- input ---- */
 let pd = null; const TAN = () => Math.tan(camera.fov * Math.PI / 360);
@@ -5169,22 +5177,21 @@ canvas.addEventListener('pointerdown', e => { snd.init(); pd = { id: e.pointerId
 canvas.addEventListener('pointermove', e => { if (!pd || pd.id !== e.pointerId) return; const dx = e.clientX - pd.x; if (!pd.mv && Math.hypot(dx, e.clientY - pd.y) > 10) pd.mv = true; if (pd.mv) { if (G.zoomT) { G.zy = clamp(G.zy + e.movementX * .0016, -.45, .45); G.zp = clamp(G.zp + e.movementY * .0016, -.5, .25); } else G.leanT = clamp(pd.l + dx / Math.min(innerWidth, 700) * 2.6, -1, 1); } });
 const pu = e => { if (!pd || pd.id !== e.pointerId) return; if (!pd.mv && ['wait', 'walk'].includes(G.state)) { if (G.zoomT) G.zoomT = 0; else { const nx = e.clientX / innerWidth * 2 - 1, ny = 1 - e.clientY / innerHeight * 2; G.zy = clamp(-Math.atan(nx * TAN() * camera.aspect), -.45, .45); G.zp = clamp(Math.atan(ny * TAN()), -.5, .25); G.zoomT = 1; } } else if (!G.zoomT) G.leanT = 0; pd = null; };
 canvas.addEventListener('pointerup', pu); canvas.addEventListener('pointercancel', pu);
-const keys = {}; addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape' && ['wait', 'walk', 'act', 'card'].includes(G.state)) return pause(!G.paused); if (G.paused) return; keys[e.code] = 1; if (G.state !== 'wait') return; const duo = $('bt').dataset.m === 'duo'; if (e.code === 'KeyO' || e.code === 'Enter') { if (!duo && !e.target.closest('button')) act('open'); } else if (e.code === 'KeyS' || e.code === 'KeyK') act('shut'); else if (duo && e.code === 'Digit1') act('right'); else if (duo && e.code === 'Digit2') act('left'); else if (e.code === 'KeyN') panel('book'); else if (e.code === 'KeyZ' || e.code === 'Space') { e.preventDefault(); G.zoomT = G.zoomT ? 0 : 1; G.zy = 0; G.zp = -.03; } });
+const keys = {}; addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape' && ['wait', 'walk', 'act', 'card'].includes(G.state)) return pause(!G.paused); if (G.paused) return; keys[e.code] = 1; if (G.state !== 'wait') return; const duo = $('bt').dataset.m === 'duo'; if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!duo) shut('all'); } else if (duo && (e.code === 'KeyE' || e.code === 'Digit2')) shut('right'); else if (duo && (e.code === 'KeyQ' || e.code === 'Digit1')) shut('left'); else if (e.code === 'KeyN') panel('book'); else if (e.code === 'KeyZ') { G.zoomT = G.zoomT ? 0 : 1; G.zy = 0; G.zp = -.03; } });
 addEventListener('keyup', e => { keys[e.code] = 0; });
-function ask(q) { if (G.asked || G.state !== 'wait') return; G.asked = true; $('t-ask').disabled = true; closePanel(); S.buzzIn(); const L = { name: 'الاسم؟', apt: 'الشقة؟', year: 'السنة؟' }; toast(L[q]); G.vs.forEach((x, i) => clock.wait(.55 + i * 1.3).then(() => { if (G.state === 'wait') say(x, q === 'apt' ? 'شقة ' + x.v.ans.apt : x.v.ans[q]); })); }
+function ask(q) { if (G.asked || G.state !== 'wait') return; G.asked = true; $('t-ask').disabled = true; closePanel(); S.buzzIn(); const L = { name: 'الاسم؟', apt: 'الشقة؟', year: 'السنة؟' }; toast(L[q]); G.vs.forEach((x, i) => clock.wait(.35 + i * 1.1).then(() => { if (G.state === 'wait') say(x, q === 'apt' ? 'شقة ' + x.v.ans.apt : x.v.ans[q]); })); }
 function pause(p) { G.paused = p; snd.suspend(p); $('pause').classList.toggle('on', p); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && ['wait', 'walk', 'act', 'card'].includes(G.state) && !G.paused) pause(true); });
 
 /* ---- per frame ---- */
 const px = V3();
 function tickWait(dt) {
-  const a = Math.ceil(G.t); G.t -= dt; const b = Math.ceil(G.t); if (a !== b && b <= 5 && b > 0) S.tick(b % 2); $('bar').style.transform = `scaleX(${clamp(G.t / G.max)})`; $('tb').classList.toggle('low', G.t < 5);
-  const n = 1 - G.t / G.max; if (W.horror && n > .35) { G.heart = (G.heart || 0) - dt; if (G.heart <= 0) { S.heart(lerp(.2, .9, n)); G.heart = lerp(1.05, .5, n); } }
-  G.blinkT -= dt; if (G.blinkT <= 0) { G.blinkT = rnd(3.5, 5.5); if (G.R.tag) G.bl = 1; } const away = Math.abs(G.lean) > .6 || $('panel').classList.contains('on') || (G.bl > .4 && G.bl < .6); for (const x of G.vs) { if (x.v.tagB && away && !x.sw && clock.t - x.t0 > 1.3) { x.sw = 1; x.alt = !x.alt; x.p.setTag(x.alt ? x.v.tagB : x.v.name); } if (!away) x.sw = 0; }
-  if (G.t <= 0) { act('shut'); }
+  let n = 0; for (const x of G.vs) if (!x.end) n = Math.max(n, x.k); G.t = (1 - n) * G.max; const sec = Math.ceil(G.t * 1.6); if (sec !== G.sec) { G.sec = sec; if (n > .5) S.tick(sec % 2); } $('bar').style.transform = `scaleX(${1 - n})`; $('tb').classList.toggle('low', n > .7); $('bt').classList.toggle('hot', n > .7);
+  if (W.horror && n > .3) { G.heart = (G.heart || 0) - dt; if (G.heart <= 0) { S.heart(lerp(.25, 1, n)); G.heart = lerp(.95, .36, n); } }
+  G.blinkT -= dt; if (G.blinkT <= 0) { G.blinkT = rnd(1.6, 2.4); if (G.R.tag) G.bl = 1; } const away = Math.abs(G.lean) > .6 || $('panel').classList.contains('on') || (G.bl > .4 && G.bl < .6); for (const x of G.vs) { if (x.v.tagB && away && !x.sw && x.here && clock.t - x.t0 > .7) { x.sw = 1; x.alt = !x.alt; x.p.setTag(x.alt ? x.v.tagB : x.v.name); } if (!away) x.sw = 0; }
 }
-function tickShadow(dt, t) { const x = G.vs.length === 1 && G.vs[0], m = W.sh, o = m.material; let want = 0; if (x && !x.p.out && G.state !== 'menu') { const z = x.p.g.position.z, tx = W.sil[x.v.shadow || x.v.spec.g]; want = (W.horror ? .95 : .42) * smooth(-6, -2.2, z) * (z > -1.3 ? 0 : 1) * lights.level; if (o.map !== tx) { o.map = tx; o.opacity = 0; } m.position.z = (view.portrait ? -5.1 : -3.9) + (z - D.stop) * .8; m.scale.set(1 + Math.sin(t * (x.v.shadow ? 2.6 : 1.2)) * (x.v.shadow ? .05 : .015), 1 + Math.sin(t * 1.9) * .008, 1); } o.opacity += (want - o.opacity) * Math.min(1, dt * 7); }
-function tickPeople(dt, t) { tickShadow(dt, t); for (const x of [...G.vs, ...(G.gone || [])]) { const p = x.p, v = x.v; if (x.here && G.state === 'wait') { p.wave = (t - x.t0) % 6.2 < 3.9; if (v.style === 'dance') { p.ph += dt * 6; p.walk(.5, 'dance'); } if (v.style === 'zombie') p.walk(0, 'zombie'); if (v.style === 'zombie' || v.style === 'dance') p.wave = false; p.headY += (clamp(G.lean * .25, -.3, .3) - p.headY) * Math.min(1, dt * 4); } p.tick(dt, t);
+function tickShadow(dt, t) { const x = G.vs.length === 1 && G.vs[0], m = W.sh, o = m.material; let want = 0; if (x && !x.p.out && G.state !== 'menu') { const z = x.p.g.position.z, tx = W.sil[x.v.shadow || x.v.spec.g]; want = (W.horror ? .95 : .42) * smooth(-6, -2.2, z) * (z > -1 ? 0 : 1) * lights.level; if (o.map !== tx) { o.map = tx; o.opacity = 0; } m.position.z = (view.portrait ? -5.1 : -3.9) + (Math.max(z, -3) + 1.3) * .45; m.scale.set(1 + Math.sin(t * (x.v.shadow ? 2.6 : 1.2)) * (x.v.shadow ? .05 : .015), 1 + Math.sin(t * 1.9) * .008, 1); } o.opacity += (want - o.opacity) * Math.min(1, dt * 7); }
+function tickPeople(dt, t) { tickShadow(dt, t); for (const x of [...G.vs, ...(G.gone || [])]) { const p = x.p, v = x.v; if (x.here && G.state === 'wait') { p.wave = !x.end && (t - x.t0) % 5 < 3.6; if (v.style === 'zombie' || v.style === 'dance') p.wave = false; p.headY += (clamp(G.lean * .25, -.3, .3) - p.headY) * Math.min(1, dt * 4); } p.tick(dt, t);
     if (x.bub) { if ((x.bubT -= dt) <= 0) x.bub.classList.remove('on'); px.set(p.g.position.x, 1.9 * p.scale, p.g.position.z).project(camera); const X = clamp((px.x + 1) / 2 * innerWidth, 70, innerWidth - 70), Y = Math.max(118, (1 - px.y) / 2 * innerHeight); x.bub.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%)`; } } }
 function tickCamera(dt, t) {
   const q = 1 - Math.exp(-dt * 8); if (keys.ArrowLeft || keys.KeyA) G.leanT = -1; else if (keys.ArrowRight || keys.KeyD) G.leanT = 1; else if (!pd && !G.zoomT && !G.btnLean) G.leanT = 0; G.lean += (G.leanT - G.lean) * q; G.zoom += (G.zoomT - G.zoom) * q; G.cx += ((G.cxT || 0) - G.cx) * q * .6; G.shake = Math.max(0, G.shake - dt * 2.2); const sh = G.shake * .011 + (G.riding ? .0016 : 0), z = G.zoom;
@@ -5221,7 +5228,7 @@ $('mH').onclick = () => choose('horror'); $('mN').onclick = () => choose('normal
 $('howB').onclick = () => { snd.init(); S.click(); screen('how'); }; $('howX').onclick = $('achX').onclick = () => { S.click(); screen('menu'); };
 $('achB').onclick = () => { snd.init(); S.click(); $('achL').innerHTML = Object.entries(ACH).map(([k, [n, i]]) => `<div class="${store.d.ach[k] ? 'got' : ''}">${I(SIGNS[i][1])}<span>${n}</span></div>`).join(''); screen('achs'); };
 $('name').value = store.d.name; $('name').oninput = e => { store.d.name = e.target.value.trim().slice(0, 14); save(); };
-$('bOpen').onclick = () => act('open'); $('bShut').onclick = () => act('shut'); $('bR').onclick = () => act('right'); $('bL').onclick = () => act('left');
+for (const [id, w] of [['bShut', 'all'], ['bR', 'right'], ['bL', 'left']]) $(id).onpointerdown = e => { e.preventDefault(); snd.init(); shut(w); };
 $('tools').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled && G.state === 'wait') panel(b.dataset.p); };
 $('pbody').onclick = e => { const b = e.target.closest('[data-q]'); if (b) ask(b.dataset.q); };
 $('wonN').onclick = () => go(G.shift + 1); $('wonR').onclick = $('lostR').onclick = () => go(G.shift, G.daily); $('wonM').onclick = $('lostM').onclick = () => { S.click(); shifts(); };
@@ -5232,7 +5239,7 @@ document.addEventListener('contextmenu', e => e.preventDefault()); document.addE
 (async () => {
   performance.mark('boot'); try { await Promise.all([400, 700, 900].map(w => document.fonts.load(`${w} 40px Tajawal`, 'خالد 123'))); } catch (e) {}
   resize(); mute(!!store.d.mute); await ensure(store.d.mode === 'normal' ? 'normal' : 'horror'); menu(); requestAnimationFrame(frame); performance.measure('boot', 'boot');
-  if (location.hash === '#test') window.K = { G, get W() { return W; }, lights, clock, quality, renderer, step, act, ask, panel, runShift, store, ROUNDS, plan, allowed, redOn, scene, camera, post, snd, ensure, menu, shifts, mirror, go, view, encounter, prepare, learn, reset, screen, clearShow, get extras() { return extras; } };
+  if (location.hash === '#test') window.K = { G, get W() { return W; }, lights, clock, quality, renderer, step, shut, door, ask, panel, runShift, store, ROUNDS, plan, allowed, redOn, scene, camera, post, snd, ensure, menu, shifts, mirror, go, view, encounter, prepare, learn, reset, screen, clearShow, get extras() { return extras; } };
 })();
 
 }
