@@ -245,7 +245,7 @@ function initGL(c){cv=c;gl=c.getContext('webgl',{alpha:false,antialias:false,pow
    'gl_FragColor=vec4(s.rgb*c.rgb,s.a)*c.a;}');
   pb=prog(VS,'precision highp float;varying vec2 v;uniform sampler2D t;uniform vec4 b;uniform vec2 cm;uniform float ct,T,fl,dk,dr,wkk;uniform vec3 L[2];uniform vec3 tn;uniform vec4 z[2];uniform vec4 w,gc,gp;'+NOISE+
    'void main(){vec2 p=v;float hy=b.x,fb=b.y,wb=b.z;vec2 q=vec2(p.x-.5,p.y-hy);float s=max(1.,max(abs(q.x)/wb,q.y>0.?q.y/(fb-hy):-q.y/(hy-ct)));'+
-   'vec2 u=p+cm*s;float ed=smoothstep(-.09,.0,u.x)*smoothstep(1.09,1.,u.x)*smoothstep(1.35,.98,u.y)*smoothstep(-.35,.02,u.y);u=abs(u);u=1.-abs(1.-u);vec3 c=texture2D(t,u).rgb*ed;'+
+   'vec2 u=p+cm*s;float ed=smoothstep(-.09,.0,u.x)*smoothstep(1.09,1.,u.x)*smoothstep(1.16,.99,u.y)*smoothstep(-.09,.015,u.y);u=abs(u);u=1.-abs(1.-u);vec3 c=texture2D(t,u).rgb*ed;'+
    'float fy=(q.y/(fb-hy));bool fo=q.y>0.&&fy>=s-.02;float lx=q.x/(wb*s);'+
    'float li=0.;for(int i=0;i<2;i++){float d=length((p-L[i].xy)*vec2(1.6,1.));li+=L[i].z*exp(-d*d*2.6);}'+
    'float k=mix(.42,1.2,clamp(li,0.,1.)*fl)+.24*fl;c*=k*dk;c*=mix(vec3(1.),tn,.35);'+
