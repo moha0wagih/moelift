@@ -5,7 +5,7 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   const font=u.host==='fonts.googleapis.com'||u.host==='fonts.gstatic.com';
   if(u.origin!==location.origin&&!font)return;
-  if(u.pathname.includes('/laila-bila-kalam/')||u.pathname.includes('/moeingo/')||u.pathname.includes('/kashta/')||u.pathname.includes('/ar-tag/')||u.pathname.includes('/alula/')||u.pathname.includes('/falcon-guards/')||u.pathname.includes('/feenrah/')||u.pathname.includes('/moeprop-hunt/')||u.pathname.includes('/moeprop-hunt-hd/')||u.pathname.includes('/hold-it/')||u.pathname.includes('/drop-it/')||u.pathname.includes('/wrong-key/')||u.pathname.includes('/let-me-in/')||u.pathname.includes('/dont-you-dare/'))return;
+  if(u.pathname.includes('/laila-bila-kalam/')||u.pathname.includes('/moeingo/')||u.pathname.includes('/kashta/')||u.pathname.includes('/ar-tag/')||u.pathname.includes('/alula/')||u.pathname.includes('/falcon-guards/')||u.pathname.includes('/feenrah/')||u.pathname.includes('/moeprop-hunt/')||u.pathname.includes('/moeprop-hunt-hd/')||u.pathname.includes('/hold-it/')||u.pathname.includes('/drop-it/')||u.pathname.includes('/wrong-key/')||u.pathname.includes('/let-me-in/')||u.pathname.includes('/dont-you-dare/')||u.pathname.includes('/10-seconds/'))return;
   e.respondWith(caches.open(C).then(async c=>{
     const key=r.mode==='navigate'?'./index.html':r;
     const hit=await c.match(key,{ignoreSearch:true});
